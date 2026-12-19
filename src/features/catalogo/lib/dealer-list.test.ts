@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   appendDealerPage,
+  dealerCardImages,
   dealerBatchesFromParam,
   dealerBatchesOf,
   dealerRowOf,
@@ -143,5 +144,20 @@ describe('dealerRowOf', () => {
       cover_url: 'https://x/a.webp',
     })
     expect(dealerRowOf({ ...detail, images: [] }).cover_url).toBeNull()
+  })
+})
+
+describe('dealerCardImages', () => {
+  it('sin las demás fotos todavía, va la portada', () => {
+    expect(dealerCardImages('a', undefined)).toEqual(['a'])
+  })
+
+  it('la portada va primero y no se repite', () => {
+    expect(dealerCardImages('a', ['a', 'b', 'c'])).toEqual(['a', 'b', 'c'])
+    expect(dealerCardImages('b', ['a', 'b', 'c'])).toEqual(['b', 'a', 'c'])
+  })
+
+  it('sin portada ni fotos, nada', () => {
+    expect(dealerCardImages(null, undefined)).toEqual([])
   })
 })

@@ -114,3 +114,22 @@ export function dealerRowOf(detail: DealerVehicleDetail): DealerVehicleRow {
     cover_url: detail.images[0]?.url ?? null,
   }
 }
+
+/**
+ * Las fotos de una tarjeta: la portada de la lista primero (ya está pintada: que no cambie cuando llegan las demás) y
+ * después el resto en su orden.
+ */
+export function dealerCardImages(
+  cover: string | null,
+  photos: readonly string[] | undefined,
+): string[] {
+  const rest = [...(photos ?? [])]
+  if (!cover) {
+    return rest
+  }
+  const at = rest.indexOf(cover)
+  if (at !== -1) {
+    rest.splice(at, 1)
+  }
+  return [cover, ...rest]
+}

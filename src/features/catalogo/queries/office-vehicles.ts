@@ -79,6 +79,7 @@ const CARD_SELECT = `${PUBLIC_COLUMNS}, images:office_vehicle_images(url)`
  *   · `includeInactive` solo lo pide el editor (admin/owner); el catálogo que
  *     ve el asesor trae únicamente `is_active = true`.
  *   · La búsqueda cruza marca, modelo y título.
+ *   · Las fotos de cada vehículo viajan en el mismo pedido: la tarjeta las pasa.
  *   · Orden `sort_order` → `brand` → `title`, con desempate estable por `id`
  *     (imprescindible al paginar por offset).
  */
@@ -109,7 +110,6 @@ export async function getOfficeVehicles({
     .order('title')
     .order('id')
     .order('sort_order', { referencedTable: 'office_vehicle_images' })
-    .limit(1, { referencedTable: 'office_vehicle_images' })
 
   if (!includeInactive) {
     query = query.eq('is_active', true)

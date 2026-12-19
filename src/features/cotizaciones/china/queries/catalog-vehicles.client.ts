@@ -10,7 +10,7 @@ import type {
 
 export const CATALOG_VEHICLES_PAGE_SIZE = 10
 
-/** Portada: solo la imagen de menor `sort_order` por vehículo (sin N+1). */
+/** Las fotos viajan en el mismo pedido (sin N+1), en orden de `sort_order`. */
 const SELECT = '*, images:catalog_vehicle_images(url)'
 
 export interface CatalogVehiclesResult {
@@ -45,6 +45,7 @@ export async function fetchCatalogVehicles({
   condition,
   page,
   includeInactive = false,
+  allImages = false,
 }: {
   q?: string | undefined
   categoryId?: string | undefined
@@ -60,6 +61,8 @@ export async function fetchCatalogVehicles({
   condition?: string | undefined
   page: number
   includeInactive?: boolean
+  /** Todas las fotos de cada vehículo (las tarjetas de `/vehiculos`); sin esto, sólo la portada. */
+  allImages?: boolean
 }): Promise<CatalogVehiclesResult> {
   const supabase = createClient()
 
@@ -77,7 +80,10 @@ export async function fetchCatalogVehicles({
     .order('description')
     .order('id')
     .order('sort_order', { referencedTable: 'catalog_vehicle_images' })
-    .limit(1, { referencedTable: 'catalog_vehicle_images' })
+
+  if (!allImages) {
+    query = query.limit(1, { referencedTable: 'catalog_vehicle_images' })
+  }
 
   if (!includeInactive) {
     query = query.eq('is_active', true)
