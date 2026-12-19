@@ -1,7 +1,11 @@
 'use client'
 
 import { usePathname, useSearchParams } from 'next/navigation'
-import { RETURN_TO_PARAM, sanitizeReturnTo } from '@/lib/return-to'
+import {
+  RETURN_TO_PARAM,
+  sanitizeReturnTo,
+  withReturnTo,
+} from '@/lib/return-to'
 
 /**
  * El `?returnTo=` de la URL actual, ya validado. `null` cuando no viene o
@@ -36,4 +40,13 @@ export function useCurrentReturnTo(): string {
   const query = params.toString()
 
   return query ? `${pathname}?${query}` : pathname
+}
+
+/**
+ * `useCurrentReturnTo()` para los «Cotizar» de una ficha: conserva además el `returnTo` con el que se llegó
+ * a ella, así al volver de guardar su «Volver» sigue llevando al listado como estaba. No crece de una vuelta
+ * a otra: la URL del listado nunca trae `returnTo`.
+ */
+export function useFichaReturnTo(): string {
+  return withReturnTo(useCurrentReturnTo(), useReturnTo())
 }

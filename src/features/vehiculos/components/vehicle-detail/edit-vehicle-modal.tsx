@@ -13,8 +13,8 @@ import { vehicleToFormDefaults } from '@/features/vehiculos/lib/vehicle-form-def
  *
  * `updateVehicleFromForm` no navega: revalida y devuelve el resultado. Por
  * eso el modal cierra por su cuenta al guardar y se queda donde está — el
- * detalle conserva su tab, el drawer del listado sigue abierto sobre sus
- * filtros, y el cotizador no pierde el wizard a medio llenar.
+ * detalle conserva su tab, el drawer de vehículo sigue abierto, y el
+ * cotizador no pierde el wizard a medio llenar.
  */
 export function EditVehicleModal({
   open,

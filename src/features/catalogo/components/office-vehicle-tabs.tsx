@@ -1,16 +1,16 @@
 'use client'
 
 import { OfficeQuickDrawerBody } from '@/features/catalogo/components/office-quick-drawer/office-quick-drawer-body'
+import { useUnsavedPriceGuard } from '@/features/catalogo/hooks/use-unsaved-price-guard'
 import type { DetailTabItem } from '@/components/ui/detail-tabs'
 import type { WebVisibility } from '@/components/ui/publish-to-web'
 import type { OfficeVehicleCard } from '@/features/catalogo/types'
 
 /**
- * Envuelve `OfficeQuickDrawerBody` para la ficha completa: la página que lo
- * usa es un Server Component. No hay `onSaved`: las actions del tab (precio,
- * publicación) revalidan y la respuesta ya trae la ficha nueva. Sin
- * `onEdit`/`onDelete`: esos viven en la cabecera y en el sidebar de la ficha,
- * no adentro del tab Resumen.
+ * Envuelve `OfficeQuickDrawerBody` para la ficha: la página que lo usa es un
+ * Server Component. Las actions del tab (precio, publicación) revalidan y la
+ * respuesta ya trae la ficha nueva. Sin `onEdit`: Editar y Eliminar viven en
+ * la cabecera y en el sidebar de la ficha, no adentro del tab Resumen.
  */
 export function OfficeVehicleTabs({
   vehicle,
@@ -27,14 +27,20 @@ export function OfficeVehicleTabs({
   /** Resuelto en el servidor (page.tsx): ahí vive `web_settings.show_office`. */
   webVisibility?: WebVisibility | undefined
 }) {
+  const { onDirtyChange, dialog } = useUnsavedPriceGuard()
+
   return (
-    <OfficeQuickDrawerBody
-      vehicle={vehicle}
-      tabParam="vtab"
-      canManage={canManage}
-      canPublish={canPublish}
-      extraTabs={extraTabs}
-      {...(webVisibility ? { webVisibility } : {})}
-    />
+    <>
+      <OfficeQuickDrawerBody
+        vehicle={vehicle}
+        tabParam="vtab"
+        canManage={canManage}
+        canPublish={canPublish}
+        onDirtyChange={onDirtyChange}
+        extraTabs={extraTabs}
+        {...(webVisibility ? { webVisibility } : {})}
+      />
+      {dialog}
+    </>
   )
 }

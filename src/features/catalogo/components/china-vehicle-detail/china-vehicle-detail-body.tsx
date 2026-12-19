@@ -23,9 +23,8 @@ import { FichaTecnicaTab } from './ficha-tecnica-tab'
  * Dueño del estado de edición de precio (no `ResumenTab`): `DetailTabs` solo
  * monta el contenido de la tab activa, así que un `useState` dentro de
  * `ResumenTab` perdería la edición en curso al pasar a la tab Fotos y volver.
- * Este componente sí se desmonta/monta entero en cada apertura del drawer
- * (`{vehicle && <ChinaQuickDrawerBody .../>}` en el shell), así que sembrar
- * el draft desde `vehicle` al montar es correcto sin necesitar un reset aparte.
+ * Cada ficha es su propia página, así que sembrar el draft desde `vehicle` al
+ * montar es correcto sin necesitar un reset aparte.
  *
  * **Vitrina es un tab propio, no una sección del Resumen.** `DetailTabs` monta
  * sólo el tab activo, así que los controles de publicación nunca quedan al
@@ -33,14 +32,13 @@ import { FichaTecnicaTab } from './ficha-tecnica-tab'
  * salen al sitio por ninguna columna de `web.vehiculos_china`. Separarlos es
  * la forma barata de que no se confundan.
  */
-export function ChinaQuickDrawerBody({
+export function ChinaVehicleDetailBody({
   vehicle,
   tabParam,
   canManage,
   canPublish,
   onDirtyChange,
   onSaved,
-  onEdit,
   extraTabs,
   webVisibility,
 }: {
@@ -53,15 +51,12 @@ export function ChinaQuickDrawerBody({
    * habilita editar la compra, el FOB ni la ficha técnica, y editar no
    * habilita publicar. Sin él —o sin `webVisibility`— el tab Vitrina no se
    * monta. Quien llama lo resuelve en el servidor con la perspectiva ya
-   * aplicada; los contextos que no lo pasan (el cotizador) no muestran la tab.
+   * aplicada.
    */
   canPublish?: boolean | undefined
   onDirtyChange?: ((dirty: boolean) => void) | undefined
   onSaved?: (() => void) | undefined
-  onEdit?: (() => void) | undefined
-  /** Tabs adicionales, agregadas después de Ficha técnica. Las usa la ficha
-   *  completa (`/vehiculos/china/[id]`) para «Cotizaciones»; el drawer no
-   *  pasa nada. */
+  /** Tabs adicionales, agregadas después de Ficha técnica: «Cotizaciones». */
   extraTabs?: DetailTabItem[] | undefined
   /**
    * Estado de vitrina ya resuelto por `chinaWebVisibility()`. Sin él —o sin
@@ -155,7 +150,6 @@ export function ChinaQuickDrawerBody({
           onCancelEdit={handleCancelEdit}
           onFieldChange={handleFieldChange}
           onSave={() => void handleSave()}
-          onEdit={onEdit}
         />
       ),
     },

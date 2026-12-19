@@ -7,10 +7,9 @@ import { useTrashConfirm } from '@/features/vehiculos/components/trash/use-trash
  * Eliminar de un vehículo del catálogo China: manda a la papelera
  * (`docs/DECISIONES.md` › «Vehículos, catálogo y papelera» etapa 5) vía `useTrashConfirm`, que pide
  * `trash_preview` al hacer click y muestra bloqueos/advertencias reales
- * antes de confirmar — ya no hay un gate precalculado en el servidor. Dos
- * superficies lo usan — la ficha completa (`ChinaVehicleHeaderActions`) y el
- * drawer (`ChinaQuickDrawer`) — cada una pasando su propio `onDeleted` para
- * volver a donde corresponda.
+ * antes de confirmar — ya no hay un gate precalculado en el servidor. Lo usa
+ * la cabecera de la ficha (`ChinaVehicleHeaderActions`), que pasa su
+ * `onDeleted` para volver al listado.
  */
 export function ChinaVehicleDeleteButton({
   id,

@@ -102,6 +102,7 @@ export default async function ChinaVehicleDetailPage({
       <BackLink
         href={returnTo ?? '/vehiculos?origen=china'}
         label="Catálogo China"
+        direct={returnTo != null}
       />
 
       <div className="sticky card top-20 z-20 px-4 py-4 backdrop-blur">

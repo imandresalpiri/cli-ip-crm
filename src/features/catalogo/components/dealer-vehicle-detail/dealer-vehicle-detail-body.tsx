@@ -14,7 +14,7 @@ import { FotosTab } from './fotos-tab'
  * Cuerpo del detalle de una ficha dealer: Resumen · Fotos · Cotizaciones. Sin «Vitrina» (las
  * fichas dealer no salen al sitio público) y sin «Ficha técnica». La pestaña Cotizaciones reutiliza la de `vehiculos` y deja juntas las dos de una pareja 20/40 pies.
  */
-export function DealerQuickDrawerBody({
+export function DealerVehicleDetailBody({
   detail,
   tabParam,
   canManage,

@@ -1,5 +1,6 @@
 'use client'
 
+import { CardLink } from '@/components/ui/card-link'
 import { ImageOff, MapPin, Gauge } from 'lucide-react'
 import { cn, fmtUsd } from '@/lib/utils'
 import {
@@ -27,7 +28,7 @@ export function OfficeVehicleCard({
   visitedAt,
   isLastVisited,
   webVisibility,
-  onOpen,
+  href,
 }: {
   vehicle: Card
   /** Timestamp de la última vez que se abrió, o `null`. Lo baja el listado. */
@@ -40,7 +41,8 @@ export function OfficeVehicleCard({
    * un vistazo.
    */
   webVisibility?: WebVisibility | undefined
-  onOpen: () => void
+  /** La página del vehículo, con el `returnTo` del listado. */
+  href: string
 }) {
   const cover = v.images[0]?.url
   const status = (v.status as OfficeStatus) ?? 'available'
@@ -55,89 +57,84 @@ export function OfficeVehicleCard({
           : 'border-(--color-line) bg-(--color-surface)',
       )}
     >
-      <button
-        type="button"
-        onClick={onOpen}
-        className="block w-full text-left"
-        aria-label={`Ver ${v.title}`}
-      >
-        <div className="relative aspect-[4/3] w-full bg-(--color-surface-2)">
-          {cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={cover}
-              alt={v.title}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center text-(--color-ink-faint)">
-              <ImageOff size={28} />
-            </span>
-          )}
-          <span
-            className={cn(
-              'absolute left-2 top-2 rounded px-1.5 py-0.5 text-[0.65rem] font-semibold',
-              OFFICE_STATUS_OVERLAY_CLASS[status],
-            )}
-          >
-            {OFFICE_STATUS_LABEL[status]}
+      <div className="relative aspect-[4/3] w-full bg-(--color-surface-2)">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={cover}
+            alt={v.title}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-(--color-ink-faint)">
+            <ImageOff size={28} />
           </span>
-          {/* `is_active` es el catálogo INTERNO (si el asesor lo ve al
-              cotizar), no la vitrina web — que ahora tiene su propio badge
-              abajo. Decirle "Sin publicar" a esto era el nombre equivocado el
-              día que publicar de verdad existe. */}
-          {!v.is_active && (
-            <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
-              Inactivo
-            </span>
+        )}
+        <span
+          className={cn(
+            'absolute left-2 top-2 rounded px-1.5 py-0.5 text-[0.65rem] font-semibold',
+            OFFICE_STATUS_OVERLAY_CLASS[status],
           )}
-          {visitedAt != null && (
-            <span className="absolute bottom-2 left-2">
-              <VisitedBadge at={visitedAt} last={isLastVisited} onImage />
-            </span>
-          )}
-        </div>
+        >
+          {OFFICE_STATUS_LABEL[status]}
+        </span>
+        {/* `is_active` es el catálogo INTERNO (si el asesor lo ve al
+            cotizar), no la vitrina web — que ahora tiene su propio badge
+            abajo. Decirle "Sin publicar" a esto era el nombre equivocado el
+            día que publicar de verdad existe. */}
+        {!v.is_active && (
+          <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
+            Inactivo
+          </span>
+        )}
+        {visitedAt != null && (
+          <span className="absolute bottom-2 left-2 z-10">
+            <VisitedBadge at={visitedAt} last={isLastVisited} onImage />
+          </span>
+        )}
+      </div>
 
-        <div className="space-y-1 p-3">
-          <p
-            className={cn(
-              'flex min-w-0 items-center gap-1.5 text-sm font-semibold',
-              visitedTitleClass(visited),
-            )}
-          >
-            {visited && <VisitedDot />}
-            <span className="truncate">{v.title}</span>
-          </p>
-          <p className="truncate text-xs text-(--color-ink-faint)">
-            {[v.brand, v.model, v.year].filter(Boolean).join(' · ')}
-          </p>
-          {webVisibility && (
-            <div className="pt-1">
-              <PublishedBadge
-                visibility={webVisibility}
-                className="!text-[0.65rem]"
-              />
-            </div>
+      <div className="space-y-1 p-3">
+        <p
+          className={cn(
+            'flex min-w-0 items-center gap-1.5 text-sm font-semibold',
+            visitedTitleClass(visited),
           )}
-          <p className="tabular pt-1 text-base font-bold text-(--color-copper)">
-            {fmtUsd(v.price_usd)}
-          </p>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs text-(--color-ink-faint)">
-            {v.mileage_km != null && (
-              <span className="flex items-center gap-1">
-                <Gauge size={12} />
-                {v.mileage_km.toLocaleString('es-BO')} km
-              </span>
-            )}
-            {v.location && (
-              <span className="flex items-center gap-1">
-                <MapPin size={12} />
-                {v.location}
-              </span>
-            )}
+        >
+          {visited && <VisitedDot />}
+          <CardLink href={href} label={`Ver ${v.title}`} className="truncate">
+            {v.title}
+          </CardLink>
+        </p>
+        <p className="truncate text-xs text-(--color-ink-faint)">
+          {[v.brand, v.model, v.year].filter(Boolean).join(' · ')}
+        </p>
+        {webVisibility && (
+          <div className="relative z-10 w-fit pt-1">
+            <PublishedBadge
+              visibility={webVisibility}
+              className="!text-[0.65rem]"
+            />
           </div>
+        )}
+        <p className="tabular pt-1 text-base font-bold text-(--color-copper)">
+          {fmtUsd(v.price_usd)}
+        </p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-xs text-(--color-ink-faint)">
+          {v.mileage_km != null && (
+            <span className="flex items-center gap-1">
+              <Gauge size={12} />
+              {v.mileage_km.toLocaleString('es-BO')} km
+            </span>
+          )}
+          {v.location && (
+            <span className="flex items-center gap-1">
+              <MapPin size={12} />
+              {v.location}
+            </span>
+          )}
         </div>
-      </button>
+      </div>
     </div>
   )
 }

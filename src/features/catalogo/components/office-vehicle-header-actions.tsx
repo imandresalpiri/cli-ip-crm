@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Pencil } from 'lucide-react'
 import { QuoteButton } from '@/components/ui/quote-button'
-import { useCurrentReturnTo } from '@/hooks/use-return-to'
+import { useFichaReturnTo } from '@/hooks/use-return-to'
 import { officeQuoteHref } from '@/features/catalogo/lib/quote-links'
 import { fetchOfficeVehicleForEdit } from '@/features/catalogo/queries/office-vehicle-edit.client'
 import { OfficeVehicleModal } from '@/features/catalogo/components/office-vehicle-modal'
@@ -27,7 +27,7 @@ export function OfficeVehicleHeaderActions({
   canManage: boolean
   quoteReady: boolean
 }) {
-  const returnTo = useCurrentReturnTo()
+  const returnTo = useFichaReturnTo()
   const [editing, setEditing] = useState<OfficeVehicle | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [loadingEdit, setLoadingEdit] = useState(false)

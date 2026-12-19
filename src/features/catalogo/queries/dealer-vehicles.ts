@@ -9,10 +9,9 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * Una ficha dealer por id, con sus fotos y quién la cargó: el drawer y el editor.
- * Es el `?dvid=` de `/vehiculos?origen=dealer`: se lee **por id** y no de la
- * página cargada de la lista, así abre aunque la ficha esté en la página 40 (el
- * `?cvid=` de China no).
+ * Una ficha dealer por id, con sus fotos y quién la cargó: su página
+ * (`/vehiculos/dealer/[id]`) y el editor. Se lee **por id** y no de la página
+ * cargada de la lista, así abre aunque la ficha esté en la página 40.
  *
  * `null` = no existe (borrada, o un id que nunca fue uno). Un error de lectura
  * **se lanza**: «no hay» y «no se pudo leer» no son lo mismo (`escala.md` §2).

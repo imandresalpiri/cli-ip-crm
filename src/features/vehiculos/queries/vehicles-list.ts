@@ -2,21 +2,17 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 import { getAppSettingsRow } from '@/lib/app-settings'
-import { getSessionUser } from '@/lib/supabase/claims'
 import { QUOTE_LINKS_SELECT } from '@/features/cotizaciones/queries/quote-select'
 import { normalizeSearch } from '@/lib/utils'
 import { escapeLikePattern, quoteFilterValue } from '@/lib/search-pattern'
 import { parseVehicleFilters } from '@/features/vehiculos/lib/vehicles-filters'
 import type { FilterSearchParams } from '@/lib/filter-params'
-import type { Profile, Vehicle, VehicleState } from '@/types/database'
+import type { Vehicle, VehicleState } from '@/types/database'
 import type {
   ExchangeMode,
   QuoteWithLinks,
 } from '@/features/cotizaciones/types'
-import type {
-  ResSummary,
-  VehicleFollowUpPreview,
-} from '@/features/vehiculos/types'
+import type { ResSummary } from '@/features/vehiculos/types'
 
 export const VEHICLES_LIST_PAGE_SIZE = 20
 
@@ -34,9 +30,6 @@ export interface VehiclesListData {
   resSummary: Map<string, ResSummary>
   /** Hasta 3 cotizaciones por vehículo, de la más antigua a la más reciente. */
   quotesByVehicle: Map<string, QuoteWithLinks[]>
-  vFollowUpsByVehicle: Map<string, VehicleFollowUpPreview[]>
-  creatorsByVehicle: Map<string, string>
-  advisor: { name: string | null; phone: string | null } | null
   exchangeMode: ExchangeMode
 }
 
@@ -47,8 +40,8 @@ type QuoteRow = Omit<QuoteWithLinks, 'vehicle' | 'lead'> & {
 
 /**
  * Todo el estado de datos de la página de inventario: lista filtrada/paginada,
- * estados, resumen de reservas, previews de cotizaciones y seguimientos,
- * creadores, perfil del asesor y modo de cambio. Espeja `getQuotesList`.
+ * estados, resumen de reservas, previews de cotizaciones y modo de cambio. Espeja
+ * `getQuotesList`.
  */
 export async function getVehiclesListData({
   searchParams,
@@ -60,20 +53,6 @@ export async function getVehiclesListData({
   const from = (page - 1) * VEHICLES_LIST_PAGE_SIZE
   const to = from + VEHICLES_LIST_PAGE_SIZE - 1
   const supabase = await createClient()
-
-  // Current advisor profile for social arts
-  const user = await getSessionUser(supabase)
-  const advisor = user
-    ? await supabase
-        .from('profiles')
-        .select('full_name, phone')
-        .eq('id', user.id)
-        .maybeSingle()
-        .then(({ data }) => ({
-          name: data?.full_name ?? null,
-          phone: data?.phone ?? null,
-        }))
-    : null
 
   // `vehicles` es inventario USA (China/Oficina viven en otras tablas): el
   // default que aplica acá es siempre el de ese origen, nunca el global.
@@ -182,36 +161,13 @@ export async function getVehiclesListData({
   const list = (vehicles as Vehicle[] | null) ?? []
   const total = count ?? 0
 
-  // ── Creator profiles ───────────────────────────────────────────────────────
-  const creatorIds = [...new Set(list.map((v) => v.created_by))]
-  const creatorsByVehicle = new Map<string, string>()
-
-  if (creatorIds.length > 0) {
-    const { data: profiles } = await supabase
-      .from('profiles')
-      .select('id, full_name, handle')
-      .in('id', creatorIds)
-      .returns<Pick<Profile, 'id' | 'full_name' | 'handle'>[]>()
-
-    const profileMap = new Map(
-      (profiles ?? []).map((p) => [p.id, p.full_name || p.handle || '—']),
-    )
-    for (const v of list) {
-      const name = profileMap.get(v.created_by)
-      if (name) {
-        creatorsByVehicle.set(v.id, name)
-      }
-    }
-  }
-
-  // ── Reservation summary, quotes, and vehicle follow-ups ────────────────────
+  // ── Reservation summary and quotes ─────────────────────────────────────────
   const vehicleIds = list.map((v) => v.id)
   const resSummary = new Map<string, ResSummary>()
   const quotesByVehicle = new Map<string, QuoteWithLinks[]>()
-  const vFollowUpsByVehicle = new Map<string, VehicleFollowUpPreview[]>()
 
   if (vehicleIds.length > 0) {
-    const [resResult, quoteResult, fuResult] = await Promise.all([
+    const [resResult, quoteResult] = await Promise.all([
       supabase
         .from('vehicle_reservations')
         .select('vehicle_id, status')
@@ -231,13 +187,6 @@ export async function getVehiclesListData({
         // más reciente). Ordenar aquí y no en el cliente es lo que garantiza
         // que la primera esté en el lote incluso con más de 3 cotizaciones.
         .order('created_at', { ascending: true }),
-      supabase
-        .from('vehicle_follow_ups')
-        .select('id, vehicle_id, type, summary, happened_at')
-        .in('vehicle_id', vehicleIds)
-        .is('deleted_at', null)
-        .order('happened_at', { ascending: false })
-        .returns<VehicleFollowUpPreview[]>(),
     ])
 
     for (const r of resResult.data ?? []) {
@@ -276,14 +225,6 @@ export async function getVehiclesListData({
         quotesByVehicle.set(q.vehicle_id, arr)
       }
     }
-
-    for (const fu of fuResult.data ?? []) {
-      const arr = vFollowUpsByVehicle.get(fu.vehicle_id) ?? []
-      if (arr.length < 3) {
-        arr.push(fu)
-        vFollowUpsByVehicle.set(fu.vehicle_id, arr)
-      }
-    }
   }
 
   return {
@@ -293,9 +234,6 @@ export async function getVehiclesListData({
     stateMap,
     resSummary,
     quotesByVehicle,
-    vFollowUpsByVehicle,
-    creatorsByVehicle,
-    advisor,
     exchangeMode,
   }
 }

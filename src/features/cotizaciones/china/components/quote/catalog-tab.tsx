@@ -58,8 +58,7 @@ export function CatalogTab({
 
   // Si se edita el vinculado mientras se lo está previsualizando, reflejarlo
   // sin salir del detalle. Ajuste en render (mismo patrón que `prevQ` en
-  // `CatalogPickerList` y `prevVehicleId` en `ChinaQuickDrawer`), no en un
-  // efecto.
+  // `CatalogPickerList`), no en un efecto.
   if (
     detailVehicle &&
     selectedVehicle &&

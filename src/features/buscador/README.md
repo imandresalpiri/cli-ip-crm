@@ -67,8 +67,7 @@ La quinta sección es **«Catálogo dealer»** y usa la **misma RPC que la lista
 action y la RPC. La fila (`GlobalSearchCatalogDealerRow`) muestra título, marca, modelo, año y portada, y **`global-search.ts`
 descarta del resultado todo lo demás** (la RPC también devuelve los precios sugeridos —nuevo y usado desde `20261105136000`— y el dealer, que son legibles por
 cualquier autenticado pero no los muestra la fila): el resultado de un buscador no es un listado. Enlaza a
-`/vehiculos?origen=dealer&dvid=<id>` (`catalogDealerHref`); la página lee la ficha **por id**, así que el drawer abre aunque
-la ficha no esté en la primera página de la lista — justo lo que el `?cvid=` de China no hace. Si la consulta cae, las
+`/vehiculos/dealer/<id>` (`catalogDealerHref`). Si la consulta cae, las
 otras cuatro secciones siguen (`Promise.allSettled`). `e2e/buscador-dealer.spec.ts` es el primer e2e del buscador global.
 
 ## Las tres capas, con roles no intercambiables

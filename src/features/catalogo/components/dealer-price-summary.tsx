@@ -21,7 +21,7 @@ const SIZES = {
     label: 'text-xs font-medium',
     date: 'text-sm',
   },
-  /** El Resumen del drawer de la ficha. */
+  /** El Resumen de la ficha. */
   lg: {
     price: 'text-2xl font-bold',
     label: 'text-xs font-medium',

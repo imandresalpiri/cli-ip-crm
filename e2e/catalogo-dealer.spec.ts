@@ -255,11 +255,12 @@ async function editModal(page: Page): Promise<Locator> {
   return page.getByTestId('dealer-vehicle-modal')
 }
 
-async function openDrawer(page: Page, id: string): Promise<Locator> {
-  await page.goto(`${LIST}&dvid=${id}`)
-  const drawer = drawerOf(page)
-  await expect(drawer).toBeVisible()
-  return drawer
+/** La página de la ficha; devuelve su `main`, que es donde está todo lo de la ficha. */
+async function openFicha(page: Page, id: string): Promise<Locator> {
+  await page.goto(`/vehiculos/dealer/${id}`)
+  const ficha = page.getByRole('main')
+  await expect(ficha.getByRole('heading', { level: 1 })).toBeVisible()
+  return ficha
 }
 
 async function noHorizontalScroll(page: Page) {
@@ -303,7 +304,7 @@ test('la pestaña Dealer está en las tabs y en el menú, y el origen dealer no 
 
 // ── crear ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('crear una ficha con dos fotos y los dos precios: sale primera en la lista y ?dvid= la reabre al recargar', async ({
+test('crear una ficha con dos fotos y los dos precios: sale primera en la lista y su página la reabre', async ({
   page,
 }, testInfo) => {
   const title = `${DEALER_VEHICLE_PREFIX} crear moto`
@@ -354,20 +355,19 @@ test('crear una ficha con dos fotos y los dos precios: sale primera en la lista 
     new RegExp(`al ${dbToday().split('-').reverse().join('/')}`),
   )
 
-  // `?dvid=` la reabre al recargar, con sus dos fotos.
-  await page.goto(`${LIST}&dvid=${row!.id}`)
-  const drawer = drawerOf(page)
-  await expect(drawer).toContainText(title)
-  await expect(drawer.getByTestId('dealer-price-new')).toContainText(
+  // Su página la reabre, con sus dos fotos.
+  const ficha = await openFicha(page, row!.id)
+  await expect(ficha).toContainText(title)
+  await expect(ficha.getByTestId('dealer-price-new')).toContainText(
     /Nuevo.*9[.,]800/,
   )
-  await expect(drawer.getByTestId('dealer-price-used')).toContainText(
+  await expect(ficha.getByTestId('dealer-price-used')).toContainText(
     /Usado.*7[.,]400/,
   )
-  await drawer.getByTitle('Fotos', { exact: true }).click()
-  await expect(drawer.locator('img[alt*="foto"]')).toHaveCount(2)
+  await ficha.getByTitle('Fotos', { exact: true }).click()
+  await expect(ficha.locator('img[alt*="foto"]')).toHaveCount(2)
   await page.screenshot({
-    path: `${SHOTS}/${testInfo.project.name}-drawer-fotos.png`,
+    path: `${SHOTS}/${testInfo.project.name}-ficha-fotos.png`,
   })
 })
 
@@ -415,9 +415,9 @@ test('crear con sólo el precio usado; un precio en 0 o una fecha sin ningún pr
   await expect(card).toContainText('al 01/10/2026')
 })
 
-// ── ?dvid= ───────────────────────────────────────────────────────────────────────────────────────────────────
+// ── enlaces viejos ────────────────────────────────────────────────────────────────────────────────────────────────
 
-test('?dvid= de una ficha fuera de la primera página abre (el ?cvid= de China no)', async ({
+test('un enlace viejo `?dvid=` de una ficha fuera de la primera página lleva a su página', async ({
   page,
 }) => {
   seedDealerVehicles({
@@ -437,26 +437,29 @@ test('?dvid= de una ficha fuera de la primera página abre (el ?cvid= de China n
   await expect(cards(page)).toHaveCount(12)
   await expect(cardOf(page, oldTitle)).toHaveCount(0)
 
-  // Pero `?dvid=` la lee por id y abre.
-  const drawer = await openDrawer(page, oldId)
-  await expect(drawer).toContainText(oldTitle)
-  await expect(drawer).toContainText('Ford')
+  // Pero el enlace viejo va a su página, que la lee por id.
+  await page.goto(`${LIST}&dvid=${oldId}`)
+  await page.waitForURL(`**/vehiculos/dealer/${oldId}**`)
+  const ficha = page.getByRole('main')
+  await expect(ficha.getByRole('heading', { level: 1 })).toHaveText(oldTitle)
+  await expect(ficha).toContainText('Ford')
 })
 
-test('?dvid= de una ficha que no existe avisa y no abre nada (ni se rompe con un id que no es uno)', async ({
+test('un enlace viejo a una ficha que no existe da «no encontrada»; con un id que no es uno, la lista', async ({
   page,
 }) => {
   seedDealerVehicle({ title: `${DEALER_VEHICLE_PREFIX} presente` })
-  for (const dvid of ['5f0b0f2e-0000-4000-8000-000000000000', 'basura']) {
-    await page.goto(`${LIST}&dvid=${dvid}`)
-    await expect(page.getByTestId('dealer-missing-notice')).toContainText(
-      'Esa ficha ya no existe',
-    )
-    await expect(drawerOf(page)).toHaveCount(0)
-    await expect(page).not.toHaveURL(/dvid=/)
-    // La lista sigue ahí.
-    await expect(cards(page)).toHaveCount(1)
-  }
+
+  await page.goto(`${LIST}&dvid=basura`)
+  await expect(cards(page)).toHaveCount(1)
+  expect(new URL(page.url()).pathname).toBe('/vehiculos')
+
+  const gone = '5f0b0f2e-0000-4000-8000-000000000000'
+  await page.goto(`${LIST}&dvid=${gone}`)
+  await page.waitForURL(`**/vehiculos/dealer/${gone}**`)
+  await expect(
+    page.getByRole('heading', { name: 'Página no encontrada' }),
+  ).toBeVisible()
 })
 
 // ── editar ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -481,13 +484,11 @@ test('editar un precio (el usado) deja la fecha de hoy; corregir la fecha a mano
   linkDealerVehicleToPair(pair.pairId, id)
   const before = quoteTitleAndAuction(pair.id20)
 
-  let drawer = await openDrawer(page, id)
-  await expect(drawer.getByTestId('dealer-price-at')).toHaveText(
-    'al 15/01/2026',
-  )
+  const ficha = await openFicha(page, id)
+  await expect(ficha.getByTestId('dealer-price-at')).toHaveText('al 15/01/2026')
 
   // Cambiar sólo el precio usado: la fecha (una para los dos) pasa a hoy y el nuevo no se mueve.
-  await drawer.getByRole('button', { name: 'Editar', exact: true }).click()
+  await ficha.getByRole('button', { name: 'Editar', exact: true }).click()
   const modal1 = await editModal(page)
   await expect(field(modal1, 'Precio nuevo (USD)')).toHaveValue('20000')
   await expect(field(modal1, 'Precio usado (USD)')).toHaveValue('15000')
@@ -503,8 +504,7 @@ test('editar un precio (el usado) deja la fecha de hoy; corregir la fecha a mano
   expect(dealerVehicleByTitle(title)!.updated_by).not.toBeNull()
 
   // Cambiar el precio Y corregir la fecha: la fecha corregida manda.
-  drawer = drawerOf(page)
-  await drawer.getByRole('button', { name: 'Editar', exact: true }).click()
+  await ficha.getByRole('button', { name: 'Editar', exact: true }).click()
   const modal = await editModal(page)
   await field(modal, 'Precio nuevo (USD)').fill('26000')
   await field(modal, 'Visto el').fill('2026-03-01')
@@ -516,9 +516,7 @@ test('editar un precio (el usado) deja la fecha de hoy; corregir la fecha a mano
     dealer_price_used_usd: 16000,
     dealer_price_at: '2026-03-01',
   })
-  await expect(drawerOf(page).getByTestId('dealer-price-at')).toHaveText(
-    'al 01/03/2026',
-  )
+  await expect(ficha.getByTestId('dealer-price-at')).toHaveText('al 01/03/2026')
 
   // La cotización que nombra la ficha no se movió: ni el título ni el precio.
   expect(quoteTitleAndAuction(pair.id20)).toEqual(before)
@@ -536,13 +534,13 @@ test('archivar la saca de «Activas» y la pone en «Archivadas»; desarchivar l
   await page.goto(LIST)
   await expect(cardOf(page, title)).toHaveCount(1)
 
-  let drawer = await openDrawer(page, id)
-  await drawer.getByRole('button', { name: 'Archivar', exact: true }).click()
+  let ficha = await openFicha(page, id)
+  await ficha.getByRole('button', { name: 'Archivar', exact: true }).click()
   await expect(toast(page, 'Ficha archivada')).toBeVisible()
   expect(dealerVehicleByTitle(title)!.is_active).toBe(false)
   // Archivada, no se ofrece para cotizar.
-  await expect(drawer).toContainText('está archivada')
-  await expect(drawer.getByRole('link', { name: 'Cotizar' })).toHaveCount(0)
+  await expect(ficha).toContainText('está archivada')
+  await expect(ficha.getByRole('link', { name: 'Cotizar' })).toHaveCount(0)
 
   // «Activas» ya no la trae…
   await page.goto(`${LIST}&estado=active`)
@@ -553,8 +551,8 @@ test('archivar la saca de «Activas» y la pone en «Archivadas»; desarchivar l
   await page.goto(`${LIST}&estado=all`)
   await expect(cardOf(page, title)).toHaveCount(1)
 
-  drawer = await openDrawer(page, id)
-  await drawer.getByRole('button', { name: 'Desarchivar', exact: true }).click()
+  ficha = await openFicha(page, id)
+  await ficha.getByRole('button', { name: 'Desarchivar', exact: true }).click()
   await expect(toast(page, 'Ficha desarchivada')).toBeVisible()
   expect(dealerVehicleByTitle(title)!.is_active).toBe(true)
   await page.goto(`${LIST}&estado=active`)
@@ -587,8 +585,8 @@ test('borrar sin cotizaciones la borra y limpia el objeto de Storage sólo cuand
   seedDealerImage(bId, shared!)
 
   // Borrar A: el objeto se queda, B lo usa.
-  let drawer = await openDrawer(page, a.id)
-  await drawer.getByRole('button', { name: 'Borrar', exact: true }).click()
+  let ficha = await openFicha(page, a.id)
+  await ficha.getByRole('button', { name: 'Borrar', exact: true }).click()
   await page.getByRole('button', { name: 'Borrar', exact: true }).last().click()
   await expect(toast(page, 'Ficha borrada')).toBeVisible()
   expect(dealerVehicleByTitle(titleA)).toBeNull()
@@ -596,16 +594,16 @@ test('borrar sin cotizaciones la borra y limpia el objeto de Storage sólo cuand
   await expect(cardOf(page, titleA)).toHaveCount(0)
 
   // Borrar B: ya nadie lo referencia, el objeto se va.
-  drawer = await openDrawer(page, bId)
-  await drawer.getByRole('button', { name: 'Borrar', exact: true }).click()
+  ficha = await openFicha(page, bId)
+  await ficha.getByRole('button', { name: 'Borrar', exact: true }).click()
   await page.getByRole('button', { name: 'Borrar', exact: true }).last().click()
   await expect(toast(page, 'Ficha borrada')).toBeVisible()
   expect(dealerVehicleByTitle(titleB)).toBeNull()
   await expect.poll(() => dealerStorageObjectCount()).toBe(0)
 
-  // Borrada con el drawer abierto no es «una ficha que no existe»: sin aviso.
-  await expect(page.getByTestId('dealer-missing-notice')).toHaveCount(0)
-  await expect(drawerOf(page)).toHaveCount(0)
+  // Borrar desde la ficha vuelve a la lista, no a «no encontrada».
+  await page.waitForURL(/\/vehiculos\?origen=dealer$/)
+  await expect(cardOf(page, titleB)).toHaveCount(0)
 })
 
 test('borrar con cotizaciones da el mensaje que cuenta cuántas y propone archivar, y la ficha sigue', async ({
@@ -621,8 +619,8 @@ test('borrar con cotizaciones da el mensaje que cuenta cuántas y propone archiv
   })
   linkDealerVehicleToPair(pair.pairId, id)
 
-  const drawer = await openDrawer(page, id)
-  await drawer.getByRole('button', { name: 'Borrar', exact: true }).click()
+  const ficha = await openFicha(page, id)
+  await ficha.getByRole('button', { name: 'Borrar', exact: true }).click()
   await page.getByRole('button', { name: 'Borrar', exact: true }).last().click()
 
   const blocked = page.getByTestId('dealer-delete-blocked')
@@ -632,9 +630,9 @@ test('borrar con cotizaciones da el mensaje que cuenta cuántas y propone archiv
     path: `${SHOTS}/${testInfo.project.name}-borrado-bloqueado.png`,
   })
 
-  // La ficha sigue: en la base, en el drawer y en la lista.
+  // La ficha sigue: en la base, en su página y en la lista.
   expect(dealerVehicleByTitle(title)).not.toBeNull()
-  await expect(drawer).toContainText(title)
+  await expect(ficha).toContainText(title)
   await page.goto(LIST)
   await expect(cardOf(page, title)).toHaveCount(1)
 })
@@ -983,7 +981,7 @@ test('el vacío con filtros dice que hay filtros puestos, y «Quitar filtros» l
   await expect(cardOf(page, `${P} sola`)).toHaveCount(1)
 })
 
-test('los filtros viven en la URL: recargar los conserva (panel, chips y pedido), una ubicación con coma anda, y abrir una ficha no vuelve a pedir la lista', async ({
+test('los filtros viven en la URL: recargar los conserva (panel, chips y pedido), una ubicación con coma anda, y volver de una ficha la pide una sola vez', async ({
   page,
   isMobile,
 }) => {
@@ -1033,13 +1031,24 @@ test('los filtros viven en la URL: recargar los conserva (panel, chips y pedido)
   ).toBeChecked()
   await closeFilters(page, isMobile)
 
-  // Abrir la ficha (`?dvid=`, la página se vuelve a dibujar en el servidor) no vuelve a pedir la lista con los mismos filtros.
+  // Ir a la ficha y volver: los filtros siguen puestos y la lista, que se desmontó, se pide una sola vez.
   const before = rest.rpc().length
   await cardOf(page, `${P} houston poca`).click()
-  await expect(page).toHaveURL(/dvid=/)
-  await expect(drawerOf(page)).toBeVisible()
+  await page.waitForURL(/\/vehiculos\/dealer\//)
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Catálogo dealer' })
+    .click()
+  await page.waitForURL(/\/vehiculos\?/)
+  expect(new URL(page.url()).searchParams.get('millas_max')).toBe('50000')
+  await expect(
+    page.getByRole('button', { name: 'Quitar filtro E2E Houston, TX' }),
+  ).toBeVisible()
+  await expect(cards(page)).toHaveCount(1)
+  await expect.poll(() => rest.rpc().length).toBe(before + 1)
   await page.waitForTimeout(800)
-  expect(rest.rpc().length).toBe(before)
+  expect(rest.rpc().length).toBe(before + 1)
+  expect(rest.rpc().at(-1)?.body).toContain('"p_locations":["E2E Houston, TX"]')
 })
 
 test('la lista pide una sola vez a Supabase y la respuesta de 12 fichas pesa menos de 30 KB', async ({
@@ -1211,8 +1220,8 @@ test('editar con una foto que falla no toca la ficha ni sus fotos', async ({
 }) => {
   const title = `${DEALER_VEHICLE_PREFIX} edicion foto`
   const id = seedDealerVehicle({ title, priceNewUsd: 5000 })
-  const drawer = await openDrawer(page, id)
-  await drawer.getByRole('button', { name: 'Editar', exact: true }).click()
+  const ficha = await openFicha(page, id)
+  await ficha.getByRole('button', { name: 'Editar', exact: true }).click()
   const modal = await editModal(page)
   await field(modal, 'Título *').fill(`${title} cambiado`)
   await modal
@@ -1243,8 +1252,8 @@ test('«Cotizar» abre el cotizador dealer con la ficha, el título, el precio y
     priceNewUsd: 9800,
     priceAt: '2026-10-20',
   })
-  const drawer = await openDrawer(page, id)
-  await drawer.getByRole('link', { name: 'Cotizar' }).click()
+  const ficha = await openFicha(page, id)
+  await ficha.getByRole('link', { name: 'Cotizar' }).click()
   await page.waitForURL(/\/cotizaciones\/nuevo/)
 
   const url = new URL(page.url())
@@ -1256,7 +1265,7 @@ test('«Cotizar» abre el cotizador dealer con la ficha, el título, el precio y
   expect(url.searchParams.get('dealer_price_condition')).toBe('new')
   expect(url.searchParams.get('vehicle_type')).toBe('moto')
   // Vuelve a donde salió.
-  expect(url.searchParams.get('returnTo')).toContain(`dvid=${id}`)
+  expect(url.searchParams.get('returnTo')).toBe(`/vehiculos/dealer/${id}`)
 })
 
 test('«Cotizar» de una ficha con los dos precios ofrece uno por condición, y el usado lleva el precio usado', async ({
@@ -1268,14 +1277,14 @@ test('«Cotizar» de una ficha con los dos precios ofrece uno por condición, y 
     priceNewUsd: 45000,
     priceUsedUsd: 38000,
   })
-  const drawer = await openDrawer(page, id)
+  const ficha = await openFicha(page, id)
   await expect(
-    drawer.getByRole('link', { name: 'Cotizar a precio nuevo' }),
+    ficha.getByRole('link', { name: 'Cotizar a precio nuevo' }),
   ).toBeVisible()
   await expect(
-    drawer.getByRole('link', { name: 'Cotizar', exact: true }),
+    ficha.getByRole('link', { name: 'Cotizar', exact: true }),
   ).toHaveCount(0)
-  await drawer.getByRole('link', { name: 'Cotizar a precio usado' }).click()
+  await ficha.getByRole('link', { name: 'Cotizar a precio usado' }).click()
   await page.waitForURL(/\/cotizaciones\/nuevo/)
 
   const url = new URL(page.url())
@@ -1288,9 +1297,9 @@ test('una ficha sin precio «Cotiza» sin precio ni condición', async ({
   page,
 }) => {
   const id = seedDealerVehicle({ title: `${DEALER_VEHICLE_PREFIX} sin precio` })
-  const drawer = await openDrawer(page, id)
-  await expect(drawer).toContainText('Sin precio sugerido')
-  await drawer.getByRole('link', { name: 'Cotizar', exact: true }).click()
+  const ficha = await openFicha(page, id)
+  await expect(ficha).toContainText('Sin precio sugerido')
+  await ficha.getByRole('link', { name: 'Cotizar', exact: true }).click()
   await page.waitForURL(/\/cotizaciones\/nuevo/)
   const url = new URL(page.url())
   expect(url.searchParams.has('dealer_price')).toBe(false)
@@ -1316,15 +1325,13 @@ test('dueño: ve «+», Editar, Archivar y Borrar', async ({ page }, testInfo) =
     path: `${SHOTS}/${testInfo.project.name}-lista-dueno.png`,
   })
 
-  const drawer = await openDrawer(page, id)
+  const ficha = await openFicha(page, id)
   for (const name of ['Editar', 'Archivar', 'Borrar']) {
-    await expect(
-      drawer.getByRole('button', { name, exact: true }),
-    ).toBeVisible()
+    await expect(ficha.getByRole('button', { name, exact: true })).toBeVisible()
   }
-  await expect(drawer.getByRole('link', { name: 'Cotizar' })).toBeVisible()
+  await expect(ficha.getByRole('link', { name: 'Cotizar' })).toBeVisible()
   await page.screenshot({
-    path: `${SHOTS}/${testInfo.project.name}-drawer-dueno.png`,
+    path: `${SHOTS}/${testInfo.project.name}-ficha-dueno.png`,
   })
   await noHorizontalScroll(page)
 })
@@ -1332,7 +1339,7 @@ test('dueño: ve «+», Editar, Archivar y Borrar', async ({ page }, testInfo) =
 test.describe('un asesor', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  test('ve la lista y el drawer, pero ninguno de los cuatro controles', async ({
+  test('ve la lista y la ficha, pero ninguno de los cuatro controles', async ({
     page,
   }, testInfo) => {
     const title = `${DEALER_VEHICLE_PREFIX} rol asesor`
@@ -1358,22 +1365,22 @@ test.describe('un asesor', () => {
     await expect(cardOf(page, title)).toHaveCount(1)
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
-    const drawer = await openDrawer(page, id)
-    await expect(drawer).toContainText(title)
-    await expect(drawer).toContainText('al 20/10/2026')
+    const ficha = await openFicha(page, id)
+    await expect(ficha).toContainText(title)
+    await expect(ficha).toContainText('al 20/10/2026')
     for (const name of ['Editar', 'Archivar', 'Desarchivar', 'Borrar']) {
-      await expect(drawer.getByRole('button', { name })).toHaveCount(0)
+      await expect(ficha.getByRole('button', { name })).toHaveCount(0)
     }
-    await drawer.getByTitle('Fotos', { exact: true }).click()
+    await ficha.getByTitle('Fotos', { exact: true }).click()
     await expect(
-      drawer.getByRole('button', { name: 'Gestionar fotos' }),
+      ficha.getByRole('button', { name: 'Gestionar fotos' }),
     ).toHaveCount(0)
     await page.screenshot({
-      path: `${SHOTS}/${testInfo.project.name}-drawer-asesor.png`,
+      path: `${SHOTS}/${testInfo.project.name}-ficha-asesor.png`,
     })
     // «Cotizar» sí: elige y cotiza con lo que cargó el dueño.
-    await drawer.getByTitle('Resumen', { exact: true }).click()
-    await expect(drawer.getByRole('link', { name: 'Cotizar' })).toBeVisible()
+    await ficha.getByTitle('Resumen', { exact: true }).click()
+    await expect(ficha.getByRole('link', { name: 'Cotizar' })).toBeVisible()
     await noHorizontalScroll(page)
   })
 })

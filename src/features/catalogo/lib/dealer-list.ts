@@ -43,6 +43,31 @@ export function nextPageLimit(loaded: number): number {
   )
 }
 
+/** Cuántos lotes de «Cargar más» son `loaded` fichas. 0 = todavía no hay ninguna. */
+export function dealerBatchesOf(loaded: number): number {
+  return Math.ceil(loaded / DEALER_VEHICLES_PAGE_SIZE)
+}
+
+/** Los lotes que pide `?page=`: de 1 a los que caben bajo el tope de dibujo (lo inválido es 1). */
+export function dealerBatchesFromParam(page: string | null): number {
+  const batches = Math.trunc(Number(page))
+  return batches > 1
+    ? Math.min(batches, dealerBatchesOf(DEALER_VEHICLES_RENDER_CAP))
+    : 1
+}
+
+/**
+ * Cuántas fichas pedir en el siguiente pedido para juntar `batches` lotes: la RPC corta en
+ * `DEALER_VEHICLES_MAX_PAGE` y una de ésas es la de más. 0 = ya están.
+ */
+export function restoreLimit(loaded: number, batches: number): number {
+  const target = Math.min(
+    batches * DEALER_VEHICLES_PAGE_SIZE,
+    DEALER_VEHICLES_RENDER_CAP,
+  )
+  return Math.max(0, Math.min(DEALER_VEHICLES_MAX_PAGE - 1, target - loaded))
+}
+
 /**
  * Suma una página. `fetched` trae hasta `limit + 1` filas: si vino la de más,
  * hay otra página. Se descartan las que ya estaban (una ficha nueva puede

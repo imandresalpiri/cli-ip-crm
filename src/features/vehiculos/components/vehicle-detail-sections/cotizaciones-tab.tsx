@@ -26,13 +26,13 @@ import {
   type QuoteLink,
 } from '@/features/vehiculos/queries/vehicle-quotes.client'
 import { newQuoteHref } from '@/features/vehiculos/components/vehicle-list/lib/list-helpers'
-import { useCurrentReturnTo } from '@/hooks/use-return-to'
+import { useFichaReturnTo } from '@/hooks/use-return-to'
 import { STATUS_CLASS, STATUS_LABEL } from '@/features/cotizaciones/constants'
 
 /**
  * Las cotizaciones de un vehículo, con su detalle en la misma pestaña. Sirve a
- * los cuatro orígenes: la ficha de USA, el drawer del inventario y las fichas de
- * catálogo China, Oficina y dealer (que la componen desde sus páginas y su drawer, ver
+ * los cuatro orígenes: la ficha de USA, `VehicleQuickDrawerBody` y las fichas de
+ * catálogo China, Oficina y dealer (ver
  * `catalogo/README.md`). Lo único que cambia entre ellos es `link`, la columna
  * de `quotes` por la que se filtra (`fetchQuotesByLink`).
  *
@@ -129,9 +129,9 @@ export function CotizacionesTab({
     Math.ceil(result.total / VEHICLE_QUOTES_PAGE_SIZE),
   )
 
-  // Sirve tanto al detalle (`/vehiculos/{id}?vtab=`) como al drawer del
-  // listado (`/vehiculos?vehiculo=`): cada uno vuelve a su propia URL.
-  const returnTo = useCurrentReturnTo()
+  // Sirve tanto a la ficha (`/vehiculos/usa/{id}?vtab=`) como a los drawers que
+  // montan este cuerpo: cada uno vuelve a su propia URL, con su `returnTo`.
+  const returnTo = useFichaReturnTo()
 
   const list = (
     <div className="space-y-3">
@@ -140,9 +140,8 @@ export function CotizacionesTab({
       {/* «Nueva cotización» con el vehículo de subasta ya cargado. Las fichas
           de catálogo lo tienen en su cabecera (`quoteReady`). */}
       {link.column === 'vehicle_id' && (
-        // Sin `onClick` que cierre el drawer: el de `/vehiculos` vive en `?vehiculo=` y cerrarlo escribe esa URL con
-        // nuqs en un tick posterior, que pisa la navegación pendiente del `Link` (`docs/DECISIONES.md`, 2026-11-05).
-        // La navegación desmonta el drawer sola y `?vehiculo=` queda en la entrada anterior del historial.
+        // Sin `onClick` que cierre el drawer que la contiene: escribir la URL con nuqs en el mismo clic pisa la
+        // navegación pendiente del `Link` (`docs/DECISIONES.md`, 2026-11-05). La navegación lo desmonta sola.
         <Link
           href={newQuoteHref(link.vehicle, returnTo)}
           className="btn btn-primary btn-sm w-full justify-center gap-1"

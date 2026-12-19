@@ -140,6 +140,7 @@ export default async function OfficeVehicleDetailPage({
       <BackLink
         href={returnTo ?? '/vehiculos?origen=oficina'}
         label="Vehículos en oficina"
+        direct={returnTo != null}
       />
 
       <div className="sticky card top-20 z-20 px-4 py-4 backdrop-blur">

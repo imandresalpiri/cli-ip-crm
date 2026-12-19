@@ -15,7 +15,8 @@ ninguna pantalla lo escribe.
 ## Contrato
 
 - **Rutas**: `/vehiculos` (página compartida con `vehiculos`, que sólo carga los datos del origen pedido) y las fichas completas
-  `/vehiculos/china/[id]`, `/vehiculos/oficina/[id]` y `/vehiculos/dealer/[id]`. La lista dealer sigue abriendo el drawer `?dvid=`.
+  `/vehiculos/china/[id]`, `/vehiculos/oficina/[id]` y `/vehiculos/dealer/[id]`. La tarjeta abre la ficha; los enlaces viejos
+  (`?cvid=`, `?ovid=`, `?dvid=`, y `?vehiculo=` de USA) los redirige `/vehiculos` (`lib/legacy-vehicle-link.ts`).
 - **Las páginas** resuelven `canManage` (rol de la perspectiva: admin u owner), `canPublish` y `quoteReady`
   (`isQuotingReady`, global, no por origen) y los bajan por props.
 - **Lo que toman otras features**: `cotizaciones`, el picker y el editor de Oficina y de las fichas dealer (mismo hook, queries y
@@ -26,8 +27,8 @@ ninguna pantalla lo escribe.
 
 - `@/features/cotizaciones`, **en los dos sentidos**: acá se usan el fetcher y el editor de China (`catalog-actions`,
   `china/…`), `vehicle-type-pills`, `lib/vehicle-type`, el recálculo del precio público y sus tipos. Siempre submódulos.
-- `@/features/vehiculos`: la papelera (`use-trash-confirm`) y `CotizacionesTab`. En las fichas completas la pestaña la compone la
-  página y entra por `extraTabs`; el drawer dealer sí la importa. `vehiculos` no importa nada de acá.
+- `@/features/vehiculos`: la papelera (`use-trash-confirm`) y `CotizacionesTab`. En China y Oficina la pestaña la compone la
+  página y entra por `extraTabs`; la ficha dealer sí la importa. `vehiculos` no importa nada de acá.
 - `@/features/configuracion`: `lib/quote-settings` (`queries/dealer-quotes-context`).
 - `@/features/auth` (`requireProfile`, `checkAdminOrOwner`, `requireRole`, permisos efectivos), `@/lib/images/*`,
   `@/lib/layout/perspective`, `@/lib/return-to`.
@@ -37,16 +38,17 @@ ninguna pantalla lo escribe.
 - Leer, todo usuario autenticado. Crear, editar y borrar fichas, fotos y archivos, **sólo dueño y admin sin bloqueo** (RLS por rol,
   sin clave de permiso). Las actions lo comprueban de nuevo como UX; manda la RLS.
 - El asesor elige y vincula, no edita. **Publicar en el sitio es aparte**: la clave `vehicles.showcase.write` (`canPublish`), que un
-  asesor puede tener. Viaja como flag propio por clientes, drawers y tabs; quien no lo pasa (el cotizador) no muestra «Vitrina».
+  asesor puede tener. Viaja como flag propio por páginas, drawers y tabs; quien no lo pasa (el cotizador) no muestra «Vitrina».
 
 ## China y Oficina
 
-- El vehículo abierto vive en la URL (`?cvid=`/`?ctab=`, `?ovid=`/`?otab=`). Cada origen tiene su `storageKey` de `FilterShell`
-  (`lib/catalog-filters.ts`) para que sus filtros recordados no se mezclen.
+- La ficha guarda su pestaña en `?vtab=`. Cada origen tiene su `storageKey` de `FilterShell` (`lib/catalog-filters.ts`) para
+  que sus filtros recordados no se mezclen.
+- Salir de la ficha por un enlace con el precio sin guardar pide confirmar (`hooks/use-unsaved-price-guard.ts`); el «Atrás» del
+  navegador no se cubre.
 - **Oficina** se pagina en el servidor (`queries/office-vehicles.ts`, portada en el mismo viaje); admin y owner ven también las
   inactivas. El picker del cotizador tiene su copia en `office-vehicles.client.ts`: si cambia el `SELECT`, cambian los dos.
-- **China** se pide desde el navegador con `fetchCatalogVehicles`. Por eso `?cvid=` **sólo abre dentro de la página cargada**, y
-  se limpia recién cuando el fetch terminó bien sin traerlo (`lib/china-detail-reconcile.ts`).
+- **China** se pide desde el navegador con `fetchCatalogVehicles`, paginada; la página vive en `?page=`.
 - La grilla de China no reutiliza `CatalogPickerList`: su API es «vincular a la cotización».
 - **`is_active` no es «publicado»**: es si la ficha se ofrece al cotizar («Activo en el catálogo»).
 
@@ -78,7 +80,7 @@ Tabla propia: no va a la papelera (se archiva; se borra sólo sin cotizaciones) 
 [`DECISIONES.md`](../../../docs/DECISIONES.md) › «Compra dealer USA». El cotizador elige y vincula:
 [`cotizaciones`](../cotizaciones/README.md).
 
-### Lista y drawer
+### Lista y ficha
 
 - La lista se lee desde el navegador con `hooks/use-dealer-vehicle-list` (el mismo del cotizador) y la RPC
   `search_dealer_vehicles`, que usa también el buscador global: una sola forma de buscar.
@@ -87,10 +89,9 @@ Tabla propia: no va a la papelera (se archiva; se borra sólo sin cotizaciones) 
 - Cotas sólo en `lib/dealer-vehicle-limits.ts` (paridad con el SQL): página, tope de la RPC, tope de dibujo (al llegar, pide afinar
   la búsqueda), fotos por ficha y mínimo de letras para buscar.
 - Ninguna revalidación alcanza esa lista: tras mutar se vuelve a pedir (`refreshToken`), sin `router.refresh()`.
-- El drawer lo lee **el servidor por id** (`?dvid=` se escribe sin `shallow`), así abre aunque la ficha esté en otra página.
-  «No existe» limpia la URL; «falló la lectura» ofrece «Reintentar».
-- El drawer no marca «visitado»; la página sí, sólo en este navegador (`visited_items` no tiene ese tipo). La página reusa su
-  cuerpo (`DealerQuickDrawerBody`) y sus acciones (`DealerVehicleActions`).
+- Los lotes de «Cargar más» se guardan en `?page=`, para que volver de una ficha deje la lista igual.
+- La ficha la lee el servidor por id: «no existe» es un 404 y «falló la lectura» ofrece «Reintentar».
+- La ficha marca «visitado» sólo en este navegador (`visited_items` no tiene ese tipo) y la tarjeta no lo muestra.
 
 ### Filtros
 
@@ -110,7 +111,7 @@ comparación es exacta, sin normalizar mayúsculas. Los multivalor van en CSV y 
 
 ### Lo que viaja a las cotizaciones
 
-El drawer monta `CotizacionesTab` con `dealer_vehicle_id`. La portada llega a la tarjeta y al drawer de `/cotizaciones`; a
+La ficha monta `CotizacionesTab` con `dealer_vehicle_id`. La portada llega a la tarjeta y al drawer de `/cotizaciones`; a
 Compartir van **sólo las fotos** (nunca dealer, ubicación, enlace, VIN, nota ni precios sugeridos). Detalle:
 [`cotizaciones`](../cotizaciones/README.md).
 

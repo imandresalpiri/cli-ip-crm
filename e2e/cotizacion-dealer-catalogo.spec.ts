@@ -884,9 +884,9 @@ test.describe('Una dealer suelta de hoy, «Cotizar» y «Cotizar de nuevo»', ()
       priceAt: '2026-10-15',
       photos: 1,
     })
-    await page.goto(`/vehiculos?origen=dealer&dvid=${fichaId}`)
+    await page.goto(`/vehiculos/dealer/${fichaId}`)
     await page
-      .getByRole('dialog')
+      .getByRole('main')
       .getByRole('link', { name: 'Cotizar', exact: true })
       .click()
     await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/)
@@ -910,7 +910,7 @@ test.describe('Una dealer suelta de hoy, «Cotizar» y «Cotizar de nuevo»', ()
     // Se abrió desde el catálogo (`returnTo`): al guardar vuelve a la ficha de donde salió.
     await fillDollars(page)
     await page.getByRole('button', { name: 'Guardar cotización' }).click()
-    await page.waitForURL(/\/vehiculos\?origen=dealer&dvid=/)
+    await page.waitForURL(`**/vehiculos/dealer/${fichaId}`)
     expect(dealerVehicleLinks(title)).toEqual([fichaId, fichaId])
   })
 
@@ -1192,9 +1192,9 @@ test.describe('Una ficha con precio nuevo y usado', () => {
       priceNewUsd: 45000,
       priceUsedUsd: 38000,
     })
-    await page.goto(`/vehiculos?origen=dealer&dvid=${fichaId}`)
+    await page.goto(`/vehiculos/dealer/${fichaId}`)
     await page
-      .getByRole('dialog')
+      .getByRole('main')
       .getByRole('link', { name: 'Cotizar a precio usado' })
       .click()
     await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/)
@@ -1210,7 +1210,7 @@ test.describe('Una ficha con precio nuevo y usado', () => {
     )
     await fillDollars(page)
     await page.getByRole('button', { name: 'Guardar cotización' }).click()
-    await page.waitForURL(/\/vehiculos\?origen=dealer&dvid=/)
+    await page.waitForURL(`**/vehiculos/dealer/${fichaId}`)
     expect(storedConditions(title)).toEqual(['used', 'used'])
   })
 })

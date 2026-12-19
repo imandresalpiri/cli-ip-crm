@@ -309,7 +309,6 @@ export function VehicleRelationsTab({
     ) : (
       <VehicleQuickDrawerBody
         vehicle={vehicle}
-        creatorName={undefined}
         exchangeMode={context.exchangeMode}
         onOpenPhotos={(images) => setPhotoSwipe(images)}
         currentUserId={context.currentUserId ?? undefined}

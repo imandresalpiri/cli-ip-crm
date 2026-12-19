@@ -217,6 +217,7 @@ El historial completo está en el tag `docs-hasta-2026-12` (`git show docs-hasta
 - **2026-08-31 · Sugerir tipo fiscal y transporte.** El mapeo vive en `body_styles` y `fuel_types`; en lo fiscal manda el combustible. Sin match o con empate, NULL: sugerir mal un impuesto es un error silencioso.
 - **2026-09-18 · Proponer y restaurar sin sorpresas.** Restaurar dos veces es no-op y la RPC compara la huella de la vista previa antes de escribir. Los candidatos de lote en China no miran `updated_at` (el recálculo de precio público lo pisa) y lo recién restaurado no se vuelve a proponer. Los leads nunca se borran. Borrar Storage por SQL deja el archivo facturado.
 - **2026-10-09 · La purga no filtra hijos.** Nunca los selecciona por `deleted_at`: se lleva también los borrados suaves de la raíz que purga.
+- **2026-12-19 · El vehículo se abre en su página.** En los cuatro orígenes; el drawer de USA queda para chat, cotizador y logística, y los de China, Oficina y Dealer se borraron. Con `returnTo`, «volver» navega a esa URL y no al historial; desde la ficha, cotizar lo arrastra (`useFichaReturnTo`) para que ir y volver no pierda la página ni los filtros del listado.
 
 ## Sitio público y portal
 

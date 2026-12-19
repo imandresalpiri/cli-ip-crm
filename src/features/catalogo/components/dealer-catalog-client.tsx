@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { parseAsString, useQueryState, useQueryStates } from 'nuqs'
-import { Handshake, Loader2, Plus, Search, X } from 'lucide-react'
+import { parseAsString, useQueryStates } from 'nuqs'
+import { Handshake, Loader2, Plus, Search } from 'lucide-react'
 import { EmptyState } from '@/components/ui/ui'
 import { useUrlState } from '@/hooks/use-url-state'
+import { useCurrentReturnTo } from '@/hooks/use-return-to'
+import { withReturnTo } from '@/lib/return-to'
 import { useDealerVehicleList } from '@/features/catalogo/hooks/use-dealer-vehicle-list'
 import { DEALER_CLEARABLE_FILTER_PARAMS } from '@/features/catalogo/lib/catalog-filters'
 import {
@@ -13,28 +14,25 @@ import {
   type DealerListFilters,
 } from '@/features/catalogo/lib/dealer-filters'
 import { DEALER_VEHICLES_MIN_SEARCH } from '@/features/catalogo/lib/dealer-vehicle-limits'
+import {
+  dealerBatchesFromParam,
+  dealerBatchesOf,
+} from '@/features/catalogo/lib/dealer-list'
 import type { VehicleType } from '@/features/cotizaciones/usa/types'
-import type {
-  DealerQuotesContext,
-  DealerStatus,
-  DealerVehicleDetail,
-} from '@/features/catalogo/types'
+import type { DealerStatus } from '@/features/catalogo/types'
 import { DealerVehicleCard } from './dealer-vehicle-card'
-import { DealerQuickDrawer } from './dealer-quick-drawer'
 import { DealerVehicleModal } from './dealer-vehicle-modal'
 
 /**
- * Pestaña Dealer de `/vehiculos`: la lista de fichas, el drawer y el editor.
+ * Pestaña Dealer de `/vehiculos`: la lista de fichas y el alta. El detalle es la
+ * página `/vehiculos/dealer/[id]`, que abre toda la tarjeta.
  *
  * **La lista se lee desde el navegador**, con el mismo hook que usa el
  * drawer del cotizador (`useDealerVehicleList`): un solo pedido por página,
  * «Cargar más» por cursor y, pasadas `DEALER_VEHICLES_RENDER_CAP` tarjetas, «afiná
  * la búsqueda» (nada se trunca en silencio ni se dibujan miles). Una lectura de
- * cliente no la alcanza ninguna revalidación, así que tras mutar se vuelve a pedir
+ * cliente no la alcanza ninguna revalidación, así que tras crear se vuelve a pedir
  * con `refreshToken` (el caso (a)/(d) de `.claude/rules/datos.md`).
- *
- * **El drawer lo lee el servidor** (la página, por `?dvid=`): así abre aunque la
- * ficha esté fuera de la primera página. Por eso `dvid` se escribe sin `shallow`.
  */
 /** «Quitar filtros» borra cada param de filtro del panel menos el estado (los mismos parsers para todos). */
 const CLEARABLE_PARAMS = Object.fromEntries(
@@ -47,11 +45,6 @@ export function DealerCatalogClient({
   type,
   filters,
   canManage,
-  quoteReady,
-  detail,
-  missingId,
-  detailFailed,
-  quotes,
 }: {
   q: string
   status: DealerStatus
@@ -60,17 +53,11 @@ export function DealerCatalogClient({
   /** Los filtros de ficha (marca … color), ya validados por la página (`parseDealerFilters`). */
   filters: DealerListFilters
   canManage: boolean
-  quoteReady?: boolean | undefined
-  /** La ficha de `?dvid=`, ya leída por la página. */
-  detail: DealerVehicleDetail | null
-  /** El `?dvid=` que no resolvió a ninguna ficha (borrada, o un enlace viejo). */
-  missingId: string | null
-  /** La lectura de la ficha falló (no es lo mismo que «no existe»). */
-  detailFailed: boolean
-  /** La pestaña Cotizaciones del drawer: lo que necesita de la sesión. */
-  quotes: DealerQuotesContext
 }) {
-  const router = useRouter()
+  // La URL del listado (filtros y lotes): la ficha la recibe como `returnTo` y «Volver» la restaura.
+  const returnTo = useCurrentReturnTo()
+  // `?page=`: cuántos lotes de «Cargar más» hay a la vista, para que volver de una ficha deje la lista igual.
+  const [pageParam, setPageParam] = useUrlState('page')
   const {
     mode,
     rows,
@@ -81,7 +68,23 @@ export function DealerCatalogClient({
     more,
     loadMore,
     refresh: refreshList,
-  } = useDealerVehicleList({ q, status, type, filters })
+  } = useDealerVehicleList({
+    q,
+    status,
+    type,
+    filters,
+    initialPages: dealerBatchesFromParam(pageParam),
+  })
+
+  // Se escribe cuando cambia lo cargado, no la URL: un cambio de filtros borra `page` antes de que llegue la lista nueva.
+  const batches = dealerBatchesOf(rows.length)
+  const writtenBatches = useRef(dealerBatchesFromParam(pageParam))
+  useEffect(() => {
+    if (batches > 0 && batches !== writtenBatches.current) {
+      writtenBatches.current = batches
+      setPageParam(batches > 1 ? String(batches) : null)
+    }
+  }, [batches, setPageParam])
 
   // ── «Quitar filtros» del vacío: borra todos los filtros de una vez (el tipo y los de ficha), no el estado ni la búsqueda.
   // Sin `shallow`: los filtros llegan por props de la página, que los valida.
@@ -108,35 +111,8 @@ export function DealerCatalogClient({
     </button>
   ) : undefined
 
-  // ── El drawer: `?dvid=` ──
-  const [dvid, setDvid] = useQueryState(
-    'dvid',
-    parseAsString.withOptions({
-      history: 'push',
-      shallow: false,
-      scroll: false,
-      clearOnDefault: true,
-    }),
-  )
-  const shown = detail && detail.vehicle.id === dvid ? detail : null
-  const drawerOpen = dvid != null && missingId !== dvid && !detailFailed
-
-  // Una ficha que acabo de borrar con el drawer abierto no es «una ficha que no
-  // existe»: la página revalidada todavía trae el `dvid` viejo.
-  const justDeleted = useRef<string | null>(null)
-  const [missingNotice, setMissingNotice] = useState(false)
-  useEffect(() => {
-    if (missingId && missingId !== justDeleted.current) {
-      setMissingNotice(true)
-    }
-    if (missingId) {
-      void setDvid(null)
-    }
-  }, [missingId, setDvid])
-
   // ── El editor ──
   const [editorOpen, setEditorOpen] = useState(false)
-  const [editing, setEditing] = useState<DealerVehicleDetail | null>(null)
 
   // `?nuevo=1` (el «+» de la fila de búsqueda) abre el alta; mismo contrato y
   // mismo motivo del ref que `OfficeCatalogClient`.
@@ -148,19 +124,16 @@ export function DealerCatalogClient({
     if (canManage && nuevoParam === '1') {
       openedViaUrl.current = true
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setEditing(null)
       setEditorOpen(true)
-      void setDvid(null)
     } else if (openedViaUrl.current && nuevoParam !== '1') {
       openedViaUrl.current = false
       setEditorOpen(false)
     }
-  }, [canManage, nuevoParam, setDvid])
+  }, [canManage, nuevoParam])
 
   function closeEditor() {
     openedViaUrl.current = false
     setEditorOpen(false)
-    setEditing(null)
     if (nuevoParam) {
       setNuevoParam(null)
     }
@@ -170,40 +143,6 @@ export function DealerCatalogClient({
 
   return (
     <div className="space-y-4">
-      {missingNotice && (
-        <div
-          role="alert"
-          data-testid="dealer-missing-notice"
-          className="flex items-start justify-between gap-3 rounded border border-(--color-line-strong) bg-(--color-surface-2) px-3 py-2 text-sm"
-        >
-          <span>Esa ficha ya no existe: se borró o el enlace es viejo.</span>
-          <button
-            type="button"
-            onClick={() => setMissingNotice(false)}
-            aria-label="Cerrar el aviso"
-            className="shrink-0 text-(--color-ink-faint) hover:text-(--color-ink)"
-          >
-            <X size={15} />
-          </button>
-        </div>
-      )}
-
-      {detailFailed && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded border border-(--color-rust)/40 bg-(--color-rust)/5 px-3 py-2 text-sm text-(--color-rust-ink)"
-        >
-          <span>No se pudo abrir la ficha.</span>
-          <button
-            type="button"
-            onClick={() => router.refresh()}
-            className="btn btn-secondary btn-sm"
-          >
-            Reintentar
-          </button>
-        </div>
-      )}
-
       {mode === 'too-short' ? (
         <EmptyState
           icon={<Search size={32} />}
@@ -275,10 +214,7 @@ export function DealerCatalogClient({
               canManage && status !== 'archived' ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setEditing(null)
-                    setEditorOpen(true)
-                  }}
+                  onClick={() => setEditorOpen(true)}
                   className="btn btn-copper btn-sm gap-1"
                 >
                   <Plus size={15} /> Nueva ficha
@@ -294,7 +230,7 @@ export function DealerCatalogClient({
               <DealerVehicleCard
                 key={v.id}
                 vehicle={v}
-                onOpen={() => void setDvid(v.id)}
+                href={withReturnTo(`/vehiculos/dealer/${v.id}`, returnTo)}
               />
             ))}
           </div>
@@ -333,32 +269,9 @@ export function DealerCatalogClient({
         </>
       )}
 
-      <DealerQuickDrawer
-        open={drawerOpen}
-        detail={shown}
-        onClose={() => void setDvid(null)}
-        tabParam="dtab"
-        quoteReady={quoteReady}
-        canManage={canManage}
-        quotes={quotes}
-        onEdit={
-          shown
-            ? () => {
-                setEditing(shown)
-                setEditorOpen(true)
-              }
-            : undefined
-        }
-        onChanged={refreshList}
-        onDeleted={(id) => {
-          justDeleted.current = id
-          refreshList()
-        }}
-      />
-
       {editorOpen && (
         <DealerVehicleModal
-          detail={editing}
+          detail={null}
           onClose={closeEditor}
           // La ficha nueva queda arriba de la lista, sin elegir ni abrir.
           onSaved={refreshList}

@@ -165,8 +165,9 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - El proxy lee un error de red en `getSessionUser` como sin sesión y redirige al login (decide la persona)
 - `Modal` no mueve ni devuelve el foco ni declara `role="dialog"`; `Field` no asocia `<label>` y control
 - `--color-ink-faint`, `.kicker` y `--color-rust` como texto quedan bajo 4,5:1 (decide la persona)
-- `useFilterMemory` restaura sobre `?dvid=` y podría descartar un clic en cola; nunca medido
 - El buscador global no busca cotizaciones ni catálogos archivados (decide la persona)
+- El «Cotizar» del drawer de vehículo en el chat sale siempre deshabilitado: el chat no sabe si el cotizador está configurado
+- Las tarjetas dealer del listado no muestran «Visto»
 - Guías: si falla una imagen del cuerpo, lo ya subido queda huérfano (`article-form.tsx`)
 - Guías: llevar `web-articles` a `storage_object_refcount` en vez del conteo local
 - Las vistas `web.vehiculos_china/oficina` devuelven `fuel_type` y `condition` crudos
@@ -188,13 +189,14 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `selector-fecha-scroll.spec.ts` fuera del proyecto `movil` y sin caso de scroll táctil
 - `CountryDialCodeSelect` sin e2e
 - `test:e2e:dev` sigue con el problema del `--` al filtrar specs
+- `snapshot-freshness` cae en un carril después de correr e2e: la sonda de bloqueo cuenta las sesiones acumuladas (`pnpm db:reset`)
 - El generador de la semilla de referencia no está versionado (`supabase/seed/README.md`)
 - ESLint no impide que `src/components/ui` importe de `@/features`
 - Subir `@supabase/supabase-js` a 2.107 o más y `@supabase/ssr` a 0.12, y quitar `lockAcquireTimeout` (decide la persona)
 
 ## Código y textos
 
-- Cuatro textos de pantalla nombran docs borrados: `china-quick-drawer-body.tsx`, `vehicle-web-showcase.tsx`, `sitio-web-screen.tsx`
+- Cuatro textos de pantalla nombran docs borrados: `china-vehicle-detail-body.tsx`, `vehicle-web-showcase.tsx`, `sitio-web-screen.tsx`
   y `bulk-candidates-section.tsx` (cambiar el texto es un cambio de interfaz)
 - Sin llamadores: `vehicle_transport_contact_options` y `getContactOptionsByPurpose`
 - `p_eta_warn_days` y `app_settings.logistics_eta_warn_days` quedaron sin uso

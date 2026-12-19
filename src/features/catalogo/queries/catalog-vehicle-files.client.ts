@@ -41,7 +41,7 @@ function validateFile(file: File): string | null {
 
 /**
  * Ficha técnica de un vehículo del catálogo China, ya con su signed URL de
- * descarga (1 h). Fetch on-demand desde el drawer (RLS bajo la sesión del
+ * descarga (1 h). Fetch on-demand desde la ficha (RLS bajo la sesión del
  * browser) — la tab solo se monta cuando el usuario la abre.
  */
 export async function fetchCatalogVehicleFiles(

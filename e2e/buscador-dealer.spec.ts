@@ -14,8 +14,7 @@ import { findLeaks } from './fixtures/leaks'
  * - con 3 letras o más aparece, con **5 filas como máximo** (hay 6 fichas que coinciden);
  * - con 2 letras **no consulta** (ni un solo pedido al servidor);
  * - sólo fichas activas;
- * - la fila abre `/vehiculos?origen=dealer&dvid=<id>` **aunque la ficha no esté en la primera página** de la lista
- *   (el `?cvid=` de China no abre en ese caso);
+ * - la fila abre `/vehiculos/dealer/<id>`, **aunque la ficha no esté en la primera página** de la lista;
  * - lo que viaja al navegador es lo que la fila muestra: ni el precio sugerido ni el dealer ni el VIN.
  *
  * Se siembran 14 fichas de relleno MÁS NUEVAS que las del término, para que la ficha buscada quede fuera de la primera
@@ -170,7 +169,7 @@ test.describe('Catálogo dealer en el buscador', () => {
     expect(withThird).toBeGreaterThan(0)
   })
 
-  test('la fila abre /vehiculos?origen=dealer&dvid=<id> y el drawer, aunque la ficha NO esté en la primera página', async ({
+  test('la fila abre la página de la ficha, aunque NO esté en la primera página de la lista', async ({
     page,
   }) => {
     // Previo: la ficha no está entre las 12 de la primera página del listado.
@@ -183,21 +182,13 @@ test.describe('Catálogo dealer en el buscador', () => {
     const input = await openSearch(page)
     await input.fill(TERM)
     const row = dealerRows(page).first()
-    await expect(row).toHaveAttribute(
-      'href',
-      `/vehiculos?origen=dealer&dvid=${targetId}`,
-    )
+    await expect(row).toHaveAttribute('href', `/vehiculos/dealer/${targetId}`)
     await row.click()
 
-    await expect(page).toHaveURL(
-      new RegExp(`/vehiculos\\?origen=dealer&dvid=${targetId}`),
-    )
-    const drawer = page.getByRole('dialog').last()
-    await expect(drawer).toContainText(TARGET)
-    // La lista de fondo sigue sin la tarjeta: el drawer abrió por id, no por estar en la página.
+    await expect(page).toHaveURL(new RegExp(`/vehiculos/dealer/${targetId}`))
     await expect(
-      page.getByTestId('dealer-vehicle-card').filter({ hasText: TARGET }),
-    ).toHaveCount(0)
+      page.getByRole('main').getByRole('heading', { level: 1 }),
+    ).toHaveText(TARGET)
     await page.screenshot({ path: `${SHOTS}/${suffix()}-abre-la-ficha.png` })
   })
 
@@ -208,10 +199,10 @@ test.describe('Catálogo dealer en el buscador', () => {
     await input.fill(TERM)
     await expect(dealerRows(page)).toHaveCount(5)
     await input.press('Enter')
-    await expect(page).toHaveURL(
-      new RegExp(`/vehiculos\\?origen=dealer&dvid=${targetId}`),
-    )
-    await expect(page.getByRole('dialog').last()).toContainText(TARGET)
+    await expect(page).toHaveURL(new RegExp(`/vehiculos/dealer/${targetId}`))
+    await expect(
+      page.getByRole('main').getByRole('heading', { level: 1 }),
+    ).toHaveText(TARGET)
   })
 
   test('lo que viaja al navegador es lo que la fila muestra: sin precio sugerido, dealer ni VIN', async ({

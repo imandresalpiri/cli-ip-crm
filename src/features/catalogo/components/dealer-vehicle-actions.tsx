@@ -6,7 +6,7 @@ import { toastError } from '@/lib/toast-error'
 import { Archive, ArchiveRestore, Loader2, Pencil, Trash2 } from 'lucide-react'
 import { useConfirm } from '@/components/ui/use-confirm'
 import { QuoteButton } from '@/components/ui/quote-button'
-import { useCurrentReturnTo } from '@/hooks/use-return-to'
+import { useFichaReturnTo } from '@/hooks/use-return-to'
 import {
   deleteDealerVehicle,
   setDealerVehicleActive,
@@ -19,7 +19,7 @@ import {
 import type { DealerVehicle } from '@/types/database'
 
 /**
- * Lo que se puede hacer con una ficha dealer: el pie del drawer y la cabecera de su página.
+ * Lo que se puede hacer con una ficha dealer, en la cabecera de su página.
  *
  * Dueño y admin (`canManage`, de la perspectiva) ven Editar, Archivar y Borrar; el asesor, sólo «Cotizar». La RLS es la que
  * manda: esto es UX.
@@ -29,19 +29,16 @@ export function DealerVehicleActions({
   quoteReady,
   canManage,
   onEdit,
-  onChanged,
   onDeleted,
 }: {
   vehicle: DealerVehicle
   quoteReady?: boolean | undefined
   canManage?: boolean | undefined
   onEdit?: (() => void) | undefined
-  /** Tras archivar o desarchivar, para lo que la revalidación de la action no alcanza (la lista del navegador). */
-  onChanged?: (() => void) | undefined
   /** Tras borrar: a dónde se va lo decide quien la muestra. */
   onDeleted: (id: string) => void
 }) {
-  const returnTo = useCurrentReturnTo()
+  const returnTo = useFichaReturnTo()
   const { confirm, dialog } = useConfirm()
   const [busy, setBusy] = useState(false)
   // El mensaje del borrado frenado por una cotización; es de esta ficha.
@@ -61,7 +58,6 @@ export function DealerVehicleActions({
     }
     setBlocked(null)
     toast.success(active ? 'Ficha desarchivada' : 'Ficha archivada')
-    onChanged?.()
   }
 
   async function remove() {

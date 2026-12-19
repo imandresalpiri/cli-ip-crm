@@ -1,7 +1,7 @@
 /**
  * Los dos precios sugeridos de una ficha dealer (D5):
  * `dealer_price_new_usd` y `dealer_price_used_usd`, cualquiera puede faltar, con
- * UNA fecha para los dos. Sin I/O: lo usan la ficha (tarjeta, drawer, «Cotizar»)
+ * UNA fecha para los dos. Sin I/O: lo usan la ficha (tarjeta, detalle, «Cotizar»)
  * y el cotizador dealer (elegir, el control Nuevo/Usado, lo guardado).
  */
 

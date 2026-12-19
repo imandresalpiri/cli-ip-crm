@@ -1,16 +1,16 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { ChinaQuickDrawerBody } from '@/features/catalogo/components/china-quick-drawer/china-quick-drawer-body'
+import { ChinaVehicleDetailBody } from '@/features/catalogo/components/china-vehicle-detail/china-vehicle-detail-body'
+import { useUnsavedPriceGuard } from '@/features/catalogo/hooks/use-unsaved-price-guard'
 import type { DetailTabItem } from '@/components/ui/detail-tabs'
 import type { WebVisibility } from '@/components/ui/publish-to-web'
 import type { CatalogVehicleCard } from '@/features/cotizaciones/types'
 
 /**
- * Envuelve `ChinaQuickDrawerBody` para la ficha completa: la página que lo
- * usa es un Server Component y no puede pasarle un `onSaved` que llame
- * `router.refresh()` directamente. Sin `onEdit`: Editar vive en la cabecera
- * de la ficha (`ChinaVehicleHeaderActions`), no adentro del tab Resumen.
+ * Envuelve `ChinaVehicleDetailBody` para la ficha: la página que lo usa es un
+ * Server Component y no puede pasarle un `onSaved` que llame
+ * `router.refresh()` directamente.
  */
 export function ChinaVehicleTabs({
   vehicle,
@@ -29,16 +29,21 @@ export function ChinaVehicleTabs({
   webVisibility?: WebVisibility | undefined
 }) {
   const router = useRouter()
+  const { onDirtyChange, dialog } = useUnsavedPriceGuard()
 
   return (
-    <ChinaQuickDrawerBody
-      vehicle={vehicle}
-      tabParam="vtab"
-      canManage={canManage}
-      canPublish={canPublish}
-      onSaved={() => router.refresh()}
-      extraTabs={extraTabs}
-      {...(webVisibility ? { webVisibility } : {})}
-    />
+    <>
+      <ChinaVehicleDetailBody
+        vehicle={vehicle}
+        tabParam="vtab"
+        canManage={canManage}
+        canPublish={canPublish}
+        onDirtyChange={onDirtyChange}
+        onSaved={() => router.refresh()}
+        extraTabs={extraTabs}
+        {...(webVisibility ? { webVisibility } : {})}
+      />
+      {dialog}
+    </>
   )
 }

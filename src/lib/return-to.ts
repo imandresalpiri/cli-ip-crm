@@ -3,7 +3,7 @@
  * cuando termine de guardar.
  *
  * El cotizador se abre desde media docena de sitios (la ficha de un lead, el
- * drawer del listado, el detalle de un vehículo, el sidebar…) y hasta ahora
+ * listado, el detalle de un vehículo, el sidebar…) y hasta ahora
  * aterrizaba siempre en `/cotizaciones`. En vez de hardcodear un destino por
  * flujo, el punto de entrada anota su propia URL en `?returnTo=` y quien
  * guarda la respeta.

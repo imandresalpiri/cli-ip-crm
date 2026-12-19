@@ -4,7 +4,7 @@ import type { VehicleFormDefaults } from '@/features/vehiculos/components/vehicl
 /**
  * Mapea un `Vehicle` ya cargado a los defaults del formulario de edición
  * (`editDefaults` de `ScrapedVehicleModal`). Síncrono a propósito: las dos
- * superficies que editan un vehículo (detalle, drawer del listado) ya tienen
+ * superficies que editan un vehículo (la página y el drawer) ya tienen
  * el `Vehicle` completo en memoria, así que no hace falta repetir el fetch
  * que sí necesita `fetchVehicleById` (usado por el cotizador para su propio
  * "editar vehículo vinculado", donde solo se tiene el id).

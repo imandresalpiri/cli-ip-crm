@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   appendDealerPage,
+  dealerBatchesFromParam,
+  dealerBatchesOf,
   dealerRowOf,
   dealerSearchState,
   nextPageLimit,
   renderCapReached,
+  restoreLimit,
 } from '@/features/catalogo/lib/dealer-list'
 import {
   DEALER_VEHICLES_MAX_PAGE,
@@ -60,6 +63,32 @@ describe('nextPageLimit', () => {
     expect(DEALER_VEHICLES_PAGE_SIZE + 1).toBeLessThanOrEqual(
       DEALER_VEHICLES_MAX_PAGE,
     )
+  })
+})
+
+describe('lotes de «Cargar más» en la URL', () => {
+  it('lee `?page=` entre 1 y los que caben bajo el tope', () => {
+    expect(dealerBatchesFromParam(null)).toBe(1)
+    expect(dealerBatchesFromParam('basura')).toBe(1)
+    expect(dealerBatchesFromParam('0')).toBe(1)
+    expect(dealerBatchesFromParam('3')).toBe(3)
+    expect(dealerBatchesFromParam('999')).toBe(
+      DEALER_VEHICLES_RENDER_CAP / DEALER_VEHICLES_PAGE_SIZE,
+    )
+  })
+
+  it('cuenta los lotes de lo cargado', () => {
+    expect(dealerBatchesOf(0)).toBe(0)
+    expect(dealerBatchesOf(DEALER_VEHICLES_PAGE_SIZE)).toBe(1)
+    expect(dealerBatchesOf(DEALER_VEHICLES_PAGE_SIZE + 1)).toBe(2)
+  })
+
+  it('pide de a una página de la RPC, dejando lugar a la fila de más, hasta juntarlos', () => {
+    expect(restoreLimit(0, 1)).toBe(DEALER_VEHICLES_PAGE_SIZE)
+    expect(restoreLimit(0, 10)).toBe(DEALER_VEHICLES_MAX_PAGE - 1)
+    expect(restoreLimit(98, 10)).toBe(DEALER_VEHICLES_RENDER_CAP - 98)
+    expect(restoreLimit(DEALER_VEHICLES_RENDER_CAP, 10)).toBe(0)
+    expect(restoreLimit(24, 2)).toBe(0)
   })
 })
 

@@ -7224,6 +7224,24 @@ export function createOrigenFotosFixture(): OrigenFotosFixture {
   return fx
 }
 
+/**
+ * `count` vehículos China más en la categoría de `createOrigenFotosFixture`, para que el listado filtrado por `q`
+ * pase de página. Los limpia `cleanupOrigenFotos`.
+ */
+export function seedOrigenFotosChinaPage(
+  fx: OrigenFotosFixture,
+  count: number,
+): { q: string; ids: string[] } {
+  const q = `${OF_PREFIX} pagina`
+  const ids = psql(`
+    insert into catalog_vehicles (category_id, description, created_by, created_at)
+    select '${fx.ids.chinaCategory}', '${q} ' || lpad(n::text, 2, '0'),
+           (select id from profiles where email = 'owner@importadora.bo'), now() - make_interval(mins => n)
+      from generate_series(1, ${count}) n
+    returning id`).split('\n')
+  return { q, ids }
+}
+
 // ── Compra dealer USA (e2e/cotizacion-compra-directa.spec.ts) ────────────────
 //
 // El spec crea sus cotizaciones por la UI (es el primero que maneja un cotizador de punta a

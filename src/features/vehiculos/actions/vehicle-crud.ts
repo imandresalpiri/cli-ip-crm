@@ -544,8 +544,7 @@ export async function updateVehicleFromForm(
   }
   await recalculateUsaVehiclePublicPrice(id)
   revalidatePath(`/vehiculos/usa/${id}`)
-  // El listado también: ahora que nadie navega, la fila detrás del drawer
-  // tiene que reflejar el cambio.
+  // El listado también: la card tiene que reflejar el cambio al volver.
   revalidatePath('/vehiculos')
   return {}
 }

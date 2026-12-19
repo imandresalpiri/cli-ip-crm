@@ -1,8 +1,8 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { Car, Trash2 } from 'lucide-react'
 import { requireProfile } from '@/features/auth/lib/auth'
 import { getPerspective } from '@/lib/layout/perspective'
-import { getEffectivePermissions } from '@/features/auth/lib/permissions'
 import { PageHeader, EmptyState } from '@/components/ui/ui'
 import { FilterShell } from '@/components/ui/filters'
 import { PaginationBar } from '@/components/ui/pagination'
@@ -30,9 +30,8 @@ import {
   parseChinaFilters,
   parseDealerFilters,
 } from '@/features/catalogo/lib/catalog-filters'
+import { legacyVehicleHref } from '@/features/catalogo/lib/legacy-vehicle-link'
 import { getDealerFilterOptions } from '@/features/catalogo/queries/dealer-filter-options'
-import { getDealerQuotesContext } from '@/features/catalogo/queries/dealer-quotes-context'
-import { getDealerVehicle } from '@/features/catalogo/queries/dealer-vehicles'
 import {
   getOfficeVehicles,
   OFFICE_VEHICLES_PAGE_SIZE,
@@ -66,16 +65,15 @@ export default async function VehiculosPage({
   const origen = asCatalogOrigin(sp.origen)
   const q = sp.q?.trim() ?? ''
 
-  const profile = await requireProfile()
+  // Un enlace viejo que abría el drawer sigue sirviendo: va a la página del vehículo, antes de leer el listado.
+  const legacyHref = legacyVehicleHref(origen, sp)
+  if (legacyHref) {
+    redirect(legacyHref)
+  }
+
+  await requireProfile()
   const { role } = await getPerspective()
   const canManage = role === 'admin' || role === 'owner'
-  // El tab Vitrina del drawer: su propia clave, no `canManage`.
-  const canPublish = (await getEffectivePermissions()).has(
-    'vehicles.showcase.write',
-  )
-  // Global, no por origen: hoy el cotizador entero se cae si falta la
-  // configuración de CUALQUIERA de los tres orígenes (ver isQuotingReady).
-  const quoteReady = await isQuotingReady()
 
   // Mismo conmutador de tabs en los cuatro orígenes, con el enlace a la
   // papelera al lado: visible para todos los roles (la RLS de
@@ -96,24 +94,9 @@ export default async function VehiculosPage({
   )
 
   if (origen === 'dealer') {
-    // La ficha del drawer se lee por id y no de la lista: `?dvid=` abre aunque
-    // esté fuera de la primera página. Un error de lectura no es «no existe».
-    const dvid = sp.dvid?.trim() ?? ''
-    let detail = null
-    let detailFailed = false
-    if (dvid) {
-      try {
-        detail = await getDealerVehicle(dvid)
-      } catch {
-        detailFailed = true
-      }
-    }
     // Las opciones de los filtros de texto (null = no se pudieron leer: el panel sale sin esos grupos y esos filtros no se
-    // aplican) y lo que necesita la pestaña Cotizaciones del drawer.
-    const [facets, quotes] = await Promise.all([
-      getDealerFilterOptions(),
-      getDealerQuotesContext(profile, role),
-    ])
+    // aplican).
+    const facets = await getDealerFilterOptions()
     // Se resuelven en el servidor, dentro de la consulta por cursor; lo inválido se descarta acá y no llega a la RPC.
     const dealerFilters = parseDealerFilters(sp, facets)
     return (
@@ -136,11 +119,6 @@ export default async function VehiculosPage({
             type={asDealerType(sp.tipo)}
             filters={dealerFilters}
             canManage={canManage}
-            quoteReady={quoteReady}
-            detail={detail}
-            missingId={dvid && !detail && !detailFailed ? dvid : null}
-            detailFailed={detailFailed}
-            quotes={quotes}
           />
         </FilterShell>
       </div>
@@ -173,8 +151,6 @@ export default async function VehiculosPage({
             q={q}
             {...filters}
             canManage={canManage}
-            canPublish={canPublish}
-            quoteReady={quoteReady}
             showChina={showcase.showChina}
           />
         </FilterShell>
@@ -216,8 +192,6 @@ export default async function VehiculosPage({
           <OfficeCatalogClient
             rows={rows}
             canManage={canManage}
-            canPublish={canPublish}
-            quoteReady={quoteReady}
             showOffice={showcase.showOffice}
           />
           <PaginationBar
@@ -235,22 +209,17 @@ export default async function VehiculosPage({
   const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1)
 
   const [
-    {
-      list,
-      total,
-      stateMap,
-      resSummary,
-      quotesByVehicle,
-      creatorsByVehicle,
-      advisor,
-      exchangeMode,
-    },
+    { list, total, stateMap, resSummary, quotesByVehicle, exchangeMode },
     filterOptions,
     showcase,
+    // Global, no por origen: el cotizador entero se cae si falta la configuración de CUALQUIERA de los tres
+    // orígenes (ver isQuotingReady). El listado sólo lo usa para el aviso del «+».
+    quoteReady,
   ] = await Promise.all([
     getVehiclesListData({ searchParams: sp, page }),
     getVehicleFilterOptions(),
     getWebShowcaseSwitches(),
+    isQuotingReady(),
   ])
 
   return (
@@ -284,12 +253,7 @@ export default async function VehiculosPage({
               stateMap={stateMap}
               resSummary={resSummary}
               quotesByVehicle={quotesByVehicle}
-              creatorsByVehicle={creatorsByVehicle}
-              advisor={advisor ?? undefined}
               exchangeMode={exchangeMode}
-              currentUserId={profile.id}
-              currentUserRole={role}
-              quoteReady={quoteReady}
               showUsa={showcase.showUsa}
             />
             <PaginationBar
