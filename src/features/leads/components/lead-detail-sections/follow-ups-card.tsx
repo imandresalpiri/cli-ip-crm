@@ -1,6 +1,6 @@
 import { MessageSquare } from 'lucide-react'
 import { Card } from '@/components/ui/ui'
-import { fmtDateTime, followUpTypeLabel } from '@/lib/utils'
+import { fmtDateTime, followUpTypeLabel, relativeTime } from '@/lib/utils'
 import {
   AddFollowUp,
   EditFollowUpButton,
@@ -11,6 +11,7 @@ import type { FollowUp } from '@/types/database'
 
 export function FollowUpsCard({
   followUps,
+  lastContactAt,
   canWriteLead,
   profileId,
   isAdvisorOwner,
@@ -18,6 +19,9 @@ export function FollowUpsCard({
   buildUpdateAction,
 }: {
   followUps: FollowUp[]
+  /** `leads.last_follow_up_at`: cuenta también los contactos que quien mira no
+   * puede leer, así que no sale de `followUps`. */
+  lastContactAt: string | null
   /** `can_write_lead()`: creador o asesor con acceso vigente. Gatea alta de
    * seguimiento — ya no `isAdmin`: `follow_ups: insertar` no tiene bypass de
    * rol. */
@@ -46,6 +50,9 @@ export function FollowUpsCard({
         </h2>
         {canWriteLead && <AddFollowUp action={onAddFollowUp} />}
       </div>
+      <p className="text-xs text-(--color-ink-faint)">
+        Último contacto: {lastContactAt ? relativeTime(lastContactAt) : 'Nunca'}
+      </p>
 
       {followUps.length > 0 ? (
         <ul className="mt-4 space-y-2">

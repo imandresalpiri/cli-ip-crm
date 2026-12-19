@@ -40,8 +40,7 @@ export function ClassificationFields({
   // Self-fetch en vez de prop-threading: `is_active` viaja bajo RLS de
   // lectura abierta a cualquier autenticado, así que un fetch de cliente
   // alcanza y evita arrastrar `origins` por las ~9 páginas/componentes que
-  // renderizan el formulario de lead (mismo criterio que
-  // `fetchLeadFavoriteStatus`).
+  // renderizan el formulario de lead.
   const [origins, setOrigins] = useState<LeadOriginRow[] | null>(null)
   useEffect(() => {
     let canceled = false

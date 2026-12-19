@@ -240,16 +240,11 @@ describe('buildLeadsFilterKey', () => {
     )
   })
 
-  it('ignora los params de UI (`lead`, `ltab`), que es lo que rompía el restore', () => {
-    // Al guardar la posición, el `searchParams` del servidor NO tiene `lead`
-    // (nuqs lo escribe con `shallow: true`); al volver de la página completa,
-    // la URL sí lo trae. Si entrara en la clave, nunca coincidirían.
+  it('ignora los params que no son de filtro', () => {
+    // Uno escrito con `shallow: true` no está en el `searchParams` del servidor
+    // al guardar la posición y sí al volver: la clave nunca coincidiría.
     expect(buildLeadsFilterKey({ tipo: 'client' })).toBe(
-      buildLeadsFilterKey({
-        tipo: 'client',
-        lead: 'abc',
-        ltab: 'seguimientos',
-      }),
+      buildLeadsFilterKey({ tipo: 'client', otro: 'abc' }),
     )
   })
 

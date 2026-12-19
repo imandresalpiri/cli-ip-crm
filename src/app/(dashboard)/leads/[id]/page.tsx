@@ -13,7 +13,6 @@ import { requireProfile } from '@/features/auth/lib/auth'
 import { getPerspective } from '@/lib/layout/perspective'
 import { withReturnTo } from '@/lib/return-to'
 import { Card, LeadTypeBadge } from '@/components/ui/ui'
-import { BackLink } from '@/components/ui/back-link'
 import { MarkVisited } from '@/components/ui/mark-visited'
 import { FilterBar } from '@/components/ui/filter-bar'
 import { PaginationBar } from '@/components/ui/pagination'
@@ -61,6 +60,7 @@ import { LeadTagsPanel } from '@/features/leads/components/lead-tags-panel'
 import { EditLeadButton } from '@/features/leads/components/edit-lead-button'
 import { LeadFavoriteButton } from '@/features/leads/components/lead-favorite-button'
 import { LeadStrikethroughButton } from '@/features/leads/components/lead-strikethrough-button'
+import { LeadsBackLink } from '@/features/leads/components/leads-back-link'
 import { NewLeadButton } from '@/features/leads/components/new-lead-button'
 
 export const dynamic = 'force-dynamic'
@@ -202,6 +202,7 @@ export default async function LeadDetailPage({
           />
           <FollowUpsCard
             followUps={followUpsResult.items}
+            lastContactAt={lead.last_follow_up_at}
             canWriteLead={canWriteLead}
             profileId={profile.id}
             isAdvisorOwner={isAdvisorOwner}
@@ -312,7 +313,7 @@ export default async function LeadDetailPage({
     <div className="section space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <MarkVisited kind="lead" id={id} />
-        <BackLink href="/leads" label="Leads" />
+        <LeadsBackLink />
         <NewLeadButton canManageOrigins={isAdmin} />
       </div>
 

@@ -46,15 +46,19 @@ const lead = {
   primary_phone: '70000000',
 } as unknown as LeadSafe
 
-describe('LeadListCard — teclado', () => {
+describe('LeadListCard — enlace a la ficha', () => {
   let container: HTMLDivElement
   let root: Root
   const onOpen = vi.fn()
+
+  // jsdom no navega: se corta el default para que no lo intente.
+  const stopNavigation = (e: Event) => e.preventDefault()
 
   beforeEach(() => {
     onOpen.mockClear()
     container = document.createElement('div')
     document.body.appendChild(container)
+    document.addEventListener('click', stopNavigation)
     root = createRoot(container)
     const vm = toLeadCardVM(lead, {
       openOpportunities: 0,
@@ -82,43 +86,46 @@ describe('LeadListCard — teclado', () => {
 
   afterEach(() => {
     act(() => root.unmount())
+    document.removeEventListener('click', stopNavigation)
     container.remove()
     document.body.innerHTML = ''
   })
 
-  function press(el: Element, key: string) {
+  function click(el: Element, init: MouseEventInit = {}) {
     act(() => {
       el.dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+        new MouseEvent('click', { bubbles: true, cancelable: true, ...init }),
       )
     })
   }
 
-  it('abre con Enter o Espacio cuando el foco está en la card', () => {
-    const card = container.querySelector('[role="button"]')!
-    press(card, 'Enter')
-    press(card, ' ')
-    expect(onOpen).toHaveBeenCalledTimes(2)
+  const link = () => container.querySelector('a')!
+
+  it('el nombre es un enlace a la página del lead', () => {
+    expect(link().getAttribute('href')).toBe('/leads/lead-1')
+    expect(link().textContent).toBe('Juana Pérez')
   })
 
-  it('no abre ni traga el espacio al escribir en un campo del modal', () => {
-    const input = document.querySelector('[data-testid="modal-input"]')!
-    const ev = new KeyboardEvent('keydown', {
-      key: ' ',
-      bubbles: true,
-      cancelable: true,
-    })
-    act(() => {
-      input.dispatchEvent(ev)
-    })
+  it('avisa al salir en esta pestaña, con la card', () => {
+    click(link())
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith(
+      container.querySelector('[data-lead-id="lead-1"]'),
+    )
+  })
+
+  it('no avisa al abrir en otra pestaña o ventana', () => {
+    click(link(), { ctrlKey: true })
+    click(link(), { metaKey: true })
+    click(link(), { shiftKey: true })
     expect(onOpen).not.toHaveBeenCalled()
-    expect(ev.defaultPrevented).toBe(false)
   })
 
-  it('no abre con el teclado desde un botón interno', () => {
+  it('los controles y sus modales quedan fuera del enlace', () => {
     const btn = container.querySelector('[data-testid="inner-button"]')!
-    press(btn, 'Enter')
-    press(btn, ' ')
+    const input = document.querySelector('[data-testid="modal-input"]')!
+    click(btn)
+    click(input)
+    expect(btn.closest('a')).toBeNull()
     expect(onOpen).not.toHaveBeenCalled()
   })
 })
