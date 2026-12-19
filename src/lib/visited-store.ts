@@ -27,8 +27,15 @@ export type VisitedKind =
   | 'vehicle'
   | 'catalog-office'
   | 'catalog-china'
+  | 'catalog-dealer'
   | 'event'
   | 'customs'
+
+/**
+ * Los que sólo se marcan en este navegador: el CHECK de `visited_items.kind` no los admite, así que no hay upsert (fallaría).
+ * Pasarlos al servidor pide una migración que sume el valor al CHECK.
+ */
+const LOCAL_ONLY: ReadonlySet<VisitedKind> = new Set(['catalog-dealer'])
 
 export interface VisitedSnapshot {
   /** Timestamp en ms de la última visita, o `null` si nunca se abrió. */
@@ -215,7 +222,9 @@ export function markVisited(
   // Optimista: la marca ya se pintó arriba. El upsert va por detrás, sin
   // esperarlo nunca — un fallo (offline, error del servidor) no debe romper
   // la navegación, así que se traga en silencio (ya loguea adentro).
-  void upsertVisited(kind, id).catch(() => {})
+  if (!LOCAL_ONLY.has(kind)) {
+    void upsertVisited(kind, id).catch(() => {})
+  }
 }
 
 /**

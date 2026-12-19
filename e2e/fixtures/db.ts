@@ -8621,3 +8621,18 @@ export function authSessionCountByEmail(email: string): number {
        where user_id in (select id from auth.users where email = '${email}')`),
   )
 }
+
+/**
+ * Quita (o devuelve) a `authenticated` la lectura de una tabla: la forma de que falle una lectura que hace el SERVIDOR, que
+ * `page.route` no ve. Quien la quita la devuelve en un `finally`.
+ */
+export function setTableReadable(
+  table: 'dealer_vehicles' | 'quote_formula_versions',
+  readable: boolean,
+): void {
+  psql(
+    readable
+      ? `grant select on public.${table} to authenticated`
+      : `revoke select on public.${table} from authenticated`,
+  )
+}

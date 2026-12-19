@@ -3,21 +3,12 @@
 import { FileText, Images, Info } from 'lucide-react'
 import { DetailTabs, type DetailTabItem } from '@/components/ui/detail-tabs'
 import { CotizacionesTab } from '@/features/vehiculos/components/vehicle-detail-sections/cotizaciones-tab'
-import type { ExchangeMode } from '@/features/cotizaciones/types'
-import type { DealerVehicleDetail } from '@/features/catalogo/types'
+import type {
+  DealerQuotesContext,
+  DealerVehicleDetail,
+} from '@/features/catalogo/types'
 import { ResumenTab } from './resumen-tab'
 import { FotosTab } from './fotos-tab'
-
-/**
- * Con quién se leen las cotizaciones de la ficha: lo que la pestaña necesita de la sesión (el modo de cambio por
- * defecto del origen dealer, quién mira y el asesor al que se le atribuye lo que se comparta desde ahí).
- */
-export interface DealerQuotesContext {
-  exchangeMode: ExchangeMode
-  currentUserId: string
-  currentUserRole: string
-  advisor: { name: string | null; phone: string | null }
-}
 
 /**
  * Cuerpo del detalle de una ficha dealer: Resumen · Fotos · Cotizaciones. Sin «Vitrina» (las

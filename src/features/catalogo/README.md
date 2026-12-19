@@ -15,7 +15,7 @@ ninguna pantalla lo escribe.
 ## Contrato
 
 - **Rutas**: `/vehiculos` (página compartida con `vehiculos`, que sólo carga los datos del origen pedido) y las fichas completas
-  `/vehiculos/china/[id]` y `/vehiculos/oficina/[id]`. Dealer no tiene ficha propia: es el drawer `?dvid=`.
+  `/vehiculos/china/[id]`, `/vehiculos/oficina/[id]` y `/vehiculos/dealer/[id]`. La lista dealer sigue abriendo el drawer `?dvid=`.
 - **Las páginas** resuelven `canManage` (rol de la perspectiva: admin u owner), `canPublish` y `quoteReady`
   (`isQuotingReady`, global, no por origen) y los bajan por props.
 - **Lo que toman otras features**: `cotizaciones`, el picker y el editor de Oficina y de las fichas dealer (mismo hook, queries y
@@ -28,6 +28,7 @@ ninguna pantalla lo escribe.
   `china/…`), `vehicle-type-pills`, `lib/vehicle-type`, el recálculo del precio público y sus tipos. Siempre submódulos.
 - `@/features/vehiculos`: la papelera (`use-trash-confirm`) y `CotizacionesTab`. En las fichas completas la pestaña la compone la
   página y entra por `extraTabs`; el drawer dealer sí la importa. `vehiculos` no importa nada de acá.
+- `@/features/configuracion`: `lib/quote-settings` (`queries/dealer-quotes-context`).
 - `@/features/auth` (`requireProfile`, `checkAdminOrOwner`, `requireRole`, permisos efectivos), `@/lib/images/*`,
   `@/lib/layout/perspective`, `@/lib/return-to`.
 
@@ -88,7 +89,8 @@ Tabla propia: no va a la papelera (se archiva; se borra sólo sin cotizaciones) 
 - Ninguna revalidación alcanza esa lista: tras mutar se vuelve a pedir (`refreshToken`), sin `router.refresh()`.
 - El drawer lo lee **el servidor por id** (`?dvid=` se escribe sin `shallow`), así abre aunque la ficha esté en otra página.
   «No existe» limpia la URL; «falló la lectura» ofrece «Reintentar».
-- No marca «visitado» (`visited_items` no tiene ese tipo).
+- El drawer no marca «visitado»; la página sí, sólo en este navegador (`visited_items` no tiene ese tipo). La página reusa su
+  cuerpo (`DealerQuickDrawerBody`) y sus acciones (`DealerVehicleActions`).
 
 ### Filtros
 
