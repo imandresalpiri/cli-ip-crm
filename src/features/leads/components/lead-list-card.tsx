@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Phone, PhoneOff } from 'lucide-react'
 import { Card, LeadTypeBadge } from '@/components/ui/ui'
 import { TagPill } from '@/components/ui/tag-pill'
@@ -65,6 +66,9 @@ function pluralize(n: number, one: string, many: string): string {
  * el vendedor usa para decidir a quién llamar (días sin contacto,
  * oportunidades abiertas, registrar seguimiento).
  *
+ * Toda la card es el enlace a la ficha: el del nombre se estira sobre ella y
+ * lo que se puede tocar va por encima (`z-10`), así que no navega.
+ *
  * Presentacional pura: qué mostrar lo decide `toLeadCardVM`
  * (`lib/lead-card-vm.ts`); acá sólo se decide layout y color.
  */
@@ -77,7 +81,8 @@ export function LeadListCard({
   compact = false,
 }: {
   vm: LeadCardVM
-  onOpen: () => void
+  /** Se sale a la ficha en esta pestaña (no al abrirla en otra); recibe la card. */
+  onOpen: (card: Element | null) => void
   onStrikeToggled: (struck: boolean) => void
   onFollowUpAdded: (
     patch: Pick<
@@ -101,25 +106,9 @@ export function LeadListCard({
   const visitedNotStruck = vm.viewer.seen && !vm.flags.struck
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      data-lead-id={vm.identity.id}
-      onClick={onOpen}
-      onKeyDown={(e) => {
-        // Sólo si el foco está en la card: los keydown de un modal o botón interno suben hasta acá.
-        if (e.target !== e.currentTarget) {
-          return
-        }
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onOpen()
-        }
-      }}
-      className="@container w-full cursor-pointer text-left"
-    >
+    <div data-lead-id={vm.identity.id} className="@container w-full text-left">
       <Card
-        className={`flex flex-col overflow-hidden p-0 transition-colors hover:border-(--color-copper) @[560px]:flex-row ${struckCardClass(vm.flags.struck, vm.viewer.seen)}`}
+        className={`relative flex flex-col overflow-hidden p-0 transition-colors hover:border-(--color-copper) @[560px]:flex-row ${struckCardClass(vm.flags.struck, vm.viewer.seen)}`}
         {...(visitedNotStruck
           ? {
               style: {
@@ -148,13 +137,28 @@ export function LeadListCard({
             <p
               className={`truncate text-[18px] font-semibold tracking-[-0.01em] ${struckTitleClass(vm.flags.struck, vm.viewer.seen)}`}
             >
-              {vm.identity.fullName}
+              <Link
+                href={`/leads/${vm.identity.id}`}
+                // Sin prefetch: cada card del lote pediría su ficha al servidor.
+                prefetch={false}
+                // En el tablero se arrastra la card, no el enlace.
+                draggable={!compact}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+                    return
+                  }
+                  onOpen(e.currentTarget.closest('[data-lead-id]'))
+                }}
+                className="outline-none after:absolute after:inset-0 focus-visible:after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-(--color-copper) focus-visible:after:ring-inset"
+              >
+                {vm.identity.fullName}
+              </Link>
             </p>
             {vm.stage && <LeadTypeBadge type={vm.stage.key} />}
             {origin.key && origin.label && origin.color && (
               <span
                 title={origin.label}
-                className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] tracking-[.08em] uppercase"
+                className="relative z-10 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] tracking-[.08em] uppercase"
                 style={{
                   color: origin.color,
                   background: `${origin.color}15`,
@@ -234,10 +238,7 @@ export function LeadListCard({
 
           {/* 4 · Acciones secundarias */}
           {!compact && (
-            <div
-              className="flex flex-wrap items-center gap-2"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <div className="relative z-10 flex flex-wrap items-center gap-2 self-start">
               {vm.stage && vm.permissions.canWrite && (
                 <LeadStageButton
                   leadId={vm.identity.id}
@@ -302,10 +303,7 @@ export function LeadListCard({
           {/* El trigger de `AddFollowUp` es un `.btn` de ~38px; `min-h-11` lo
               lleva al mínimo táctil de 44px sin tocar el componente. */}
           {vm.permissions.canWrite && (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="[&>button]:min-h-11"
-            >
+            <div className="relative z-10 [&>button]:min-h-11">
               <AddFollowUp
                 block
                 {...(staleness.temperature === 'none'

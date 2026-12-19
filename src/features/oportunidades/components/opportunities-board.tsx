@@ -4,17 +4,12 @@ import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import type {
   LeadSafe,
-  LeadTag,
   PipelineStage,
   PipelineTransition,
 } from '@/types/database'
-import { LeadQuickDrawer } from '@/features/leads/components/lead-quick-drawer'
-import { markVisited, useVisitedSnapshot } from '@/lib/visited-store'
-import {
-  fetchLeadFull,
-  fetchLeadTags,
-} from '@/features/leads/queries/lead-detail.client'
+import { useVisitedSnapshot } from '@/lib/visited-store'
 import { LeadListCard } from '@/features/leads/components/lead-list-card'
+import { clearListPosition } from '@/features/leads/lib/list-scroll-restore'
 import type { OppForBoard } from '../types'
 import { oppToLeadCardVM } from '../lib/opp-to-lead-card-vm'
 
@@ -56,11 +51,6 @@ export function OpportunitiesBoard({
   const [dragging, setDragging] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // Detalle del lead: la tarjeta solo tiene el id, así que la fila completa y
-  // las etiquetas se cargan al abrir el drawer (no en la carga del board).
-  const [selectedLead, setSelectedLead] = useState<LeadSafe | null>(null)
-  const [leadTags, setLeadTags] = useState<LeadTag[]>([])
-  const [loadingLead, setLoadingLead] = useState<string | null>(null)
   const visited = useVisitedSnapshot()
   const lastVisitedAt = visited.lastAt('lead')
 
@@ -128,23 +118,6 @@ export function OpportunitiesBoard({
       setOpps(opportunities) // revert to server truth
       return
     }
-  }
-
-  async function openLead(leadId: string) {
-    markVisited('lead', leadId)
-    setLoadingLead(leadId)
-    setError(null)
-    const [lead, tags] = await Promise.all([
-      fetchLeadFull(leadId),
-      fetchLeadTags(),
-    ])
-    setLoadingLead(null)
-    if (!lead) {
-      setError('No se pudo cargar el lead.')
-      return
-    }
-    setLeadTags(tags)
-    setSelectedLead(lead)
   }
 
   const byStage = new Map<string, OppForBoard[]>(stages.map((s) => [s.id, []]))
@@ -243,7 +216,6 @@ export function OpportunitiesBoard({
                 ) : (
                   cards.map((opp) => {
                     const isBusy = busy === opp.id
-                    const isLoading = loadingLead === opp.leadId
                     const isDragging = dragging === opp.id
                     // La policy `opportunities: editar` sigue exigiendo
                     // `advisor_id = auth.uid()`, pero la de lectura es más
@@ -273,7 +245,7 @@ export function OpportunitiesBoard({
                         onDragEnd={() => setDragging(null)}
                         className={`relative ${isDragging ? 'opacity-40' : ''}`}
                       >
-                        {(isBusy || isLoading) && (
+                        {isBusy && (
                           <Loader2
                             size={12}
                             className="absolute top-2.5 right-2.5 z-10 animate-spin text-(--color-copper)"
@@ -287,7 +259,8 @@ export function OpportunitiesBoard({
                             isLastVisited:
                               visitedAt != null && visitedAt === lastVisitedAt,
                           })}
-                          onOpen={() => openLead(opp.leadId)}
+                          // «Leads» de la ficha vuelve acá por el historial.
+                          onOpen={clearListPosition}
                           onStrikeToggled={(struck) =>
                             patchOppStruck(opp.leadId, struck)
                           }
@@ -311,15 +284,6 @@ export function OpportunitiesBoard({
           )
         })}
       </div>
-
-      <LeadQuickDrawer
-        lead={selectedLead}
-        tags={leadTags}
-        creatorName={undefined}
-        isAdmin={isAdmin}
-        currentProfileId={currentProfileId}
-        onClose={() => setSelectedLead(null)}
-      />
     </div>
   )
 }

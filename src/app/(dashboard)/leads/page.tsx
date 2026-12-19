@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation'
 import { PageHeader } from '@/components/ui/ui'
 import { FilterShell } from '@/components/ui/filters'
 import { LeadsViewTabs } from '@/features/leads/components/leads-view-tabs'
@@ -8,6 +9,7 @@ import {
   buildLeadFilterGroups,
   LEAD_SORT,
 } from '@/features/leads/lib/leads-filter-schema'
+import { legacyLeadHref } from '@/features/leads/lib/legacy-lead-link'
 import { getLeadFilterOptions } from '@/features/leads/queries/lead-filter-options'
 import { getLeadsList } from '@/features/leads/queries/leads-list'
 import { getLeadsListScope } from '@/features/leads/queries/lead-scope'
@@ -23,6 +25,10 @@ export default async function LeadsPage({
   searchParams: Promise<FilterSearchParams>
 }) {
   const sp = await searchParams
+  const fichaDeEnlaceViejo = legacyLeadHref(sp)
+  if (fichaDeEnlaceViejo) {
+    redirect(fichaDeEnlaceViejo)
+  }
   const vista: LeadsView =
     sp.vista === 'oportunidades' ? 'oportunidades' : 'lista'
 

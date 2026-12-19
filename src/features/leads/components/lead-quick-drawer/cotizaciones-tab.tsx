@@ -24,7 +24,7 @@ import { useVehiclePhases } from '@/features/logistica/hooks/use-vehicle-phases'
 function newQuoteHref(
   lead: LeadSafe,
   vehicle?: { id: string; name: string; lot: string } | null,
-  /** URL del listado con este drawer abierto, para volver al guardar. */
+  /** URL de la pantalla que monta el drawer, para volver al guardar. */
   returnTo?: string,
   /** «Cotizar de nuevo»: el origen de la cotización de la fila, para abrir SU cotizador (una China o una Oficina no
    * caen en el de USA). Una Compra dealer USA lleva además el título y, si la tenía, la ficha del catálogo dealer
@@ -56,19 +56,15 @@ function newQuoteHref(
 }
 
 /**
- * Los enlaces de esta pestaña **no cierran el drawer** en su `onClick`. El drawer vive en la URL del listado
- * (`?lead=`) y cerrarlo escribe esa URL con nuqs en un tick posterior, sobre `location.pathname`: ese `pushState`
- * llega a Next como una navegación ajena (`ACTION_RESTORE`) y descarta la del `Link`, que seguía pendiente, así que el
- * clic dejaba a la persona en el listado (`docs/DECISIONES.md`, 2026-11-05; el mismo arreglo que `6274266c` hizo en
- * el drawer de la cotización). La navegación desmonta el listado y el drawer con él; `?lead=` queda en la entrada
- * anterior del historial y el `returnTo` de cada enlace la repite, así que volver reabre el drawer donde estaba.
+ * Los enlaces de esta pestaña **no cierran el drawer** en su `onClick`: cerrarlo puede escribir la URL (nuqs, en un
+ * tick posterior) y ese `pushState` descarta la navegación del `Link`, todavía pendiente (`docs/DECISIONES.md`,
+ * 2026-11-05). La navegación desmonta la pantalla y el drawer con ella.
  */
 export function CotizacionesTab({ lead }: { lead: LeadSafe }) {
   const [page, setPage] = useState(1)
   const [q, setQ] = useState('')
   const [loaded, setLoaded] = useState(false)
-  // El drawer vive en la URL (`?lead=`, `?ltab=`), así que volver aquí lo
-  // reabre tal cual, con los filtros y la página del listado intactos.
+  // Al guardar, el cotizador vuelve a esta pantalla con lo que diga su URL.
   const returnTo = useCurrentReturnTo()
   const [result, setResult] = useState<{
     items: LeadQuoteHistoryItem[]

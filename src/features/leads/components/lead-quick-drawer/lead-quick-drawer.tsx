@@ -16,8 +16,6 @@ export function LeadQuickDrawer({
   isAdmin,
   currentProfileId,
   onClose,
-  tabParam,
-  onNavigateFull,
 }: {
   lead: LeadSafe | null
   tags: LeadTag[]
@@ -25,10 +23,6 @@ export function LeadQuickDrawer({
   isAdmin: boolean
   currentProfileId: string
   onClose: () => void
-  /** Param de la URL donde guardar el tab activo. */
-  tabParam?: string | undefined
-  /** Se dispara al navegar a la página completa, antes de salir del listado. */
-  onNavigateFull?: (() => void) | undefined
 }) {
   return (
     <Drawer
@@ -44,8 +38,7 @@ export function LeadQuickDrawer({
             drawer los botones se remonten y vuelvan a leer el estado, en vez
             de mostrar el del lead anterior mientras llega la respuesta.
             `is_favorite_by_me`/`is_struck_by_me` ya viajan en `lead` (vía
-            `leads_safe`), así que no hace falta el self-fetch que estos
-            botones siguen soportando para otros llamadores. */}
+            `leads_safe`). */}
             <div key={lead.id} className="flex items-center gap-1">
               <LeadFavoriteButton
                 leadId={lead.id}
@@ -58,7 +51,6 @@ export function LeadQuickDrawer({
             </div>
             <Link
               href={`/leads/${lead.id}`}
-              {...(onNavigateFull ? { onClick: onNavigateFull } : {})}
               className="btn btn-copper w-full justify-center gap-2"
             >
               <ExternalLink size={14} /> Ver página completa
@@ -74,7 +66,6 @@ export function LeadQuickDrawer({
           creatorName={creatorName}
           isAdmin={isAdmin}
           currentProfileId={currentProfileId}
-          {...(tabParam ? { tabParam } : {})}
         />
       )}
     </Drawer>

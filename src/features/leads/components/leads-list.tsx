@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { useUrlState } from '@/hooks/use-url-state'
-import { markVisited, useVisitedSnapshot } from '@/lib/visited-store'
-import { LeadQuickDrawer } from '@/features/leads/components/lead-quick-drawer'
+import { useVisitedSnapshot } from '@/lib/visited-store'
 import { LeadListCard } from '@/features/leads/components/lead-list-card'
 import { loadLeadsUpToPage, loadMoreLeads } from '@/features/leads/actions'
 import {
@@ -15,6 +13,7 @@ import {
 import { toLeadCardVM } from '@/features/leads/lib/lead-card-vm'
 import {
   saveListPosition,
+  scrollToListPosition,
   takeListPosition,
   type SavedListPosition,
 } from '@/features/leads/lib/list-scroll-restore'
@@ -188,21 +187,8 @@ export function LeadsListClient({
     return () => observer.disconnect()
   }, [armed, loadMore])
 
-  // Qué lead está abierto vive en la URL (`?lead=`): volver desde el menú o
-  // recargar reabre el mismo detalle.
-  const [selectedId, setSelectedId] = useUrlState('lead', { history: 'push' })
   const visited = useVisitedSnapshot()
   const lastVisitedAt = visited.lastAt('lead')
-  const selected = selectedId
-    ? (acc.leads.find((l) => l.id === selectedId) ?? null)
-    : null
-
-  // El id puede quedar huérfano al cambiar de filtro.
-  useEffect(() => {
-    if (selectedId && !selected) {
-      setSelectedId(null)
-    }
-  }, [selectedId, selected, setSelectedId])
 
   // Identifica la vista (filtros/orden/búsqueda) para no restaurar una
   // posición guardada bajo otra combinación de filtros.
@@ -210,6 +196,17 @@ export function LeadsListClient({
     () => buildLeadsFilterKey(searchParams),
     [searchParams],
   )
+
+  function rememberPosition(leadId: string, card: Element | null) {
+    saveListPosition({
+      leadId,
+      page: acc.page,
+      filterKey,
+      href: `${window.location.pathname}${window.location.search}`,
+      offsetTop: card?.getBoundingClientRect().top ?? 0,
+      scrollY: window.scrollY,
+    })
+  }
 
   // Parchea una fila acumulada in-place, sin `router.refresh()`: mismo
   // criterio que el favorito, para no tirar el acumulador de scroll infinito
@@ -252,33 +249,34 @@ export function LeadsListClient({
     [hideStruckActive, onlyStruckActive],
   )
 
-  // Al volver de "Ver página completa" (ver `lead-quick-drawer`), restaura el
-  // lote y el scroll donde el usuario los dejó. El objetivo se lee una sola
-  // vez, durante el primer render (mismo recurso que el reset de `acc` más
-  // arriba), y vive en un ref: es un evento que se consume una vez, no estado
-  // que deba disparar un render propio.
+  // Al volver de la ficha, restaura los lotes y la posición donde el usuario
+  // los dejó. El objetivo se lee una sola vez, durante el primer render (mismo
+  // recurso que el reset de `acc` más arriba), y vive en un ref: es un evento
+  // que se consume una vez, no estado que deba disparar un render propio.
   const restoreTargetRef = useRef<SavedListPosition | null | undefined>(
     undefined,
   )
   if (restoreTargetRef.current === undefined) {
     restoreTargetRef.current = takeListPosition(filterKey)
   }
+  // La posición a aplicar cuando los lotes que faltaban ya estén en el DOM.
+  const [scrollTarget, setScrollTarget] = useState<SavedListPosition | null>(
+    null,
+  )
+  // En el cuadro siguiente: Next sube la página al navegar, y hay que ganarle.
+  useEffect(() => {
+    if (scrollTarget) {
+      requestAnimationFrame(() => scrollToListPosition(scrollTarget))
+    }
+  }, [scrollTarget])
   useEffect(() => {
     const restoreTarget = restoreTargetRef.current
     restoreTargetRef.current = null
     if (!restoreTarget) {
       return
     }
-    // Cerrar el drawer es lo PRIMERO, y pasa aunque no haya salto que hacer o
-    // aunque el salto falle. Se llega acá volviendo de la página completa de
-    // ese mismo lead: el drawer se reabre solo porque `?lead=` sigue en la URL
-    // (`useUrlState` lo escribe con `shallow: true`, así que la navegación de
-    // vuelta lo trae intacto), muestra por segunda vez lo que el usuario
-    // acaba de cerrar y —lo que de verdad rompe— `Drawer` bloquea el scroll
-    // del body: sin esto la ventana no scrollea, el centinela nunca entra en
-    // viewport y el listado se queda sin cargar un lote más.
-    setSelectedId(null)
     if (restoreTarget.page <= 1) {
+      requestAnimationFrame(() => scrollToListPosition(restoreTarget))
       return
     }
     // El objetivo ya se consumió arriba, antes del `await`: un solo intento,
@@ -301,17 +299,7 @@ export function LeadsListClient({
           total: batch.total,
           hasMore: batch.hasMore,
         })
-        const leadId = restoreTarget.leadId
-        // Si el lead ya no está en el rango traído (se borró, o el filtro/
-        // orden cambiaron mientras tanto), no hay nada que scrollear: el
-        // listado se queda en el estado fresco que trajo el salto.
-        if (batch.leads.some((l) => l.id === leadId)) {
-          requestAnimationFrame(() => {
-            document
-              .querySelector(`[data-lead-id="${CSS.escape(leadId)}"]`)
-              ?.scrollIntoView({ block: 'center' })
-          })
-        }
+        setScrollTarget(restoreTarget)
       })
       .catch(() => {
         if (gen === genRef.current) {
@@ -350,10 +338,7 @@ export function LeadsListClient({
             <LeadListCard
               key={lead.id}
               vm={vm}
-              onOpen={() => {
-                markVisited('lead', lead.id)
-                setSelectedId(lead.id)
-              }}
+              onOpen={(card) => rememberPosition(lead.id, card)}
               onStrikeToggled={(struck) => onStrikeToggled(lead.id, struck)}
               onFollowUpAdded={(patch) => patchLead(lead.id, patch)}
               onTypeChanged={(type) => patchLead(lead.id, { type })}
@@ -392,28 +377,6 @@ export function LeadsListClient({
           </button>
         )}
       </div>
-
-      <LeadQuickDrawer
-        lead={selected}
-        tags={selected ? (acc.tagsByLead.get(selected.id) ?? []) : []}
-        creatorName={
-          selected ? acc.creatorNames.get(selected.created_by) : undefined
-        }
-        isAdmin={isAdmin}
-        currentProfileId={currentProfileId}
-        onClose={() => setSelectedId(null)}
-        tabParam="ltab"
-        onNavigateFull={
-          selected
-            ? () =>
-                saveListPosition({
-                  leadId: selected.id,
-                  page: acc.page,
-                  filterKey,
-                })
-            : undefined
-        }
-      />
     </>
   )
 }
