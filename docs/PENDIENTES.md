@@ -177,6 +177,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 
 - Encender `DEPS_MENSUAL` y `KIT_SEMANAL` al cerrar la primera tanda; antes, probar que la tarea de deps pasa el hook (decide la persona)
 - Sin e2e nocturno en `ci.yml`: la «noche roja» del orquestador no se dispara
+- `limite-del-plan.test.ts` cae en una tarea T1x o T2x: filtra sesiones por `/T1` y `/T2`, que su `TMPDIR` contiene (kit)
 - El CI no comprueba que una migración nueva vaya después de la última integrada (falta `orden-de-migraciones`)
 - 40 usos de `waitForLoadState('networkidle')` en e2e
 - `repuestos-costos.spec.ts` reportado inestable; sin verificar
