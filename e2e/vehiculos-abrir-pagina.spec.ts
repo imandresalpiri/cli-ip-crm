@@ -79,7 +79,7 @@ function card(page: Page, name: string): Locator {
     .last()
 }
 
-/** El clic cae sobre la portada (no sobre el nombre): la card entera es el enlace. */
+/** El clic cae al pie (ni el nombre ni las fotos, que abren el visor): el resto de la card es el enlace. */
 async function clickCard(
   page: Page,
   name: string,
@@ -89,7 +89,7 @@ async function clickCard(
   await expect(target).toBeVisible()
   const box = (await target.boundingBox())!
   await target.click({
-    position: { x: box.width / 2, y: 60 },
+    position: { x: box.width / 2, y: box.height - 12 },
     ...options,
   })
 }
