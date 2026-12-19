@@ -98,6 +98,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `catalog-filter-options.ts` pide 2000 y llegan 1000: una marca vieja desaparece del filtro
 - `search_catalog_vehicles` (China) hace `LIKE '%…%'` sin índice trigram
 - Editores de fotos China y Oficina: quitar o hacer principal sólo con hover, inaccesible en celular
+- Tarjeta de Oficina: el rótulo «Disponible» casi no se lee sobre una foto
 
 ## Logística y documentos
 
