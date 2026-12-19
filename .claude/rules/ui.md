@@ -53,6 +53,7 @@ El punto de entrada al cotizador anota su propia URL en `?returnTo=` y quien gua
 - `@/hooks/use-return-to`: `useReturnTo()` en quien guarda; `useCurrentReturnTo()` en quien enlaza. Como tab, drawer y filtros viven en
   la query, volver a esa URL restaura la pantalla.
 - Quien guarda usa siempre `returnTo ?? <destino de siempre>`.
+- En las fichas de vehículo, `BackLink direct={returnTo != null}`: con `returnTo` vuelve a esa URL exacta.
 - **No se usa `router.back()`**: los wizards hacen `router.replace()` y el historial apunta a un estado intermedio del propio wizard.
 - Excepción: al crear una cotización USA con adjuntos que fallaron, el destino de adjuntos **gana** sobre `returnTo`.
 

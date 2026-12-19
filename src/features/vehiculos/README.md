@@ -24,7 +24,7 @@ Lo que otras features toman de acá:
 - `VehicleCombobox` (`components/subs/`): `chat`, `leads`, `logistica` y `repuestos`. Admite `excludeIds` y una fuente `search`
   propia (`logistica` ofrece sólo vehículos en una fase activa).
 - `VehicleQuickDrawer` y `VehicleQuickDrawerBody`: `chat`, `cotizaciones` y `logistica`.
-- `CotizacionesTab`: las fichas de China y Oficina (la compone la página) y el drawer dealer de `catalogo`.
+- `CotizacionesTab`: las fichas de China y Oficina (la compone la página) y la ficha dealer de `catalogo`.
 - La papelera (`lib/trash.ts`, `actions/trash-actions.ts`, `components/trash/`): `catalogo` y `cotizaciones`.
 - Alta, lookups, scrape, mezcla y clave de origen: `cotizaciones`. `getVehicleMargin`: `dashboard`. `lib/state-targets.ts`:
   `configuracion`. Documentos y queries logísticas de la ficha: `logistica`.
@@ -93,7 +93,8 @@ parsean. El modo fixture es sólo del e2e y exige `APIBARA_FIXTURE=1` **y** `E2E
 
 ## Listado y drawer
 
-- La card tiene altura fija y trae como máximo 3 cotizaciones por vehículo; lo demás se pide on-demand desde el drawer
+- La card abre `/vehiculos/usa/[id]`; `VehicleQuickDrawer` queda para chat, cotizador y logística.
+- La card tiene altura fija y trae como máximo 3 cotizaciones por vehículo; lo demás se pide on-demand desde la ficha o el drawer
   (`queries/*.client.ts`), sin engordar la query de la lista.
 - Tabs del drawer: Resumen, Cotizaciones, Seguimientos, Logística (sólo admin/owner; resumen de lectura, «sin acceso» si
   `can_access_vehicle_logistics` dice que no) y Fotos. No tiene Vitrina: su cuerpo también lo monta el cotizador.
