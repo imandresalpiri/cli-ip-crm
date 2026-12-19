@@ -13,6 +13,10 @@ import {
   type DealerListFilters,
 } from '@/features/catalogo/lib/dealer-filters'
 import { DEALER_VEHICLES_MIN_SEARCH } from '@/features/catalogo/lib/dealer-vehicle-limits'
+import {
+  dealerBatchesFromParam,
+  dealerBatchesOf,
+} from '@/features/catalogo/lib/dealer-list'
 import type { VehicleType } from '@/features/cotizaciones/usa/types'
 import type {
   DealerQuotesContext,
@@ -71,6 +75,8 @@ export function DealerCatalogClient({
   quotes: DealerQuotesContext
 }) {
   const router = useRouter()
+  // `?page=`: cuántos lotes de «Cargar más» hay a la vista, para que volver de una ficha deje la lista igual.
+  const [pageParam, setPageParam] = useUrlState('page')
   const {
     mode,
     rows,
@@ -81,7 +87,23 @@ export function DealerCatalogClient({
     more,
     loadMore,
     refresh: refreshList,
-  } = useDealerVehicleList({ q, status, type, filters })
+  } = useDealerVehicleList({
+    q,
+    status,
+    type,
+    filters,
+    initialPages: dealerBatchesFromParam(pageParam),
+  })
+
+  // Se escribe cuando cambia lo cargado, no la URL: un cambio de filtros borra `page` antes de que llegue la lista nueva.
+  const batches = dealerBatchesOf(rows.length)
+  const writtenBatches = useRef(dealerBatchesFromParam(pageParam))
+  useEffect(() => {
+    if (batches > 0 && batches !== writtenBatches.current) {
+      writtenBatches.current = batches
+      setPageParam(batches > 1 ? String(batches) : null)
+    }
+  }, [batches, setPageParam])
 
   // ── «Quitar filtros» del vacío: borra todos los filtros de una vez (el tipo y los de ficha), no el estado ni la búsqueda.
   // Sin `shallow`: los filtros llegan por props de la página, que los valida.

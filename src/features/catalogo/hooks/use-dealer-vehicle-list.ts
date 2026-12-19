@@ -7,6 +7,7 @@ import {
   dealerSearchState,
   nextPageLimit,
   renderCapReached,
+  restoreLimit,
   type DealerSearchState,
 } from '@/features/catalogo/lib/dealer-list'
 import {
@@ -64,6 +65,7 @@ export function useDealerVehicleList({
   type = null,
   filters = null,
   enabled = true,
+  initialPages = 1,
 }: {
   q: string
   status: DealerStatus
@@ -72,6 +74,11 @@ export function useDealerVehicleList({
   /** Los filtros de ficha de la pestaña, ya validados por la página. */
   filters?: DealerListFilters | null
   enabled?: boolean
+  /**
+   * Cuántos lotes de «Cargar más» traer de entrada: la pestaña los guarda en la URL para que volver de una
+   * ficha deje la lista igual. Vale sólo para la consulta con la que se montó.
+   */
+  initialPages?: number
 }): DealerVehicleList {
   const mode = dealerSearchState(q)
   // Los filtros entran a la clave como texto (en un orden fijo): un objeto NUEVO con los mismos valores —cada render del
@@ -90,6 +97,8 @@ export function useDealerVehicleList({
   const [more, setMore] = useState<'idle' | 'loading' | 'error'>('idle')
   // Cada pedido de la primera página invalida los «Cargar más» que quedaron en vuelo.
   const generation = useRef(0)
+  const [mounted] = useState(() => ({ query, pages: initialPages }))
+  const leftMountedQuery = useRef(false)
 
   useEffect(() => {
     if (!enabled || mode === 'too-short') {
@@ -97,11 +106,37 @@ export function useDealerVehicleList({
     }
     generation.current += 1
     let active = true
-    const limit = nextPageLimit(0)
-    fetchDealerVehiclesPage({ q, status, type, filters: rpcFilters, limit })
-      .then((fetched) => {
+    leftMountedQuery.current ||= query !== mounted.query
+    const batches = leftMountedQuery.current ? 1 : mounted.pages
+
+    // Un pedido por lote; más de uno sólo al restaurar lotes que no entran en una página de la RPC.
+    async function fetchFirst() {
+      let rows: DealerVehicleRow[] = []
+      let hasMore = false
+      let limit = restoreLimit(0, batches)
+      while (limit > 0) {
+        const after = rows[rows.length - 1]
+        const fetched = await fetchDealerVehiclesPage({
+          q,
+          status,
+          type,
+          filters: rpcFilters,
+          ...(after ? { after } : {}),
+          limit,
+        })
+        const page = appendDealerPage(rows, fetched, limit)
+        const grew = page.rows.length > rows.length
+        rows = page.rows
+        hasMore = page.hasMore
+        limit =
+          active && hasMore && grew ? restoreLimit(rows.length, batches) : 0
+      }
+      return { rows, hasMore }
+    }
+
+    fetchFirst()
+      .then((page) => {
         if (active) {
-          const page = appendDealerPage([], fetched, limit)
           setResult({ query, ...page, error: false })
           setMore('idle')
         }
@@ -115,7 +150,7 @@ export function useDealerVehicleList({
       active = false
     }
     // `query` es la forma serializada de `q` + `status` + `type` + los filtros (`rpcFilters` cambia sólo con su clave).
-  }, [enabled, mode, q, status, type, rpcFilters, query, refreshToken])
+  }, [enabled, mode, q, status, type, rpcFilters, query, mounted, refreshToken])
 
   const current = result?.query === query ? result : null
   const rows = useMemo(() => current?.rows ?? [], [current])

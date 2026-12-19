@@ -86,7 +86,10 @@ export function ChinaCatalogClient({
   showChina: boolean
 }) {
   const router = useRouter()
-  const [page, setPage] = useState(1)
+  // La página vive en la URL (`?page=`) para que volver de una ficha deje la lista igual. Los filtros la borran
+  // al cambiar (`useFilterParams`).
+  const [pageParam, setPageParam] = useUrlState('page', { history: 'push' })
+  const page = Math.max(1, Math.trunc(Number(pageParam)) || 1)
   const [rows, setRows] = useState<CatalogVehicleCard[]>([])
   const [total, setTotal] = useState(0)
   const [loaded, setLoaded] = useState(false)
@@ -154,27 +157,6 @@ export function ChinaCatalogClient({
 
   const searching = q.trim().length > 0
 
-  // Un cambio de cualquier filtro (todos llegan por la URL) vuelve a página
-  // 1. Una sola clave compuesta en vez de un `prevX` por campo: son 9 ahora.
-  const filtersKey = JSON.stringify({
-    q,
-    categoryId,
-    brands,
-    yearMin,
-    yearMax,
-    fuelTypes,
-    drivetrains,
-    transmissions,
-    bodyStyles,
-    condition,
-    canManage,
-  })
-  const [prevFiltersKey, setPrevFiltersKey] = useState(filtersKey)
-  if (filtersKey !== prevFiltersKey) {
-    setPrevFiltersKey(filtersKey)
-    setPage(1)
-  }
-
   useEffect(() => {
     let active = true
     fetchCatalogVehicles({
@@ -193,6 +175,14 @@ export function ChinaCatalogClient({
     })
       .then((res) => {
         if (!active) {
+          return
+        }
+        // Un «volver» o un enlace pueden apuntar a una página que ya no existe: a la última que sí.
+        if (res.rows.length === 0 && page > 1) {
+          const last = Math.ceil(res.total / CATALOG_VEHICLES_PAGE_SIZE)
+          setPageParam(last > 1 && last < page ? String(last) : null, {
+            history: 'replace',
+          })
           return
         }
         setRows(res.rows)
@@ -224,6 +214,7 @@ export function ChinaCatalogClient({
     page,
     refreshToken,
     canManage,
+    setPageParam,
   ])
 
   const totalPages = Math.ceil(total / CATALOG_VEHICLES_PAGE_SIZE)
@@ -293,7 +284,7 @@ export function ChinaCatalogClient({
           <SimplePagination
             page={page}
             totalPages={totalPages}
-            onChange={setPage}
+            onChange={(next) => setPageParam(next > 1 ? String(next) : null)}
           />
         </>
       )}

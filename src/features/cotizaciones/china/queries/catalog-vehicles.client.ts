@@ -122,7 +122,8 @@ export async function fetchCatalogVehicles({
     .range(from, to)
     .returns<CatalogVehicleCard[]>()
 
-  if (error) {
+  // Una página más allá de la última (un enlace o un «volver» viejos) no es un fallo: viene vacía.
+  if (error && error.code !== 'PGRST103') {
     // Sin esto, un fallo de RLS o de tipos se ve igual que "no hay resultados".
     throw new Error(`No se pudo cargar el catálogo: ${error.message}`)
   }
