@@ -26,7 +26,7 @@ import {
   type QuoteLink,
 } from '@/features/vehiculos/queries/vehicle-quotes.client'
 import { newQuoteHref } from '@/features/vehiculos/components/vehicle-list/lib/list-helpers'
-import { useCurrentReturnTo } from '@/hooks/use-return-to'
+import { useFichaReturnTo } from '@/hooks/use-return-to'
 import { STATUS_CLASS, STATUS_LABEL } from '@/features/cotizaciones/constants'
 
 /**
@@ -129,9 +129,9 @@ export function CotizacionesTab({
     Math.ceil(result.total / VEHICLE_QUOTES_PAGE_SIZE),
   )
 
-  // Sirve tanto al detalle (`/vehiculos/{id}?vtab=`) como al drawer del
-  // listado (`/vehiculos?vehiculo=`): cada uno vuelve a su propia URL.
-  const returnTo = useCurrentReturnTo()
+  // Sirve tanto a la ficha (`/vehiculos/usa/{id}?vtab=`) como a los drawers que
+  // montan este cuerpo: cada uno vuelve a su propia URL, con su `returnTo`.
+  const returnTo = useFichaReturnTo()
 
   const list = (
     <div className="space-y-3">

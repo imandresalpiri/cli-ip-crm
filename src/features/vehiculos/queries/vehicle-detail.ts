@@ -196,3 +196,16 @@ export async function getVehicleDetailData(
     canCreateReservation,
   }
 }
+
+/** Quién dio de alta el vehículo, para «Metadatos». `null` si quien mira no puede leer ese perfil. */
+export async function getVehicleCreatorName(
+  createdBy: string,
+): Promise<string | null> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('profiles')
+    .select('full_name, handle')
+    .eq('id', createdBy)
+    .maybeSingle()
+  return data?.full_name || data?.handle || null
+}

@@ -25,7 +25,7 @@ import { OriginTag } from '@/components/ui/origin-tag'
 import { AccordionSection } from '@/components/ui/accordion-section'
 import { PublishedBadge } from '@/components/ui/publish-to-web'
 import { DetailTabs, type DetailTabItem } from '@/components/ui/detail-tabs'
-import { fmtDateTime } from '@/lib/dates'
+import { fmtDate, fmtDateTime } from '@/lib/dates'
 import { StateChanger } from '@/features/vehiculos/components/state-changer'
 import {
   LeadLinker,
@@ -34,6 +34,7 @@ import {
   VehicleReservations,
   PaymentsPanel,
   EditVehicleButton,
+  VehicleQuoteButton,
   VehicleLogisticsReference,
   VehicleWebShowcase,
 } from '@/features/vehiculos/components/vehicle-detail'
@@ -59,7 +60,11 @@ import {
   setVehiclePaymentPurpose,
   confirmVehiclePayment,
 } from '@/features/vehiculos/actions/actions'
-import { getVehicleDetailData } from '@/features/vehiculos/queries/vehicle-detail'
+import {
+  getVehicleCreatorName,
+  getVehicleDetailData,
+} from '@/features/vehiculos/queries/vehicle-detail'
+import { isQuotingReady } from '@/features/cotizaciones/queries/new-quote'
 import { getVehicleLogisticsReference } from '@/features/vehiculos/queries/vehicle-logistics-reference'
 import { getVehicleTransportCard } from '@/features/logistica/queries/vehicle-transport'
 import { getVehicleBodyworkStatus } from '@/features/logistica/queries/vehicle-bodywork'
@@ -129,16 +134,25 @@ export default async function VehicleDetailPage({
   // necesitando: los requisitos bloqueantes que atenúan destinos en
   // `StateChanger` —que no es un control logístico, también cubre los estados
   // de venta— y la referencia de solo lectura del sidebar.
-  const [logistics, showcase, permissions, outOfRule, waitEntries] =
-    await Promise.all([
-      getVehicleLogisticsReference(id),
-      getWebShowcaseSwitches(),
-      getLogisticsPermissions(),
-      // H3: qué le falta para cumplir su fase actual (la base lo evalúa, sólo si quien mira lo ve).
-      getVehicleOutOfRule(id),
-      // H10: sus esperas a Repuestos —frenan, se cumplen, o no aplican y por qué— de `vehicle_wait_status`.
-      getVehicleWaitEntries(id),
-    ])
+  const [
+    logistics,
+    showcase,
+    permissions,
+    outOfRule,
+    waitEntries,
+    quoteReady,
+    creatorName,
+  ] = await Promise.all([
+    getVehicleLogisticsReference(id),
+    getWebShowcaseSwitches(),
+    getLogisticsPermissions(),
+    // H3: qué le falta para cumplir su fase actual (la base lo evalúa, sólo si quien mira lo ve).
+    getVehicleOutOfRule(id),
+    // H10: sus esperas a Repuestos —frenan, se cumplen, o no aplican y por qué— de `vehicle_wait_status`.
+    getVehicleWaitEntries(id),
+    isQuotingReady(),
+    getVehicleCreatorName(vehicle.created_by),
+  ])
 
   // Depende de `permissions.canWriteTransport` (la RPC de la oferta de transporte
   // exige esa clave), así que no puede ir en el mismo Promise.all de arriba.
@@ -217,6 +231,20 @@ export default async function VehicleDetailPage({
             icon={<Info size={16} className="text-(--color-copper)" />}
           >
             <div className="divide-y divide-(--color-line)">
+              <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+                <span className="text-(--color-ink-faint)">Creado por</span>
+                <span className="text-right font-medium">
+                  {creatorName ?? '—'}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
+                <span className="text-(--color-ink-faint)">
+                  Fecha de subasta
+                </span>
+                <span className="text-right font-medium">
+                  {fmtDate(vehicle.auction_date)}
+                </span>
+              </div>
               <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
                 <span className="text-(--color-ink-faint)">Creado el</span>
                 <span className="text-right font-medium">
@@ -301,6 +329,7 @@ export default async function VehicleDetailPage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <VehicleQuoteButton vehicle={vehicle} quoteReady={quoteReady} />
             <StateChanger
               current={currentState}
               targets={targets}

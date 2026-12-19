@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Pencil } from 'lucide-react'
 import { QuoteButton } from '@/components/ui/quote-button'
-import { useCurrentReturnTo } from '@/hooks/use-return-to'
+import { useFichaReturnTo } from '@/hooks/use-return-to'
 import { chinaQuoteHref } from '@/features/catalogo/lib/quote-links'
 import { CatalogVehicleModal } from '@/features/cotizaciones/china/components/quote/catalog-vehicle-modal'
 import { ChinaVehicleDeleteButton } from '@/features/catalogo/components/china-vehicle-delete-button'
@@ -24,7 +24,7 @@ export function ChinaVehicleHeaderActions({
   quoteReady: boolean
 }) {
   const router = useRouter()
-  const returnTo = useCurrentReturnTo()
+  const returnTo = useFichaReturnTo()
   const [editorOpen, setEditorOpen] = useState(false)
 
   return (

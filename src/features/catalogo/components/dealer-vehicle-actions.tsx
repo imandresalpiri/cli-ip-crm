@@ -6,7 +6,7 @@ import { toastError } from '@/lib/toast-error'
 import { Archive, ArchiveRestore, Loader2, Pencil, Trash2 } from 'lucide-react'
 import { useConfirm } from '@/components/ui/use-confirm'
 import { QuoteButton } from '@/components/ui/quote-button'
-import { useCurrentReturnTo } from '@/hooks/use-return-to'
+import { useFichaReturnTo } from '@/hooks/use-return-to'
 import {
   deleteDealerVehicle,
   setDealerVehicleActive,
@@ -41,7 +41,7 @@ export function DealerVehicleActions({
   /** Tras borrar: a dónde se va lo decide quien la muestra. */
   onDeleted: (id: string) => void
 }) {
-  const returnTo = useCurrentReturnTo()
+  const returnTo = useFichaReturnTo()
   const { confirm, dialog } = useConfirm()
   const [busy, setBusy] = useState(false)
   // El mensaje del borrado frenado por una cotización; es de esta ficha.
