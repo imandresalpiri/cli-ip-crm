@@ -125,7 +125,8 @@ export function PhotoCarousel({
   return (
     <div
       className={cn(
-        'group/carousel relative w-full bg-(--color-surface-2)',
+        // `min-h-0`: manda la proporción del recuadro; sin él una foto más alta estira la tarjeta al cargar.
+        'group/carousel relative min-h-0 w-full bg-(--color-surface-2)',
         className,
       )}
       onPointerMove={(e) => {

@@ -94,6 +94,13 @@ async function expectPainted(card: Locator, src: string) {
     .toBeGreaterThan(0)
 }
 
+/** El recuadro de la foto guarda su proporción: mide lo mismo que el de una tarjeta sin fotos. */
+async function expectSameFrame(card: Locator, empty: Locator) {
+  const height = async (c: Locator) =>
+    (await c.locator('[class*="group/carousel"]').boundingBox())!.height
+  expect(await height(card)).toBeCloseTo(await height(empty), 0)
+}
+
 async function expectFicha(page: Page, origin: TarjetaOrigin, id: string) {
   await page.waitForURL((url) => url.pathname === `/vehiculos/${origin}/${id}`)
 }
@@ -122,6 +129,7 @@ for (const origin of ORIGINS) {
     expect([...asked].sort()).toEqual(
       [tres.photos[0]!, una.photos[0]!, rota.photos[0]!].sort(),
     )
+    await expectSameFrame(card, cardOf(page, origin, 'cero'))
     // Las fotos de la lista dealer: un solo pedido para toda la página, no uno por tarjeta.
     expect(dealerPhotoQueries).toHaveLength(origin === 'dealer' ? 1 : 0)
 
@@ -139,6 +147,8 @@ for (const origin of ORIGINS) {
       [...tres.photos].sort(),
     )
     expect(asked.size).toBe(5)
+    // Con las vecinas ya cargadas (otra proporción), la tarjeta no salta.
+    await expectSameFrame(card, cardOf(page, origin, 'cero'))
     expect(page.url()).toContain('/vehiculos?')
   })
 
