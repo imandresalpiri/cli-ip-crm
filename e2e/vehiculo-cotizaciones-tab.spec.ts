@@ -161,6 +161,8 @@ for (const origin of ['china', 'oficina'] as const) {
 
       await firstItem(page).click()
       await expect(page.getByRole('button', { name: 'Volver' })).toBeVisible()
+      // nuqs escribe la URL un instante después: recargar antes perdería el detalle.
+      await expect.poll(() => params(page)['vcot']).toBeTruthy()
       const open = params(page)
 
       await page.reload()

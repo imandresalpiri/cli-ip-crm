@@ -67,6 +67,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `QUOTES_COLLAPSE_SCAN_CAP=2000`, pero PostgREST corta en 1000 sin avisar (`quotes-list.ts`)
 - Monto de la tarjeta del lead: `.in('lead_id', ids)` sin cota ni aviso (`leads-list.ts`)
 - `?vcot=`: la página de la lista es estado local; una cotización fuera de la página 1 no se abre
+- `vehicle-quote-history.client.ts` pagina sólo por `created_at`: dos empatadas pueden repetirse o saltarse entre páginas
 - `/compartir/[quoteId]` no carga el vehículo vinculado: China y Oficina salen sin ficha, sólo título
 - La imagen de Compartir no lleva fotos del vehículo: ninguna plantilla las usa (decide la persona)
 - La fórmula dealer no tiene vista «como la ve el cliente» (`formula-grid.tsx`)
@@ -179,6 +180,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 
 - Encender `DEPS_MENSUAL` y `KIT_SEMANAL` al cerrar la primera tanda; antes, probar que la tarea de deps pasa el hook (decide la persona)
 - Sin e2e nocturno en `ci.yml`: la «noche roja» del orquestador no se dispara
+- `limite-del-plan.test.ts` cae en una tarea T1x o T2x: filtra sesiones por `/T1` y `/T2`, que su `TMPDIR` contiene (kit)
 - El CI no comprueba que una migración nueva vaya después de la última integrada (falta `orden-de-migraciones`)
 - 40 usos de `waitForLoadState('networkidle')` en e2e
 - `repuestos-costos.spec.ts` reportado inestable; sin verificar
