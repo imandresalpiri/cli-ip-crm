@@ -2,7 +2,7 @@
 
 import { ArrowRight, ImageOff, Pencil, X } from 'lucide-react'
 import { QuotePickerRow } from '@/features/cotizaciones/components/quote-picker-row'
-import { dealerTypeLabel } from '@/features/catalogo/components/dealer-vehicle-card'
+import { dealerTypeLabel } from '@/features/catalogo/lib/dealer-type-label'
 import { DealerPriceSummary } from '@/features/catalogo/components/dealer-price-summary'
 import type { DealerVehicleRow } from '@/features/catalogo/types'
 

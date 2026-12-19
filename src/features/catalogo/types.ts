@@ -1,4 +1,5 @@
 import { isVehicleType } from '@/features/cotizaciones/lib/vehicle-type'
+import type { ExchangeMode } from '@/features/cotizaciones/types'
 import type { VehicleType } from '@/features/cotizaciones/usa/types'
 import type {
   DealerVehicle,
@@ -92,6 +93,17 @@ export interface DealerVehicleDetail {
   vehicle: DealerVehicle
   images: Pick<DealerVehicleImage, 'id' | 'url' | 'sort_order'>[]
   creatorName: string | null
+}
+
+/**
+ * Con quién se leen las cotizaciones de una ficha dealer: lo que la pestaña necesita de la sesión (el modo de cambio por
+ * defecto del origen dealer, quién mira y el asesor al que se le atribuye lo que se comparta desde ahí).
+ */
+export interface DealerQuotesContext {
+  exchangeMode: ExchangeMode
+  currentUserId: string
+  currentUserRole: string
+  advisor: { name: string | null; phone: string | null }
 }
 
 /** Qué fichas lista la pantalla: las tres posibilidades de `p_status`. */

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { ImageOff, Loader2 } from 'lucide-react'
 import { PhotoSwipeViewer } from '@/components/ui/photo-swipe-viewer'
-import { dealerTypeLabel } from '@/features/catalogo/components/dealer-vehicle-card'
+import { dealerTypeLabel } from '@/features/catalogo/lib/dealer-type-label'
 import { DealerPriceSummary } from '@/features/catalogo/components/dealer-price-summary'
 import { fetchDealerVehicleDetail } from '@/features/catalogo/queries/dealer-vehicles.client'
 import type { DealerVehicleDetail } from '@/features/catalogo/types'

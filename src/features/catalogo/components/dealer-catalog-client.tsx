@@ -15,14 +15,12 @@ import {
 import { DEALER_VEHICLES_MIN_SEARCH } from '@/features/catalogo/lib/dealer-vehicle-limits'
 import type { VehicleType } from '@/features/cotizaciones/usa/types'
 import type {
+  DealerQuotesContext,
   DealerStatus,
   DealerVehicleDetail,
 } from '@/features/catalogo/types'
 import { DealerVehicleCard } from './dealer-vehicle-card'
-import {
-  DealerQuickDrawer,
-  type DealerQuotesContext,
-} from './dealer-quick-drawer'
+import { DealerQuickDrawer } from './dealer-quick-drawer'
 import { DealerVehicleModal } from './dealer-vehicle-modal'
 
 /**

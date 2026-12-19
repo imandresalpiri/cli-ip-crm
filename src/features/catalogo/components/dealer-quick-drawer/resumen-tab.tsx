@@ -2,7 +2,7 @@
 
 import { ExternalLink, ImageOff } from 'lucide-react'
 import { fmtDate } from '@/lib/utils'
-import { dealerTypeLabel } from '@/features/catalogo/components/dealer-vehicle-card'
+import { dealerTypeLabel } from '@/features/catalogo/lib/dealer-type-label'
 import { DealerPriceSummary } from '@/features/catalogo/components/dealer-price-summary'
 import type { DealerVehicleDetail } from '@/features/catalogo/types'
 

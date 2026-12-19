@@ -31,6 +31,7 @@ import {
   parseDealerFilters,
 } from '@/features/catalogo/lib/catalog-filters'
 import { getDealerFilterOptions } from '@/features/catalogo/queries/dealer-filter-options'
+import { getDealerQuotesContext } from '@/features/catalogo/queries/dealer-quotes-context'
 import { getDealerVehicle } from '@/features/catalogo/queries/dealer-vehicles'
 import {
   getOfficeVehicles,
@@ -44,8 +45,6 @@ import {
   type OfficeStatus,
 } from '@/features/catalogo/types'
 import { getWebShowcaseSwitches } from '@/features/configuracion/queries/web-showcase'
-import { displayDefaultsFor } from '@/features/configuracion/lib/quote-settings'
-import { getQuoteDisplaySettings } from '@/features/cotizaciones/queries/quotes-list'
 import { isQuotingReady } from '@/features/cotizaciones/queries/new-quote'
 import type { FilterSearchParams } from '@/lib/filter-params'
 
@@ -110,15 +109,11 @@ export default async function VehiculosPage({
       }
     }
     // Las opciones de los filtros de texto (null = no se pudieron leer: el panel sale sin esos grupos y esos filtros no se
-    // aplican) y el modo de cambio de las cotizaciones que se listan en la pestaña Cotizaciones del drawer.
-    const [facets, displaySettings] = await Promise.all([
+    // aplican) y lo que necesita la pestaña Cotizaciones del drawer.
+    const [facets, quotes] = await Promise.all([
       getDealerFilterOptions(),
-      getQuoteDisplaySettings(),
+      getDealerQuotesContext(profile, role),
     ])
-    const dealerExchangeMode = displayDefaultsFor(
-      displaySettings.defaults,
-      'dealer',
-    ).exchangeMode
     // Se resuelven en el servidor, dentro de la consulta por cursor; lo inválido se descarta acá y no llega a la RPC.
     const dealerFilters = parseDealerFilters(sp, facets)
     return (
@@ -145,15 +140,7 @@ export default async function VehiculosPage({
             detail={detail}
             missingId={dvid && !detail && !detailFailed ? dvid : null}
             detailFailed={detailFailed}
-            quotes={{
-              exchangeMode: dealerExchangeMode,
-              currentUserId: profile.id,
-              currentUserRole: role,
-              advisor: {
-                name: profile.full_name ?? null,
-                phone: profile.phone ?? null,
-              },
-            }}
+            quotes={quotes}
           />
         </FilterShell>
       </div>

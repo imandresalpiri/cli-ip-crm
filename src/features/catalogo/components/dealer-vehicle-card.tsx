@@ -1,14 +1,9 @@
 'use client'
 
 import { ImageOff } from 'lucide-react'
-import { VEHICLE_TYPE_OPTIONS } from '@/features/cotizaciones/lib/vehicle-type'
 import { DealerPriceSummary } from '@/features/catalogo/components/dealer-price-summary'
+import { dealerTypeLabel } from '@/features/catalogo/lib/dealer-type-label'
 import type { DealerVehicleRow } from '@/features/catalogo/types'
-
-/** El rótulo de uno de los cuatro tipos de USA. */
-export function dealerTypeLabel(type: string): string {
-  return VEHICLE_TYPE_OPTIONS.find((o) => o.key === type)?.label ?? type
-}
 
 /** Card del grid del catálogo dealer: portada, título, modelo/año, tipo y los precios sugeridos (nuevo y usado) con su fecha. */
 export function DealerVehicleCard({
