@@ -153,6 +153,9 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - Favorito, tachado y etapa revalidan `/leads/{id}` y podrían reiniciar la carga progresiva de `/leads`; sin verificar
 - El tablero de oportunidades no pagina (corte de 1000 sin aviso); `leads` sin índice por `created_at`
 - El portal manda el `filename` de los documentos visibles, que puede nombrar proveedores (decide la persona)
+- El tablero de `/leads` no recupera el scroll de sus columnas al volver de la ficha
+- `lead-card-follow-up-preview.tsx` no tiene quien lo use
+- A 390 px «Registrar contacto» se sale de la tarjeta Seguimiento de la ficha del lead
 
 ## Interfaz y buscador
 
@@ -179,6 +182,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - El CI no comprueba que una migración nueva vaya después de la última integrada (falta `orden-de-migraciones`)
 - 40 usos de `waitForLoadState('networkidle')` en e2e
 - `repuestos-costos.spec.ts` reportado inestable; sin verificar
+- `limite-del-plan.test.ts` (uso semanal) cae en local, también solo y con entorno mínimo; sin causa
 - `selector-fecha-scroll.spec.ts` fuera del proyecto `movil` y sin caso de scroll táctil
 - `CountryDialCodeSelect` sin e2e
 - `test:e2e:dev` sigue con el problema del `--` al filtrar specs
