@@ -52,8 +52,8 @@ interface Entry {
 }
 
 function entries(): Record<'china' | 'oficina', Entry> {
-  const chinaReturn = `/vehiculos?origen=china&categoria=${fx.ids.chinaCategory}&cvid=${fx.ids.chinaVehicle}`
-  const officeReturn = `/vehiculos?origen=oficina&ovid=${fx.ids.officeVehicle}`
+  const chinaReturn = `/vehiculos?origen=china&categoria=${fx.ids.chinaCategory}`
+  const officeReturn = `/vehiculos?origen=oficina&estado=available`
   const raw = (r: string) => r.replaceAll('&', '%26')
   return {
     china: {
@@ -246,7 +246,7 @@ test.describe('mini-desglose por origen', () => {
       .last()
   }
 
-  test('China: las filas y rótulos del Desglose del drawer, con sus montos', async ({
+  test('China: las filas y rótulos del Desglose de la cotización, con sus montos', async ({
     page,
   }) => {
     await openFicha(page, entries().china)
@@ -321,7 +321,7 @@ test.describe('mini-desglose por origen', () => {
   })
 })
 
-test.describe('drawer del vehículo en /vehiculos (inventario USA)', () => {
+test.describe('pestaña Cotizaciones en la ficha de un vehículo de subasta', () => {
   let vehicle: { id: string; name: string; lot: string }
 
   test.beforeAll(() => {
@@ -330,17 +330,15 @@ test.describe('drawer del vehículo en /vehiculos (inventario USA)', () => {
   })
   test.afterAll(() => cleanupDrawerCotizar())
 
-  // El drawer vive en `?vehiculo=`: si el enlace lo cerrara en su `onClick`, nuqs escribiría esa URL un tick
-  // después y Next descartaría la navegación pendiente del `Link` (docs/DECISIONES.md, 2026-11-05).
+  // Con un clic de verdad: un `Link` cuyo `onClick` escriba la URL pierde la navegación (docs/DECISIONES.md, 2026-11-05).
   test('«Nueva cotización» de un vehículo de subasta abre el cotizador con un clic real', async ({
     page,
   }) => {
-    await page.goto(
-      `/vehiculos?q=${encodeURIComponent(vehicle.name)}&vehiculo=${vehicle.id}&vtab=cotizaciones`,
-    )
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-    await dialog.getByRole('link', { name: 'Nueva cotización' }).click()
+    await page.goto(`/vehiculos/usa/${vehicle.id}?vtab=cotizaciones`)
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: 'Nueva cotización', exact: true })
+      .click()
     await page.waitForURL(/\/cotizaciones\/nuevo\?.*vehicle_id=/, {
       timeout: 10_000,
     })

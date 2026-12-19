@@ -529,8 +529,8 @@ test.describe('la pestaña Cotizaciones de la ficha', () => {
   })
 
   /** Las filas de la lista de la pestaña, por el nombre del lead (cada pareja tiene el suyo). */
-  function rows(drawer: Locator): Locator {
-    return drawer
+  function rows(ficha: Locator): Locator {
+    return ficha
       .getByRole('button')
       .filter({ hasText: `${DEALER_PAIR_PREFIX} par` })
   }
@@ -538,50 +538,46 @@ test.describe('la pestaña Cotizaciones de la ficha', () => {
   test('las dos de una pareja van juntas aunque el corte de la página caiga en medio', async ({
     page,
   }) => {
-    await page.goto(
-      `/vehiculos?origen=dealer&dvid=${fichaId}&dtab=cotizaciones`,
-    )
-    const drawer = page.getByRole('dialog').last()
-    await expect(drawer).toContainText('Cotizaciones de esta ficha')
-    await expect(drawer.getByText('Página 1 de 2')).toBeVisible()
+    await page.goto(`/vehiculos/dealer/${fichaId}?vtab=cotizaciones`)
+    const ficha = page.getByRole('main')
+    await expect(ficha).toContainText('Cotizaciones de esta ficha')
+    await expect(ficha.getByText('Página 1 de 2')).toBeVisible()
 
     // Página 1: la suelta + cuatro parejas (9 filas): la quinta, que abre en la fila 10, pasa entera a la 2.ª.
-    await expect(rows(drawer)).toHaveCount(8)
+    await expect(rows(ficha)).toHaveCount(8)
     for (const n of [1, 2, 3, 4]) {
-      await expect(rows(drawer).filter({ hasText: `par ${n}` })).toHaveCount(2)
+      await expect(rows(ficha).filter({ hasText: `par ${n}` })).toHaveCount(2)
     }
-    await expect(rows(drawer).filter({ hasText: 'par 5' })).toHaveCount(0)
+    await expect(rows(ficha).filter({ hasText: 'par 5' })).toHaveCount(0)
     // La de 20 pies de cada pareja va primero.
-    await expect(rows(drawer).nth(0)).toContainText('20 pies')
-    await expect(rows(drawer).nth(1)).toContainText('40 pies')
-    await drawer.screenshot({ path: `${SHOTS}/${testSuffix()}-pestana-p1.png` })
+    await expect(rows(ficha).nth(0)).toContainText('20 pies')
+    await expect(rows(ficha).nth(1)).toContainText('40 pies')
+    await ficha.screenshot({ path: `${SHOTS}/${testSuffix()}-pestana-p1.png` })
 
     // Página 2: la quinta pareja entera, sus dos contenedores juntos.
-    await drawer.getByRole('button', { name: /Siguiente/ }).click()
-    await expect(drawer.getByText('Página 2 de 2')).toBeVisible()
-    await expect(rows(drawer)).toHaveCount(2)
-    await expect(rows(drawer).nth(0)).toContainText('par 5')
-    await expect(rows(drawer).nth(0)).toContainText('20 pies')
-    await expect(rows(drawer).nth(1)).toContainText('par 5')
-    await expect(rows(drawer).nth(1)).toContainText('40 pies')
-    await drawer.screenshot({ path: `${SHOTS}/${testSuffix()}-pestana-p2.png` })
+    await ficha.getByRole('button', { name: /Siguiente/ }).click()
+    await expect(ficha.getByText('Página 2 de 2')).toBeVisible()
+    await expect(rows(ficha)).toHaveCount(2)
+    await expect(rows(ficha).nth(0)).toContainText('par 5')
+    await expect(rows(ficha).nth(0)).toContainText('20 pies')
+    await expect(rows(ficha).nth(1)).toContainText('par 5')
+    await expect(rows(ficha).nth(1)).toContainText('40 pies')
+    await ficha.screenshot({ path: `${SHOTS}/${testSuffix()}-pestana-p2.png` })
   })
 
   test('el total cuenta cotizaciones (cada contenedor es una) y ninguna se pierde entre las dos páginas', async ({
     page,
   }) => {
-    await page.goto(
-      `/vehiculos?origen=dealer&dvid=${fichaId}&dtab=cotizaciones`,
-    )
-    const drawer = page.getByRole('dialog').last()
-    await expect(drawer.getByText('Página 1 de 2')).toBeVisible()
+    await page.goto(`/vehiculos/dealer/${fichaId}?vtab=cotizaciones`)
+    const ficha = page.getByRole('main')
+    await expect(ficha.getByText('Página 1 de 2')).toBeVisible()
     // 1 suelta + 5 parejas = 11 cotizaciones = 2 páginas de a 10.
-    const first = await rows(drawer).allInnerTexts()
-    await drawer.getByRole('button', { name: /Siguiente/ }).click()
-    await expect(drawer.getByText('Página 2 de 2')).toBeVisible()
+    const first = await rows(ficha).allInnerTexts()
+    await ficha.getByRole('button', { name: /Siguiente/ }).click()
+    await expect(ficha.getByText('Página 2 de 2')).toBeVisible()
     // La lista cambia cuando llega la lectura de la página 2 (hasta entonces sigue la 1).
-    await expect(rows(drawer)).toHaveCount(2)
-    const second = await rows(drawer).allInnerTexts()
+    await expect(rows(ficha)).toHaveCount(2)
+    const second = await rows(ficha).allInnerTexts()
     // Las 10 de las parejas (la suelta no lleva lead): todas aparecen exactamente una vez.
     expect(first.length + second.length).toBe(10)
     const label = (t: string) =>
