@@ -16,10 +16,10 @@ import { setVehiclePublishing } from '@/features/vehiculos/actions/publish-actio
  * «Vitrina», igual que China: publicar es una decisión aparte de editar la
  * ficha.
  *
- * **Por qué acá y no en el drawer rápido del listado.** `VehicleQuickDrawerBody`
- * lo monta también el cotizador (maestro-detalle en mobile), así que un control
- * de publicación ahí aparecería en medio de armar una cotización, donde no
- * significa nada. En el listado el estado se lee con el badge de la card; para
+ * **Por qué acá y no en `VehicleQuickDrawerBody`.** A ese cuerpo lo monta el
+ * cotizador (maestro-detalle en mobile), así que un control de publicación ahí
+ * aparecería en medio de armar una cotización, donde no significa nada. En el
+ * listado el estado se lee con el badge de la card; para
  * cambiarlo se entra a la ficha, que además es donde se cambia la fase — la
  * otra mitad de la condición.
  */

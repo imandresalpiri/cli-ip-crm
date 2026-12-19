@@ -2,8 +2,7 @@ import Link from 'next/link'
 import { FileText } from 'lucide-react'
 
 /**
- * Botón "Cotizar" de los quick-drawers (vehículos, catálogo China, catálogo
- * Oficina). Cuando el cotizador no tiene configuración/fórmula publicada
+ * Botón "Cotizar" de la ficha de un vehículo y de su drawer. Cuando el cotizador no tiene configuración/fórmula publicada
  * (`ready=false`) no se oculta ni queda como un botón muerto sin explicación:
  * se ve deshabilitado con el motivo debajo, mismo texto que la tarjeta de
  * error de `/cotizaciones/nuevo`, para no contradecirla.

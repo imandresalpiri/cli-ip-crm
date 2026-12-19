@@ -8,7 +8,7 @@
  * param. `status` reusa el `estado` de siempre; `category` y los siete de la
  * ficha técnica China son nuevos y no chocan con `origen`/`q`/`page`. Dealer
  * reusa `estado`, `marca` y `anio_min`/`anio_max`, y suma los suyos sin chocar
- * con `dvid`/`dtab`/`nuevo` (su drawer y su alta); `con_precio` NO es
+ * con `dvid`/`dtab` (enlaces viejos) ni `nuevo` (el alta); `con_precio` NO es
  * `condicion`, que en China es la condición del vehículo.
  */
 

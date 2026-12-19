@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { DealerQuickDrawerBody } from '@/features/catalogo/components/dealer-quick-drawer/dealer-quick-drawer-body'
+import { DealerVehicleDetailBody } from '@/features/catalogo/components/dealer-vehicle-detail/dealer-vehicle-detail-body'
 import { DealerVehicleActions } from '@/features/catalogo/components/dealer-vehicle-actions'
 import { DealerVehicleModal } from '@/features/catalogo/components/dealer-vehicle-modal'
 import type {
@@ -11,7 +11,7 @@ import type {
 } from '@/features/catalogo/types'
 
 /**
- * La página `/vehiculos/dealer/[id]`: cabecera con las acciones, las pestañas del drawer a la izquierda y los datos a la
+ * La página `/vehiculos/dealer/[id]`: cabecera con las acciones, las pestañas de la ficha a la izquierda y los datos a la
  * derecha. Es cliente porque el editor lo abren la cabecera y la pestaña Fotos; el título y los datos llegan del servidor.
  *
  * Sin `router.refresh()`: las actions revalidan y eso vuelve a pintar esta página.
@@ -54,7 +54,7 @@ export function DealerVehicleDetailView({
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
-          <DealerQuickDrawerBody
+          <DealerVehicleDetailBody
             detail={detail}
             tabParam="vtab"
             canManage={canManage}

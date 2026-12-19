@@ -15,7 +15,7 @@ const CURRENCY_LABEL: Record<PriceField['currency'], string> = {
 }
 
 /**
- * Edición rápida de uno o más campos de precio, compartida entre el drawer de
+ * Edición rápida de uno o más campos de precio, compartida entre el detalle de
  * China y el de Oficina: mismo alternar lectura/edición, mismo input con
  * badge de moneda al lado, mismo manejo de guardando/error — solo cambian los
  * campos que cada origen pasa en `fields` y qué hace `onSave`.

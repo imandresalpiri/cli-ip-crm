@@ -82,7 +82,7 @@ export interface OfficeVehiclePayload {
 /**
  * Único punto que define qué es un precio válido para `office_vehicles`: lo
  * usa tanto el editor completo (`invalidPayload`, todos los campos) como la
- * edición rápida del precio desde el drawer (`updateOfficeVehiclePrice`, solo
+ * edición rápida del precio desde el detalle (`updateOfficeVehiclePrice`, solo
  * `price_usd`/`price_bob`) — mismo criterio, no hay una segunda definición.
  */
 function invalidOfficePrices(prices: {
@@ -298,7 +298,7 @@ export async function updateOfficeVehicle(
 }
 
 /**
- * Edición rápida del precio desde el drawer de detalle: no pide la ficha
+ * Edición rápida del precio desde el detalle: no pide la ficha
  * completa como `updateOfficeVehicle` (que además deriva `sold_at` de
  * `status` y hace `.trim()` de `brand`/`title` — no tiene sentido partirlo),
  * así que es una acción angosta propia, acotada a las dos columnas de precio,

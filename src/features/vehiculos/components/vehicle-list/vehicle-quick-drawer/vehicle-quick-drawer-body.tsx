@@ -17,22 +17,19 @@ import { LogisticaResumenTab } from './logistica-tab'
 
 /**
  * Cuerpo del detalle de vehículo (tabs + modales de editar/fotos), sin el
- * cascarón `Drawer`. Lo usa `VehicleQuickDrawer` (desktop) y el cotizador en
- * mobile (maestro-detalle, para no anidar drawers).
+ * cascarón `Drawer`. Lo usan `VehicleQuickDrawer` (chat), el cotizador
+ * (maestro-detalle, para no anidar drawers) y la página de logística.
  */
 export function VehicleQuickDrawerBody({
   vehicle,
-  creatorName,
   exchangeMode,
   onOpenPhotos,
   tabParam,
   quoteParam,
   currentUserId,
   currentUserRole,
-  advisor,
 }: {
   vehicle: Vehicle
-  creatorName: string | undefined
   exchangeMode: ExchangeMode
   onOpenPhotos: (images: string[]) => void
   /** Param de la URL donde guardar el tab activo; sin él, estado local. */
@@ -41,7 +38,6 @@ export function VehicleQuickDrawerBody({
   quoteParam?: string | undefined
   currentUserId?: string | undefined
   currentUserRole?: string | undefined
-  advisor?: { name: string | null; phone: string | null } | null | undefined
 }) {
   const [editOpen, setEditOpen] = useState(false)
   const [imagesOpen, setImagesOpen] = useState(false)
@@ -61,7 +57,6 @@ export function VehicleQuickDrawerBody({
       content: (
         <ResumenTab
           vehicle={vehicle}
-          creatorName={creatorName}
           onEdit={() => setEditOpen(true)}
           onOpenPhotos={onOpenPhotos}
         />
@@ -78,7 +73,6 @@ export function VehicleQuickDrawerBody({
           exchangeMode={exchangeMode}
           currentUserId={currentUserId}
           currentUserRole={currentUserRole}
-          advisor={advisor}
           {...(quoteParam ? { urlParam: quoteParam } : {})}
         />
       ),

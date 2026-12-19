@@ -47,6 +47,7 @@ export default async function DealerVehicleDetailPage({
       <BackLink
         href={returnTo ?? '/vehiculos?origen=dealer'}
         label="Catálogo dealer"
+        direct={returnTo != null}
       />
 
       <DealerVehicleDetailView

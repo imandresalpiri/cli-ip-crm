@@ -5,7 +5,7 @@ import { getQuoteDisplaySettings } from '@/features/cotizaciones/queries/quotes-
 import type { DealerQuotesContext } from '@/features/catalogo/types'
 import type { Profile } from '@/types/database'
 
-/** Lo que la pestaña Cotizaciones de una ficha dealer (drawer y página) necesita de la sesión. */
+/** Lo que la pestaña Cotizaciones de una ficha dealer necesita de la sesión. */
 export async function getDealerQuotesContext(
   profile: Profile,
   role: string,

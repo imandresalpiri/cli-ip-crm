@@ -88,7 +88,7 @@ export interface DealerVehicleRow {
   cover_url: string | null
 }
 
-/** La ficha entera con sus fotos en orden (la portada primero) y quién la cargó: el drawer y el editor. */
+/** La ficha entera con sus fotos en orden (la portada primero) y quién la cargó: la ficha y el editor. */
 export interface DealerVehicleDetail {
   vehicle: DealerVehicle
   images: Pick<DealerVehicleImage, 'id' | 'url' | 'sort_order'>[]

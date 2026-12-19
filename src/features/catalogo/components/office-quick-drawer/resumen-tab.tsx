@@ -1,6 +1,6 @@
 'use client'
 
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { fmtUsd } from '@/lib/utils'
 import { PriceEditor } from '@/features/catalogo/components/price-editor'
 import type { OfficeVehicleCard } from '@/features/catalogo/types'
@@ -55,10 +55,6 @@ export function ResumenTab({
   onFieldChange,
   onSave,
   onEdit,
-  onDelete,
-  deleteDisabled,
-  deleteDisabledReason,
-  busy,
 }: {
   vehicle: OfficeVehicleCard
   canManage?: boolean | undefined
@@ -71,10 +67,6 @@ export function ResumenTab({
   onFieldChange: (name: string, value: number | null) => void
   onSave: () => void
   onEdit?: (() => void) | undefined
-  onDelete?: (() => void) | undefined
-  deleteDisabled?: boolean | undefined
-  deleteDisabledReason?: string | null | undefined
-  busy?: boolean | undefined
 }) {
   const rows: [string, string][] = [
     ...(v.brand ? ([['Marca', v.brand]] as [string, string][]) : []),
@@ -143,35 +135,16 @@ export function ResumenTab({
         )}
       </div>
 
-      {canManage && (onEdit || onDelete) && (
-        <div className="flex justify-end gap-2">
-          {onEdit && (
-            <button
-              type="button"
-              onClick={onEdit}
-              className="btn btn-secondary btn-sm gap-1"
-            >
-              <Pencil size={13} /> Editar
-            </button>
-          )}
-          {onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              disabled={busy || deleteDisabled}
-              title={deleteDisabledReason ?? undefined}
-              className="btn btn-secondary btn-sm gap-1 text-(--color-rust-ink)"
-            >
-              <Trash2 size={13} /> Eliminar
-            </button>
-          )}
+      {canManage && onEdit && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="btn btn-secondary btn-sm gap-1"
+          >
+            <Pencil size={13} /> Editar
+          </button>
         </div>
-      )}
-
-      {onDelete && deleteDisabled && deleteDisabledReason && (
-        <p className="-mt-2 text-right text-xs text-(--color-rust-ink)">
-          {deleteDisabledReason}
-        </p>
       )}
 
       {!editing && (

@@ -173,7 +173,7 @@ export function dealerFiltersToRpcArgs(
 /**
  * La clave de consulta de los filtros: el JSON de sus args, en un orden fijo. Dos
  * objetos con los mismos valores dan la misma clave (cada render del servidor baja un
- * objeto nuevo: abrir el drawer con `?dvid=` no tiene que vaciar la lista).
+ * objeto nuevo, y eso no tiene que vaciar la lista).
  */
 export function dealerFiltersKey(f: DealerListFilters): string {
   return JSON.stringify(dealerFiltersToRpcArgs(f))

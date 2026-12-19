@@ -46,7 +46,6 @@ export function VehicleTab({
     detailVehicle ? (
       <VehicleQuickDrawerBody
         vehicle={detailVehicle}
-        creatorName={undefined}
         exchangeMode={exchangeMode}
         onOpenPhotos={(images) => setPhotoSwipe({ images, index: 0 })}
       />

@@ -21,7 +21,7 @@ import { FotosTab } from './fotos-tab'
  * origen), así que solo hay Resumen y Fotos.
  *
  * Dueño del estado de edición de precio (no `ResumenTab`) por la misma razón
- * que en `ChinaQuickDrawerBody`: `DetailTabs` no monta las tabs inactivas.
+ * que en `ChinaVehicleDetailBody`: `DetailTabs` no monta las tabs inactivas.
  *
  * Vitrina es un tab propio por el mismo motivo que en China: publicar es una
  * decisión aparte de editar la ficha, y así los controles no quedan pegados al
@@ -34,12 +34,7 @@ export function OfficeQuickDrawerBody({
   canManage,
   canPublish,
   onDirtyChange,
-  onSaved,
   onEdit,
-  onDelete,
-  deleteDisabled,
-  deleteDisabledReason,
-  busy,
   extraTabs,
   webVisibility,
 }: {
@@ -56,14 +51,9 @@ export function OfficeQuickDrawerBody({
    */
   canPublish?: boolean | undefined
   onDirtyChange?: ((dirty: boolean) => void) | undefined
-  onSaved?: (() => void) | undefined
   onEdit?: (() => void) | undefined
-  onDelete?: (() => void) | undefined
-  deleteDisabled?: boolean | undefined
-  deleteDisabledReason?: string | null | undefined
-  busy?: boolean | undefined
-  /** Tabs adicionales, agregadas después de Fotos. Las usa la ficha completa
-   *  (`/vehiculos/oficina/[id]`) para «Cotizaciones»; el drawer no pasa nada. */
+  /** Tabs adicionales, agregadas después de Fotos. Las usa la ficha
+   *  (`/vehiculos/oficina/[id]`) para «Cotizaciones»; el cotizador no pasa nada. */
   extraTabs?: DetailTabItem[] | undefined
   /**
    * Estado de vitrina ya resuelto por `officeWebVisibility()`. Sin él —o sin
@@ -81,7 +71,7 @@ export function OfficeQuickDrawerBody({
   const [error, setError] = useState<string | null>(null)
 
   // Ajuste en render (no en un efecto) para no disparar un render en
-  // cascada: ver el comentario equivalente en `ChinaQuickDrawerBody`.
+  // cascada: ver el comentario equivalente en `ChinaVehicleDetailBody`.
   if (
     !dirty &&
     (draft.price_usd !== vehicle.price_usd ||
@@ -122,7 +112,6 @@ export function OfficeQuickDrawerBody({
       setEditing(false)
       setDirty(false)
       toast.success('Precio actualizado')
-      onSaved?.()
     } catch {
       setError('No se pudo guardar. Revisá tu conexión e intentá de nuevo.')
     } finally {
@@ -149,10 +138,6 @@ export function OfficeQuickDrawerBody({
           onFieldChange={handleFieldChange}
           onSave={() => void handleSave()}
           onEdit={onEdit}
-          onDelete={onDelete}
-          deleteDisabled={deleteDisabled}
-          deleteDisabledReason={deleteDisabledReason}
-          busy={busy}
         />
       ),
     },
@@ -181,7 +166,6 @@ export function OfficeQuickDrawerBody({
                 onChange={(patch) =>
                   setOfficeVehiclePublishing(vehicle.id, patch)
                 }
-                onSaved={onSaved}
               />
             ),
           },

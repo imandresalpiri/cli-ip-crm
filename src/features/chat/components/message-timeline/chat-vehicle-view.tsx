@@ -67,7 +67,6 @@ export function ChatVehicleView({
     <>
       <VehicleQuickDrawer
         vehicle={vehicle}
-        creatorName={undefined}
         exchangeMode={exchangeMode}
         onClose={onClose}
         onOpenPhotos={setPhotoSwipe}

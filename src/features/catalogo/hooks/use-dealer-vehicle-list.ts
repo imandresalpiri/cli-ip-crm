@@ -82,7 +82,7 @@ export function useDealerVehicleList({
 }): DealerVehicleList {
   const mode = dealerSearchState(q)
   // Los filtros entran a la clave como texto (en un orden fijo): un objeto NUEVO con los mismos valores —cada render del
-  // servidor baja uno, p. ej. al abrir el drawer con ?dvid=— no vuelve a pedir ni pierde lo cargado con «Cargar más».
+  // servidor baja uno— no vuelve a pedir ni pierde lo cargado con «Cargar más».
   const filtersKey = filters ? dealerFiltersKey(filters) : ''
   const rpcFilters = useMemo(
     () => dealerRpcArgsFromKey(filtersKey),

@@ -312,7 +312,11 @@ export default async function VehicleDetailPage({
   return (
     <div className="section space-y-6">
       <MarkVisited kind="vehicle" id={id} />
-      <BackLink href={returnTo ?? '/vehiculos'} label="Inventario" />
+      <BackLink
+        href={returnTo ?? '/vehiculos'}
+        label="Inventario"
+        direct={returnTo != null}
+      />
 
       {/* Cabecera fija: identidad + acciones principales */}
       <div className="sticky card top-20 z-20 px-4 py-4 backdrop-blur">

@@ -21,8 +21,8 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 /**
  * Tab Catálogo (Oficina) = título + lista navegable inline + detalle
  * maestro-detalle. Calco de `CatalogTab` (China), sin categorías (Oficina no
- * las tiene). El detalle reusa `OfficeQuickDrawerBody` (el mismo cuerpo del
- * quick-drawer del catálogo Oficina) en vez de un cuerpo de solo lectura
+ * las tiene). El detalle reusa `OfficeQuickDrawerBody` (el mismo cuerpo de la
+ * página `/vehiculos/oficina/[id]`) en vez de un cuerpo de solo lectura
  * propio: ya trae Resumen/Fotos y edición inline de precio.
  *
  * La lista pagina server-side: esta tab no recibe el catálogo completo por
@@ -60,7 +60,7 @@ export function CatalogTab({
 
   // Si se edita el vinculado mientras se lo está previsualizando, reflejarlo
   // sin salir del detalle. Ajuste en render (mismo patrón que `prevQ` acá
-  // arriba y `prevVehicleId` en `OfficeQuickDrawer`), no en un efecto.
+  // arriba), no en un efecto.
   if (
     detailVehicle &&
     selectedVehicle &&

@@ -1,6 +1,6 @@
 'use client'
 
-import { Pencil, User } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { AccordionSection } from '@/components/ui/accordion-section'
 import { fmtDate, fmtDateTime } from '@/lib/dates'
 import type { Vehicle } from '@/types/database'
@@ -31,12 +31,10 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 export function ResumenTab({
   vehicle,
-  creatorName,
   onEdit,
   onOpenPhotos,
 }: {
   vehicle: Vehicle
-  creatorName: string | undefined
   onEdit: () => void
   onOpenPhotos: (images: string[]) => void
 }) {
@@ -79,16 +77,6 @@ export function ResumenTab({
 
       <AccordionSection title="Metadatos">
         <div className="divide-y divide-(--color-line)">
-          <Row
-            label="Creado por"
-            value={
-              creatorName ? (
-                <span className="flex items-center justify-end gap-1">
-                  <User size={11} /> {creatorName}
-                </span>
-              ) : null
-            }
-          />
           <Row
             label="Fecha de subasta"
             value={vehicle.auction_date ? fmtDate(vehicle.auction_date) : null}
