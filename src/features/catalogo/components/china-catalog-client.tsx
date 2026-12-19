@@ -6,15 +6,15 @@ import { Loader2, Ship } from 'lucide-react'
 import { EmptyState } from '@/components/ui/ui'
 import { SimplePagination } from '@/components/ui/simple-pagination'
 import { useUrlState } from '@/hooks/use-url-state'
-import { shouldClearStaleDetailId } from '@/features/catalogo/lib/china-detail-reconcile'
 import {
   fetchCatalogVehicles,
   CATALOG_VEHICLES_PAGE_SIZE,
 } from '@/features/cotizaciones/china/queries/catalog-vehicles.client'
 import { CatalogVehicleModal } from '@/features/cotizaciones/china/components/quote/catalog-vehicle-modal'
-import { ChinaQuickDrawer } from '@/features/catalogo/components/china-quick-drawer'
 import { ChinaVehicleCard } from '@/features/catalogo/components/china-vehicle-card'
-import { markVisited, useVisitedSnapshot } from '@/lib/visited-store'
+import { useCurrentReturnTo } from '@/hooks/use-return-to'
+import { withReturnTo } from '@/lib/return-to'
+import { useVisitedSnapshot } from '@/lib/visited-store'
 import { chinaWebVisibility } from '@/features/catalogo/lib/web-visibility'
 import type {
   CatalogBodyStyle,
@@ -29,11 +29,9 @@ import type { CatalogVehicleCard } from '@/features/cotizaciones/types'
  * Tab China de `/vehiculos`.
  *
  * Reutiliza lo que ya existe en `features/cotizaciones/china` **sin moverlo**:
- * el fetcher paginado (`fetchCatalogVehicles`) y el editor CRUD completo
- * (`CatalogVehicleModal`). El detalle de solo lectura es un `ChinaQuickDrawer`
- * propio de esta feature (mismo esqueleto que el de `vehiculos`) — no
- * `CatalogDetailBody`, que sigue viva solo para el maestro-detalle del
- * cotizador.
+ * el fetcher paginado (`fetchCatalogVehicles`) y, para el alta (`?nuevo=1`), el
+ * editor completo (`CatalogVehicleModal`). El detalle es la página
+ * `/vehiculos/china/[id]`, que abre toda la tarjeta.
  *
  * Lo que NO se reutiliza es `CatalogPickerList`: es un *picker* del cotizador
  * —vive dentro de `QuotePickerListShell` y su API gira alrededor de
@@ -58,8 +56,6 @@ export function ChinaCatalogClient({
   bodyStyles,
   condition,
   canManage,
-  canPublish,
-  quoteReady,
   showChina,
 }: {
   categories: CatalogCategory[]
@@ -75,9 +71,6 @@ export function ChinaCatalogClient({
   bodyStyles: CatalogBodyStyle[]
   condition: string | null
   canManage: boolean
-  /** `vehicles.showcase.write`: el tab Vitrina del drawer. */
-  canPublish: boolean
-  quoteReady?: boolean | undefined
   /**
    * `web_settings.show_china`. Sin él no se puede decir si publicar un
    * vehículo tiene algún efecto visible: la vista pública de China lo exige
@@ -96,38 +89,14 @@ export function ChinaCatalogClient({
   const [error, setError] = useState(false)
   const [refreshToken, setRefreshToken] = useState(0)
 
-  // Qué vehículo está abierto vive en la URL (`?cvid=`): volver desde el menú,
-  // recargar o compartir el enlace reabre el mismo detalle. Limitación
-  // reconocida: la lista pagina del lado del cliente, así que un deep-link a
-  // un id fuera de la página actual no resuelve (igual que ya le pasa a la
-  // lista de vehículos USA con un id fuera del filtro/página vigente) — eso
-  // sí se limpia de la URL (ver `shouldClearStaleDetailId`), pero solo una
-  // vez que el fetch resolvió: en el primer render tras cualquier montaje
-  // `rows` todavía está vacío, y eso no es lo mismo que "no existe".
-  const [detailId, setDetailId] = useUrlState('cvid', { history: 'push' })
-  const detail = detailId ? (rows.find((v) => v.id === detailId) ?? null) : null
+  // La URL del listado (filtros y página): la ficha la recibe como `returnTo` y «Volver» la restaura.
+  const returnTo = useCurrentReturnTo()
   const visited = useVisitedSnapshot()
   const lastVisitedAt = visited.lastAt('catalog-china')
-
-  useEffect(() => {
-    if (
-      shouldClearStaleDetailId({
-        detailId,
-        found: detail !== null,
-        loaded,
-        error,
-      })
-    ) {
-      setDetailId(null)
-    }
-  }, [detailId, detail, loaded, error, setDetailId])
   const [editorOpen, setEditorOpen] = useState(false)
-  const [editing, setEditing] = useState<CatalogVehicleCard | null>(null)
 
   // Ver el comentario equivalente en `office-catalog-client.tsx`: mismo
-  // contrato `?nuevo=1`, mismo motivo para el ref (distinguir apertura por
-  // URL de apertura local vía "editar"), mismo criterio de precedencia
-  // sobre `cvid`.
+  // contrato `?nuevo=1` y mismo motivo para el ref.
   const [nuevoParam, setNuevoParam] = useUrlState('nuevo', {
     history: 'push',
   })
@@ -137,19 +106,16 @@ export function ChinaCatalogClient({
     if (canManage && nuevoParam === '1') {
       openedViaUrl.current = true
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setEditing(null)
       setEditorOpen(true)
-      setDetailId(null)
     } else if (openedViaUrl.current && nuevoParam !== '1') {
       openedViaUrl.current = false
       setEditorOpen(false)
     }
-  }, [canManage, nuevoParam, setDetailId])
+  }, [canManage, nuevoParam])
 
   function closeEditor() {
     openedViaUrl.current = false
     setEditorOpen(false)
-    setEditing(null)
     if (nuevoParam) {
       setNuevoParam(null)
     }
@@ -272,10 +238,7 @@ export function ChinaCatalogClient({
                     visitedAt != null && visitedAt === lastVisitedAt
                   }
                   webVisibility={visibilityOf(v)}
-                  onOpen={() => {
-                    markVisited('catalog-china', v.id)
-                    setDetailId(v.id)
-                  }}
+                  href={withReturnTo(`/vehiculos/china/${v.id}`, returnTo)}
                 />
               )
             })}
@@ -289,34 +252,12 @@ export function ChinaCatalogClient({
         </>
       )}
 
-      <ChinaQuickDrawer
-        vehicle={detail}
-        {...(detail ? { webVisibility: visibilityOf(detail) } : {})}
-        onClose={() => setDetailId(null)}
-        tabParam="ctab"
-        quoteReady={quoteReady}
-        canManage={canManage}
-        canPublish={canPublish}
-        onSaved={() => {
-          setRefreshToken((t) => t + 1)
-          router.refresh()
-        }}
-        onEdit={
-          detail
-            ? () => {
-                setEditing(detail)
-                setEditorOpen(true)
-              }
-            : undefined
-        }
-      />
-
       {editorOpen && (
         <CatalogVehicleModal
           open={editorOpen}
           onClose={closeEditor}
           categories={categories}
-          vehicle={editing}
+          vehicle={null}
           onSaved={() => {
             setRefreshToken((t) => t + 1)
             router.refresh()

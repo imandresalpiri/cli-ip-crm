@@ -1,44 +1,34 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
 import { Plus, Building2 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/ui'
 import { useUrlState } from '@/hooks/use-url-state'
-import { markVisited, useVisitedSnapshot } from '@/lib/visited-store'
-import { useTrashConfirm } from '@/features/vehiculos/components/trash/use-trash-confirm'
-import { fetchOfficeVehicleForEdit } from '@/features/catalogo/queries/office-vehicle-edit.client'
+import { useCurrentReturnTo } from '@/hooks/use-return-to'
+import { withReturnTo } from '@/lib/return-to'
+import { useVisitedSnapshot } from '@/lib/visited-store'
 import { officeWebVisibility } from '@/features/catalogo/lib/web-visibility'
 import type {
   OfficeStatus,
   OfficeVehicleCard as Card,
 } from '@/features/catalogo/types'
-import type { OfficeVehicle } from '@/types/database'
 import { OfficeVehicleCard } from './office-vehicle-card'
-import { OfficeQuickDrawer } from './office-quick-drawer'
 import { OfficeVehicleModal } from './office-vehicle-modal'
 
 /**
- * Grid del catálogo Oficina + los diálogos que necesita (drawer de detalle,
- * editor y confirmación de borrado).
+ * Grid del catálogo Oficina y el formulario de alta. El detalle es la página
+ * `/vehiculos/oficina/[id]`, que abre toda la tarjeta.
  *
  * Recibe las filas ya resueltas por la página (Server Component): acá no se
- * consulta Supabase para el listado. Lo único que se pide desde el browser es
- * la ficha completa al abrir el editor, y las fotos al abrir la tab Fotos del
- * drawer.
+ * consulta Supabase.
  */
 export function OfficeCatalogClient({
   rows,
   canManage,
-  canPublish,
-  quoteReady,
   showOffice,
 }: {
   rows: Card[]
   canManage: boolean
-  /** `vehicles.showcase.write`: el tab Vitrina del drawer. */
-  canPublish: boolean
-  quoteReady?: boolean | undefined
   /**
    * `web_settings.show_office`. La vitrina de Oficina lo exige junto con
    * `is_public`, `is_active` y `status = 'available'`: sin él no se puede
@@ -46,29 +36,16 @@ export function OfficeCatalogClient({
    */
   showOffice: boolean
 }) {
-  const { requestTrash, dialog } = useTrashConfirm()
-
-  // Qué vehículo está abierto vive en la URL (`?ovid=`): volver desde el menú,
-  // recargar o compartir el enlace reabre el mismo detalle.
-  const [detailId, setDetailId] = useUrlState('ovid', { history: 'push' })
-  const detail = detailId ? (rows.find((v) => v.id === detailId) ?? null) : null
+  // La URL del listado (filtros y página): la ficha la recibe como `returnTo` y «Volver» la restaura.
+  const returnTo = useCurrentReturnTo()
   const visited = useVisitedSnapshot()
   const lastVisitedAt = visited.lastAt('catalog-office')
-
-  // El id puede quedar huérfano al cambiar de filtro o de página.
-  useEffect(() => {
-    if (detailId && !detail) {
-      setDetailId(null)
-    }
-  }, [detailId, detail, setDetailId])
   const [editorOpen, setEditorOpen] = useState(false)
-  const [editing, setEditing] = useState<OfficeVehicle | null>(null)
-  const [busy, setBusy] = useState(false)
 
   // El botón "+" de la fila de búsqueda (fuera de este componente, ver
   // `NewVehicleButton`) abre el editor escribiendo `?nuevo=1`. El ref marca
   // que ESTA apertura vino de la URL, para no interferir con aperturas
-  // locales (EmptyState, editar una fila): si el param desaparece por fuera
+  // locales (EmptyState): si el param desaparece por fuera
   // (Back) solo cerramos si fuimos nosotros quienes lo abrimos por URL.
   const [nuevoParam, setNuevoParam] = useUrlState('nuevo', {
     history: 'push',
@@ -79,57 +56,19 @@ export function OfficeCatalogClient({
     if (canManage && nuevoParam === '1') {
       openedViaUrl.current = true
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setEditing(null)
       setEditorOpen(true)
-      // `nuevo` gana sobre `ovid`: abrir "+" es una acción deliberada de
-      // empezar de cero, tiene sentido incluso con un detalle abierto, y
-      // evita apilar el modal de alta sobre el drawer de detalle.
-      setDetailId(null)
     } else if (openedViaUrl.current && nuevoParam !== '1') {
       openedViaUrl.current = false
       setEditorOpen(false)
     }
-  }, [canManage, nuevoParam, setDetailId])
+  }, [canManage, nuevoParam])
 
   function closeEditor() {
     openedViaUrl.current = false
     setEditorOpen(false)
-    setEditing(null)
     if (nuevoParam) {
       setNuevoParam(null)
     }
-  }
-
-  function openCreate() {
-    setEditing(null)
-    setEditorOpen(true)
-  }
-
-  async function openEdit(id: string) {
-    setBusy(true)
-    try {
-      const full = await fetchOfficeVehicleForEdit(id)
-      if (!full) {
-        toast.error('No se encontró el vehículo.')
-        return
-      }
-      setEditing(full)
-      setEditorOpen(true)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'No se pudo abrir el editor')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function remove(v: Card) {
-    setBusy(true)
-    const ok = await requestTrash([{ origin: 'oficina', id: v.id }])
-    setBusy(false)
-    if (!ok) {
-      return
-    }
-    setDetailId(null)
   }
 
   function visibilityOf(v: Card) {
@@ -159,7 +98,7 @@ export function OfficeCatalogClient({
             canManage ? (
               <button
                 type="button"
-                onClick={openCreate}
+                onClick={() => setEditorOpen(true)}
                 className="btn btn-copper btn-sm gap-1"
               >
                 <Plus size={15} /> Nuevo vehículo
@@ -178,38 +117,20 @@ export function OfficeCatalogClient({
                 visitedAt={visitedAt}
                 isLastVisited={visitedAt != null && visitedAt === lastVisitedAt}
                 webVisibility={visibilityOf(v)}
-                onOpen={() => {
-                  markVisited('catalog-office', v.id)
-                  setDetailId(v.id)
-                }}
+                href={withReturnTo(`/vehiculos/oficina/${v.id}`, returnTo)}
               />
             )
           })}
         </div>
       )}
 
-      <OfficeQuickDrawer
-        vehicle={detail}
-        {...(detail ? { webVisibility: visibilityOf(detail) } : {})}
-        onClose={() => setDetailId(null)}
-        tabParam="otab"
-        quoteReady={quoteReady}
-        canManage={canManage}
-        canPublish={canPublish}
-        onEdit={detail ? () => void openEdit(detail.id) : undefined}
-        onDelete={detail ? () => void remove(detail) : undefined}
-        busy={busy}
-      />
-
       {editorOpen && (
         <OfficeVehicleModal
           open={editorOpen}
           onClose={closeEditor}
-          vehicle={editing}
+          vehicle={null}
         />
       )}
-
-      {dialog}
     </div>
   )
 }

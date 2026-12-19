@@ -2,6 +2,7 @@
 
 import { Car, Clock } from 'lucide-react'
 import { StatePill } from '@/components/ui/ui'
+import { CardLink } from '@/components/ui/card-link'
 import {
   VisitedBadge,
   VisitedDot,
@@ -28,7 +29,7 @@ import type { ResSummary } from '@/features/vehiculos/types'
 /**
  * Tarjeta de un vehículo en la grilla del inventario. Altura fija: solo
  * prioridad 1 (foto, título, lote, precio actual, estado, hora de subasta).
- * Todo lo demás vive en el drawer que abre "Ver detalles".
+ * Todo lo demás vive en la página del vehículo, que abre toda la tarjeta.
  */
 export function VehicleCard({
   vehicle: v,
@@ -39,7 +40,7 @@ export function VehicleCard({
   visitedAt,
   isLastVisited,
   webVisibility,
-  onOpenDetail,
+  href,
 }: {
   vehicle: Vehicle
   state: VehicleState | null | undefined
@@ -58,7 +59,8 @@ export function VehicleCard({
    * misterio desde la grilla.
    */
   webVisibility?: WebVisibility | undefined
-  onOpenDetail: () => void
+  /** La página del vehículo, con el `returnTo` del listado. */
+  href: string
 }) {
   const visited = visitedAt != null
   const auctionLive =
@@ -80,24 +82,9 @@ export function VehicleCard({
   const modeLabel = resolved?.label ?? null
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onOpenDetail}
-      onKeyDown={(e) => {
-        // Sólo si el foco está en la card: los keydown de un modal o botón interno suben hasta acá.
-        if (e.target !== e.currentTarget) {
-          return
-        }
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onOpenDetail()
-        }
-      }}
-      className="group flex h-full cursor-pointer flex-col text-left"
-    >
+    <div className="group flex h-full flex-col">
       <div
-        className={`card flex h-full flex-col overflow-hidden transition-all group-hover:border-(--color-line-strong) group-hover:shadow-md ${visitedCardClass(visited)}`}
+        className={`card relative flex h-full flex-col overflow-hidden transition-all group-hover:border-(--color-line-strong) group-hover:shadow-md ${visitedCardClass(visited)}`}
       >
         <div
           className={`relative aspect-16/10 shrink-0 bg-(--color-surface-2)`}
@@ -120,7 +107,7 @@ export function VehicleCard({
           </span>
 
           {visitedAt != null && (
-            <span className="absolute left-2 top-2">
+            <span className="absolute left-2 top-2 z-10">
               <VisitedBadge at={visitedAt} last={isLastVisited} onImage />
             </span>
           )}
@@ -132,7 +119,13 @@ export function VehicleCard({
               className={`flex min-w-0 items-center gap-1.5 font-semibold leading-tight ${visitedTitleClass(visited)}`}
             >
               {visited && <VisitedDot />}
-              <span className="line-clamp-1">{v.name}</span>
+              <CardLink
+                href={href}
+                label={`Ver ${v.name}`}
+                className="line-clamp-1"
+              >
+                {v.name}
+              </CardLink>
             </h3>
 
             <div className="flex shrink-0 items-center gap-1.5">
@@ -151,7 +144,7 @@ export function VehicleCard({
           </div>
 
           {webVisibility && (
-            <div>
+            <div className="relative z-10 w-fit">
               <PublishedBadge
                 visibility={webVisibility}
                 className="!text-[0.65rem]"
@@ -189,7 +182,7 @@ export function VehicleCard({
             </div>
 
             {auctionLive && auctionBolivia && (
-              <div className="flex shrink-0 flex-col items-end gap-1">
+              <div className="relative z-10 flex shrink-0 flex-col items-end gap-1">
                 <span
                   className="flex items-center gap-1 rounded-full bg-(--color-rust)/10 px-2 py-0.5 text-[0.65rem] font-medium text-(--color-rust)"
                   title="Hora de Bolivia (UTC-4)"

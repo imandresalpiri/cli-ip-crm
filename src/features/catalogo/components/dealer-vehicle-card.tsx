@@ -1,5 +1,6 @@
 'use client'
 
+import { CardLink } from '@/components/ui/card-link'
 import { ImageOff } from 'lucide-react'
 import { DealerPriceSummary } from '@/features/catalogo/components/dealer-price-summary'
 import { dealerTypeLabel } from '@/features/catalogo/lib/dealer-type-label'
@@ -8,60 +9,58 @@ import type { DealerVehicleRow } from '@/features/catalogo/types'
 /** Card del grid del catálogo dealer: portada, título, modelo/año, tipo y los precios sugeridos (nuevo y usado) con su fecha. */
 export function DealerVehicleCard({
   vehicle: v,
-  onOpen,
+  href,
 }: {
   vehicle: DealerVehicleRow
-  onOpen: () => void
+  /** La página del vehículo, con el `returnTo` del listado. */
+  href: string
 }) {
   const modelYear = [v.model, v.year].filter(Boolean).join(' · ')
 
   return (
     <div
       data-testid="dealer-vehicle-card"
-      className="overflow-hidden rounded-lg border border-(--color-line) bg-(--color-surface) transition-shadow hover:shadow-md"
+      className="relative overflow-hidden rounded-lg border border-(--color-line) bg-(--color-surface) transition-shadow hover:shadow-md"
     >
-      <button
-        type="button"
-        onClick={onOpen}
-        className="block w-full text-left"
-        aria-label={`Ver ${v.title}`}
-      >
-        <div className="relative aspect-[4/3] w-full bg-(--color-surface-2)">
-          {v.cover_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={v.cover_url}
-              alt={v.title}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center text-(--color-ink-faint)">
-              <ImageOff size={28} />
-            </span>
-          )}
-          {!v.is_active && (
-            <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
-              Archivada
-            </span>
-          )}
+      <div className="relative aspect-[4/3] w-full bg-(--color-surface-2)">
+        {v.cover_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={v.cover_url}
+            alt={v.title}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-(--color-ink-faint)">
+            <ImageOff size={28} />
+          </span>
+        )}
+        {!v.is_active && (
+          <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
+            Archivada
+          </span>
+        )}
+      </div>
+      <div className="space-y-1 p-3">
+        <p className="truncate text-sm font-semibold">
+          <CardLink href={href} label={`Ver ${v.title}`}>
+            {v.title}
+          </CardLink>
+        </p>
+        <p className="truncate text-xs text-(--color-ink-faint)">
+          {modelYear || '—'}
+        </p>
+        <div className="pt-1">
+          <span className="badge text-[0.65rem]">
+            {dealerTypeLabel(v.vehicle_type)}
+          </span>
         </div>
-        <div className="space-y-1 p-3">
-          <p className="truncate text-sm font-semibold">{v.title}</p>
-          <p className="truncate text-xs text-(--color-ink-faint)">
-            {modelYear || '—'}
-          </p>
-          <div className="pt-1">
-            <span className="badge text-[0.65rem]">
-              {dealerTypeLabel(v.vehicle_type)}
-            </span>
-          </div>
-          <p className="pt-1">
-            <DealerPriceSummary vehicle={v} size="sm" />
-          </p>
-        </div>
-      </button>
+        <p className="pt-1">
+          <DealerPriceSummary vehicle={v} size="sm" />
+        </p>
+      </div>
     </div>
   )
 }
