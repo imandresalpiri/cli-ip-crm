@@ -67,6 +67,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `QUOTES_COLLAPSE_SCAN_CAP=2000`, pero PostgREST corta en 1000 sin avisar (`quotes-list.ts`)
 - Monto de la tarjeta del lead: `.in('lead_id', ids)` sin cota ni aviso (`leads-list.ts`)
 - `?vcot=`: la página de la lista es estado local; una cotización fuera de la página 1 no se abre
+- `vehicle-quote-history.client.ts` pagina sólo por `created_at`: dos empatadas pueden repetirse o saltarse entre páginas
 - `/compartir/[quoteId]` no carga el vehículo vinculado: China y Oficina salen sin ficha, sólo título
 - La imagen de Compartir no lleva fotos del vehículo: ninguna plantilla las usa (decide la persona)
 - La fórmula dealer no tiene vista «como la ve el cliente» (`formula-grid.tsx`)
