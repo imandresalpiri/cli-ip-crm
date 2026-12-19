@@ -189,6 +189,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `selector-fecha-scroll.spec.ts` fuera del proyecto `movil` y sin caso de scroll táctil
 - `CountryDialCodeSelect` sin e2e
 - `test:e2e:dev` sigue con el problema del `--` al filtrar specs
+- `snapshot-freshness` cae en un carril después de correr e2e: la sonda de bloqueo cuenta las sesiones acumuladas (`pnpm db:reset`)
 - El generador de la semilla de referencia no está versionado (`supabase/seed/README.md`)
 - ESLint no impide que `src/components/ui` importe de `@/features`
 - Subir `@supabase/supabase-js` a 2.107 o más y `@supabase/ssr` a 0.12, y quitar `lockAcquireTimeout` (decide la persona)
