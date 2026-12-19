@@ -84,8 +84,8 @@ Tabla propia: no va a la papelera (se archiva; se borra sólo sin cotizaciones) 
 
 - La lista se lee desde el navegador con `hooks/use-dealer-vehicle-list` (el mismo del cotizador) y la RPC
   `search_dealer_vehicles`, que usa también el buscador global: una sola forma de buscar.
-- **Un pedido por página**: portada dentro de la RPC, sin conteo; se pide `limit + 1`. El cursor es `created_at` **como texto**
-  (un `Date` pierde microsegundos y repite o salta filas). El e2e exige un solo pedido.
+- **Una RPC por página**: portada dentro de la RPC, sin conteo; se pide `limit + 1`. El cursor es `created_at` **como texto**
+  (un `Date` pierde microsegundos y repite o salta filas). El e2e exige una RPC y una consulta de fotos.
 - Cotas sólo en `lib/dealer-vehicle-limits.ts` (paridad con el SQL): página, tope de la RPC, tope de dibujo (al llegar, pide afinar
   la búsqueda), fotos por ficha y mínimo de letras para buscar.
 - Las demás fotos de la tarjeta se piden aparte, una consulta por tanda (`hooks/use-dealer-card-photos`), nunca una por tarjeta.

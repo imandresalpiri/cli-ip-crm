@@ -29,7 +29,7 @@ import { DealerVehicleModal } from './dealer-vehicle-modal'
  * página `/vehiculos/dealer/[id]`, que abre toda la tarjeta.
  *
  * **La lista se lee desde el navegador**, con el mismo hook que usa el
- * drawer del cotizador (`useDealerVehicleList`): un solo pedido por página,
+ * drawer del cotizador (`useDealerVehicleList`): una RPC por página,
  * «Cargar más» por cursor y, pasadas `DEALER_VEHICLES_RENDER_CAP` tarjetas, «afiná
  * la búsqueda» (nada se trunca en silencio ni se dibujan miles). Una lectura de
  * cliente no la alcanza ninguna revalidación, así que tras crear se vuelve a pedir

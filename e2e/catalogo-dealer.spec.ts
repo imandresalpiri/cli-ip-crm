@@ -1051,7 +1051,7 @@ test('los filtros viven en la URL: recargar los conserva (panel, chips y pedido)
   expect(rest.rpc().at(-1)?.body).toContain('"p_locations":["E2E Houston, TX"]')
 })
 
-test('la lista pide una sola vez a Supabase y la respuesta de 12 fichas pesa menos de 30 KB', async ({
+test('la lista pide una vez la RPC y una las fotos, y la respuesta de 12 fichas pesa menos de 30 KB', async ({
   page,
 }) => {
   const rest = watchRest(page)
@@ -1076,8 +1076,12 @@ test('la lista pide una sola vez a Supabase y la respuesta de 12 fichas pesa men
   await expect(cards(page)).toHaveCount(12)
   await page.waitForLoadState('networkidle')
 
-  expect(rest.dealer()).toHaveLength(1)
+  // Dos pedidos y ninguno más: la lista y las fotos de sus tarjetas (una consulta por tanda, no una por tarjeta).
+  expect(rest.dealer()).toHaveLength(2)
   expect(rest.rpc()).toHaveLength(1)
+  expect(
+    rest.dealer().filter((c) => c.url.includes('/dealer_vehicle_images?')),
+  ).toHaveLength(1)
   expect(rest.rpc()[0]!.bytes).toBeLessThan(30 * 1024)
 })
 

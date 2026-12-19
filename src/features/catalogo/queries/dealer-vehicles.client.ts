@@ -16,7 +16,7 @@ import type {
  * Una página de fichas dealer desde el navegador, por la RPC `search_dealer_vehicles`
  * (la de D1: una sola forma de leer, también la que usará el drawer del cotizador).
  *
- * **Un solo pedido por página**: la portada viaja dentro de la RPC y no hay conteo
+ * **Una RPC por página**: la portada viaja dentro de ella y no hay conteo
  * exacto para mostrar un número. Se pide `limit + 1` para saber si hay otra página
  * (la fila de más no se dibuja). El cursor es el `created_at` **como texto**, tal
  * cual lo devolvió la fila anterior: un `Date` pierde los microsegundos y la página
