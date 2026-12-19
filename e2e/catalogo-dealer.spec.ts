@@ -981,7 +981,7 @@ test('el vacío con filtros dice que hay filtros puestos, y «Quitar filtros» l
   await expect(cardOf(page, `${P} sola`)).toHaveCount(1)
 })
 
-test('los filtros viven en la URL: recargar los conserva (panel, chips y pedido), una ubicación con coma anda, y volver de una ficha no vuelve a pedir la lista', async ({
+test('los filtros viven en la URL: recargar los conserva (panel, chips y pedido), una ubicación con coma anda, y volver de una ficha la pide una sola vez', async ({
   page,
   isMobile,
 }) => {
@@ -1031,7 +1031,7 @@ test('los filtros viven en la URL: recargar los conserva (panel, chips y pedido)
   ).toBeChecked()
   await closeFilters(page, isMobile)
 
-  // Ir a la ficha y volver: los filtros siguen puestos y el navegador no vuelve a pedir la lista (la trae el servidor).
+  // Ir a la ficha y volver: los filtros siguen puestos y la lista, que se desmontó, se pide una sola vez.
   const before = rest.rpc().length
   await cardOf(page, `${P} houston poca`).click()
   await page.waitForURL(/\/vehiculos\/dealer\//)
@@ -1045,8 +1045,10 @@ test('los filtros viven en la URL: recargar los conserva (panel, chips y pedido)
     page.getByRole('button', { name: 'Quitar filtro E2E Houston, TX' }),
   ).toBeVisible()
   await expect(cards(page)).toHaveCount(1)
+  await expect.poll(() => rest.rpc().length).toBe(before + 1)
   await page.waitForTimeout(800)
-  expect(rest.rpc().length).toBe(before)
+  expect(rest.rpc().length).toBe(before + 1)
+  expect(rest.rpc().at(-1)?.body).toContain('"p_locations":["E2E Houston, TX"]')
 })
 
 test('la lista pide una sola vez a Supabase y la respuesta de 12 fichas pesa menos de 30 KB', async ({
