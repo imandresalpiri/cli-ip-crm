@@ -1,17 +1,22 @@
 'use client'
 
 import { CardLink } from '@/components/ui/card-link'
+import { PhotoCarousel } from '@/components/ui/photo-carousel'
 import { ImageOff } from 'lucide-react'
 import { DealerPriceSummary } from '@/features/catalogo/components/dealer-price-summary'
+import { dealerCardImages } from '@/features/catalogo/lib/dealer-list'
 import { dealerTypeLabel } from '@/features/catalogo/lib/dealer-type-label'
 import type { DealerVehicleRow } from '@/features/catalogo/types'
 
-/** Card del grid del catálogo dealer: portada, título, modelo/año, tipo y los precios sugeridos (nuevo y usado) con su fecha. */
+/** Card del grid del catálogo dealer: fotos, título, modelo/año, tipo y los precios sugeridos (nuevo y usado) con su fecha. */
 export function DealerVehicleCard({
   vehicle: v,
+  photos,
   href,
 }: {
   vehicle: DealerVehicleRow
+  /** Las fotos de la ficha (la fila de la lista sólo trae la portada). Sin ellas todavía, va la portada. */
+  photos?: string[] | undefined
   /** La página del vehículo, con el `returnTo` del listado. */
   href: string
 }) {
@@ -22,27 +27,18 @@ export function DealerVehicleCard({
       data-testid="dealer-vehicle-card"
       className="relative overflow-hidden rounded-lg border border-(--color-line) bg-(--color-surface) transition-shadow hover:shadow-md"
     >
-      <div className="relative aspect-[4/3] w-full bg-(--color-surface-2)">
-        {v.cover_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={v.cover_url}
-            alt={v.title}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center text-(--color-ink-faint)">
-            <ImageOff size={28} />
-          </span>
-        )}
+      <PhotoCarousel
+        images={dealerCardImages(v.cover_url, photos)}
+        alt={v.title}
+        fallback={<ImageOff size={28} />}
+        className="aspect-[4/3]"
+      >
         {!v.is_active && (
-          <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
+          <span className="pointer-events-none absolute right-2 top-2 z-20 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
             Archivada
           </span>
         )}
-      </div>
+      </PhotoCarousel>
       <div className="space-y-1 p-3">
         <p className="truncate text-sm font-semibold">
           <CardLink href={href} label={`Ver ${v.title}`}>

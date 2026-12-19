@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/ui'
 import { useUrlState } from '@/hooks/use-url-state'
 import { useCurrentReturnTo } from '@/hooks/use-return-to'
 import { withReturnTo } from '@/lib/return-to'
+import { useDealerCardPhotos } from '@/features/catalogo/hooks/use-dealer-card-photos'
 import { useDealerVehicleList } from '@/features/catalogo/hooks/use-dealer-vehicle-list'
 import { DEALER_CLEARABLE_FILTER_PARAMS } from '@/features/catalogo/lib/catalog-filters'
 import {
@@ -75,6 +76,8 @@ export function DealerCatalogClient({
     filters,
     initialPages: dealerBatchesFromParam(pageParam),
   })
+
+  const photos = useDealerCardPhotos(rows)
 
   // Se escribe cuando cambia lo cargado, no la URL: un cambio de filtros borra `page` antes de que llegue la lista nueva.
   const batches = dealerBatchesOf(rows.length)
@@ -230,6 +233,7 @@ export function DealerCatalogClient({
               <DealerVehicleCard
                 key={v.id}
                 vehicle={v}
+                photos={photos.get(v.id)}
                 href={withReturnTo(`/vehiculos/dealer/${v.id}`, returnTo)}
               />
             ))}

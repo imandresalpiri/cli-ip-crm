@@ -1,6 +1,7 @@
 'use client'
 
 import { CardLink } from '@/components/ui/card-link'
+import { PhotoCarousel } from '@/components/ui/photo-carousel'
 import { ImageOff, MapPin, Gauge } from 'lucide-react'
 import { cn, fmtUsd } from '@/lib/utils'
 import {
@@ -22,7 +23,7 @@ import {
   OFFICE_STATUS_OVERLAY_CLASS,
 } from '@/features/catalogo/lib/office-status'
 
-/** Card del grid del catálogo Oficina: portada, título, precio y estado. */
+/** Card del grid del catálogo Oficina: fotos, título, precio y estado. */
 export function OfficeVehicleCard({
   vehicle: v,
   visitedAt,
@@ -44,7 +45,7 @@ export function OfficeVehicleCard({
   /** La página del vehículo, con el `returnTo` del listado. */
   href: string
 }) {
-  const cover = v.images[0]?.url
+  const images = v.images.map((i) => i.url)
   const status = (v.status as OfficeStatus) ?? 'available'
   const visited = visitedAt != null
 
@@ -57,22 +58,15 @@ export function OfficeVehicleCard({
           : 'border-(--color-line) bg-(--color-surface)',
       )}
     >
-      <div className="relative aspect-[4/3] w-full bg-(--color-surface-2)">
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={cover}
-            alt={v.title}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center text-(--color-ink-faint)">
-            <ImageOff size={28} />
-          </span>
-        )}
+      <PhotoCarousel
+        images={images}
+        alt={v.title}
+        fallback={<ImageOff size={28} />}
+        className="aspect-[4/3]"
+      >
         <span
           className={cn(
-            'absolute left-2 top-2 rounded px-1.5 py-0.5 text-[0.65rem] font-semibold',
+            'pointer-events-none absolute left-2 top-2 z-20 rounded px-1.5 py-0.5 text-[0.65rem] font-semibold',
             OFFICE_STATUS_OVERLAY_CLASS[status],
           )}
         >
@@ -83,16 +77,22 @@ export function OfficeVehicleCard({
             abajo. Decirle "Sin publicar" a esto era el nombre equivocado el
             día que publicar de verdad existe. */}
         {!v.is_active && (
-          <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
+          <span className="pointer-events-none absolute right-2 top-2 z-20 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
             Inactivo
           </span>
         )}
         {visitedAt != null && (
-          <span className="absolute bottom-2 left-2 z-10">
+          <span
+            className={cn(
+              'absolute left-2 z-20',
+              // Con varias fotos, los puntos van abajo: el chip sube para no taparlos.
+              images.length > 1 ? 'bottom-7' : 'bottom-2',
+            )}
+          >
             <VisitedBadge at={visitedAt} last={isLastVisited} onImage />
           </span>
         )}
-      </div>
+      </PhotoCarousel>
 
       <div className="space-y-1 p-3">
         <p
