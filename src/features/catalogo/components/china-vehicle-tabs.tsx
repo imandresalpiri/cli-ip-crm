@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { ChinaQuickDrawerBody } from '@/features/catalogo/components/china-quick-drawer/china-quick-drawer-body'
+import { useUnsavedPriceGuard } from '@/features/catalogo/hooks/use-unsaved-price-guard'
 import type { DetailTabItem } from '@/components/ui/detail-tabs'
 import type { WebVisibility } from '@/components/ui/publish-to-web'
 import type { CatalogVehicleCard } from '@/features/cotizaciones/types'
@@ -29,16 +30,21 @@ export function ChinaVehicleTabs({
   webVisibility?: WebVisibility | undefined
 }) {
   const router = useRouter()
+  const { onDirtyChange, dialog } = useUnsavedPriceGuard()
 
   return (
-    <ChinaQuickDrawerBody
-      vehicle={vehicle}
-      tabParam="vtab"
-      canManage={canManage}
-      canPublish={canPublish}
-      onSaved={() => router.refresh()}
-      extraTabs={extraTabs}
-      {...(webVisibility ? { webVisibility } : {})}
-    />
+    <>
+      <ChinaQuickDrawerBody
+        vehicle={vehicle}
+        tabParam="vtab"
+        canManage={canManage}
+        canPublish={canPublish}
+        onDirtyChange={onDirtyChange}
+        onSaved={() => router.refresh()}
+        extraTabs={extraTabs}
+        {...(webVisibility ? { webVisibility } : {})}
+      />
+      {dialog}
+    </>
   )
 }

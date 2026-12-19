@@ -1,6 +1,7 @@
 'use client'
 
 import { OfficeQuickDrawerBody } from '@/features/catalogo/components/office-quick-drawer/office-quick-drawer-body'
+import { useUnsavedPriceGuard } from '@/features/catalogo/hooks/use-unsaved-price-guard'
 import type { DetailTabItem } from '@/components/ui/detail-tabs'
 import type { WebVisibility } from '@/components/ui/publish-to-web'
 import type { OfficeVehicleCard } from '@/features/catalogo/types'
@@ -27,14 +28,20 @@ export function OfficeVehicleTabs({
   /** Resuelto en el servidor (page.tsx): ahí vive `web_settings.show_office`. */
   webVisibility?: WebVisibility | undefined
 }) {
+  const { onDirtyChange, dialog } = useUnsavedPriceGuard()
+
   return (
-    <OfficeQuickDrawerBody
-      vehicle={vehicle}
-      tabParam="vtab"
-      canManage={canManage}
-      canPublish={canPublish}
-      extraTabs={extraTabs}
-      {...(webVisibility ? { webVisibility } : {})}
-    />
+    <>
+      <OfficeQuickDrawerBody
+        vehicle={vehicle}
+        tabParam="vtab"
+        canManage={canManage}
+        canPublish={canPublish}
+        onDirtyChange={onDirtyChange}
+        extraTabs={extraTabs}
+        {...(webVisibility ? { webVisibility } : {})}
+      />
+      {dialog}
+    </>
   )
 }
