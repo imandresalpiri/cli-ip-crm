@@ -8183,10 +8183,10 @@ export function setDealerVehicleActive(id: string, active: boolean): void {
   psql(`update dealer_vehicles set is_active = ${active} where id = '${id}'`)
 }
 
-// ── «Cotizar de nuevo» y «Nueva cotización» desde un drawer que vive en la URL ───────────────────────────
+// ── «Cotizar de nuevo» y «Nueva cotización» desde la ficha del lead y desde el drawer del vehículo ──────
 //
-// El drawer del lead (`/leads?lead=`) y el del vehículo (`/vehiculos?vehiculo=`) guardan su estado en la URL. Un
-// enlace de adentro que navega no puede cerrarlo escribiendo esa URL en el mismo clic (docs/DECISIONES.md, 2026-11-05).
+// El drawer del vehículo (`/vehiculos?vehiculo=`) guarda su estado en la URL. Un enlace de adentro que navega no puede
+// cerrarlo escribiendo esa URL en el mismo clic (docs/DECISIONES.md, 2026-11-05).
 // Acá se siembra lo que esos specs necesitan: un lead con una China y una Oficina, y un vehículo de subasta.
 
 export const DRAWER_COTIZAR_PREFIX = 'E2E drawer cotizar'
@@ -8249,6 +8249,32 @@ export function seedDrawerCotizarVehicle(): {
     values ('${lot}', '${name}', ${OWNER_ID_SQL})
     returning id`)
   return { id, name, lot }
+}
+
+// ── Un clic en un lead abre su página (e2e/leads-abrir-pagina.spec.ts) ───────
+
+const ABRIR_LEAD_PREFIX = 'E2E ABRIR'
+
+export interface AbrirLeadFixture {
+  prefix: string
+  /** El más reciente: primero del listado y en el primer lote. */
+  newestId: string
+}
+
+export function cleanupAbrirLead(): void {
+  psql(`delete from leads where full_name like '${ABRIR_LEAD_PREFIX}%'`)
+}
+
+/** `total` leads del dueño, para pasar del primer lote (50) del listado. */
+export function seedAbrirLead(total: number): AbrirLeadFixture {
+  psql(`
+    insert into leads (full_name, primary_phone, created_by, created_at)
+    select '${ABRIR_LEAD_PREFIX} ' || lpad(g::text, 3, '0'),
+           '+5914' || lpad(g::text, 7, '0'), ${OWNER_ID_SQL}, now() - (g || ' minutes')::interval
+      from generate_series(1, ${total}) g`)
+  const newestId = psql(`
+    select id from leads where full_name = '${ABRIR_LEAD_PREFIX} 001'`)
+  return { prefix: ABRIR_LEAD_PREFIX, newestId }
 }
 
 // ── «USA → Chile» reabierta (e2e/cotizacion-usa-chile-reabrir.spec.ts) ───────
