@@ -99,8 +99,8 @@ parsean. El modo fixture es sólo del e2e y exige `APIBARA_FIXTURE=1` **y** `E2E
   `can_access_vehicle_logistics` dice que no) y Fotos. No tiene Vitrina: su cuerpo también lo monta el cotizador.
 - «Cotizar» se deshabilita con el motivo si el cotizador no está configurado (`isQuotingReady`); no depende del rol.
 - `CotizacionesTab` sirve a los cuatro orígenes: cambia `link` (`vehicle_id` | `catalog_vehicle_id` | `office_vehicle_id` |
-  `dealer_vehicle_id`). USA usa `QUOTE_LINKS_SELECT` y repone el `vehicle`; los demás, `QUOTE_LINKS_COVER_SELECT`. Dealer ordena
-  como `/cotizaciones` y no parte una pareja 20/40 entre páginas. «Nueva cotización» sólo aparece en USA.
+  `dealer_vehicle_id`). USA usa `QUOTE_LINKS_SELECT` y repone el `vehicle`; los demás, `QUOTE_LINKS_COVER_SELECT`. Los cuatro
+  ordenan como `/cotizaciones` (desempate por `id`); dealer no parte una pareja 20/40 entre páginas. «Nueva cotización» sólo aparece en USA.
 
 ## Ficha y ficha logística
 
