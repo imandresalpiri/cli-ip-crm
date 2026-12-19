@@ -89,9 +89,9 @@ export async function fetchQuotesByLink({
     query = query.ilike('title', `%${escapeLikePattern(trimmed)}%`)
   }
 
-  const ordered = isDealer
-    ? applyQuoteListOrder(query)
-    : query.order('created_at', { ascending: false })
+  // Con desempate: sin él, las cotizaciones con el mismo `created_at` cambian de página entre dos lecturas y el
+  // detalle abierto (`?vcot=`) no se encuentra al recargar.
+  const ordered = applyQuoteListOrder(query)
   const { data, count, error } = await (
     isUsa ? ordered : onlyCoverPhoto(ordered)
   ).range(isDealer ? window.start : from, isDealer ? window.end : to)

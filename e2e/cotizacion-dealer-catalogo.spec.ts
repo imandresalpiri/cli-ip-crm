@@ -962,9 +962,8 @@ test.describe('Una dealer suelta de hoy, «Cotizar» y «Cotizar de nuevo»', ()
       fichaId,
     )
 
-    // El drawer del lead: una pareja del lead con la ficha vinculada.
+    // La ficha del lead: una pareja del lead con la ficha vinculada.
     const leadId = seedDealerPairLead('lead recotiza')
-    const leadName = `${DEALER_PAIR_PREFIX} lead recotiza`
     const pair = seedDealerPair({
       title: `${DEALER_PAIR_PREFIX} recotiza ${Date.now()}`,
       createdAt: '2031-06-10T12:00:00Z',
@@ -973,15 +972,9 @@ test.describe('Una dealer suelta de hoy, «Cotizar» y «Cotizar de nuevo»', ()
       leadId,
     })
     linkDealerVehicleToPair(pair.pairId, fichaId)
-    // El drawer del lead vive en la URL; con `q` el lead entra en el primer lote del listado.
-    await page.goto(
-      `/leads?q=${encodeURIComponent(leadName)}&lead=${leadId}&ltab=cotizaciones`,
-    )
-    // Un clic real: el enlace navega solo, sin que el drawer cierre escribiendo `?lead=` en la URL del listado
-    // (ver DECISIONES.md, 2026-11-05).
+    await page.goto(`/leads/${leadId}?tab=cotizaciones`)
     await page
-      .getByRole('dialog')
-      .getByRole('link', { name: /Cotizar de nuevo/ })
+      .getByTitle('Editar (abre el cotizador con estos valores)')
       .first()
       .click()
     await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/, {

@@ -66,7 +66,7 @@ export function notificationHref(n: AdminQueueNotification): string | null {
     case 'vehicles':
       return vehicleHref(n.refId)
     case 'leads':
-      return `/leads?lead=${n.refId}`
+      return `/leads/${n.refId}`
     default:
       return null
   }

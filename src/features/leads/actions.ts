@@ -848,7 +848,7 @@ export interface LeadsJumpBatch extends LeadsBatch {
 /**
  * Trae de una sola consulta todos los leads desde la página 1 hasta `page`,
  * siempre frescos de la base. Lo usa `LeadsListClient` para restaurar de un
- * salto la posición guardada al volver de "Ver página completa" — evita las
+ * salto la posición guardada al volver de la ficha — evita las
  * N llamadas secuenciales que costaría llegar ahí con `loadMoreLeads` en un
  * loop. Mismo motivo que `loadMoreLeads` para ir como server action y no
  * `*.client.ts`: el ámbito sale de `getLeadsListScope()`, que depende de la

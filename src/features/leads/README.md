@@ -12,7 +12,7 @@ Es el centro comercial de la app y se conecta con `vehiculos`, `cotizaciones` y 
 - `actions.ts`: las mutaciones del lead, más `searchLeads`, `loadMoreLeads` y `loadLeadsUpToPage`. `lead-origin-actions.ts`: el
   catálogo de orígenes.
 - `queries/`: lecturas server-only; las `*.client.ts` son las que el drawer pide desde el navegador. `lead-scope.ts` es el ámbito.
-- `lib/` (puro): filtros (`leads-filter-schema`), paginación y restauración del scroll, borrador, monto de la tarjeta, y los tests
+- `lib/` (puro): filtros (`leads-filter-schema`), enlace viejo `?lead=` (`legacy-lead-link`), paginación y restauración del scroll, borrador, monto de la tarjeta, y los tests
   de paridad con el SQL (lead dormido y ámbito de escritura).
 - `stores/lead-draft-store.ts`: borrador del alta.
 - `components/`: `leads-list*`, `lead-list-card` (compartida con el tablero), `lead-quick-drawer/`, `lead-form*`, `lead-detail/`
@@ -68,16 +68,17 @@ final (`IntersectionObserver`) o con «Cargar más». No hay `?page=`.
   lotes se cortan en memoria. Subir el tope exige migración.
 - Un error de lectura **lanza**; pedir un lote más allá del total (`PGRST103`) es «no hay más».
 
-### Volver de la ficha
+### Abrir un lead y volver
 
-El drawer guarda `{leadId, page, filterKey}` en `sessionStorage` antes de ir a la ficha; al volver se consume **una vez** y
-`loadLeadsUpToPage` trae los lotes `1..page` en una consulta (tope 20 lotes).
+La card entera es un enlace a `/leads/[id]` (también en el tablero). Un `/leads?lead=<id>` viejo redirige a la ficha
+(`legacyLeadHref`).
 
-- `filterKey` sale **sólo de los params de filtro** (`buildLeadsFilterKey`). Los `searchParams` crudos no sirven: `?lead=`/`?ltab=`
-  los escribe nuqs en `shallow` y la clave nunca coincidiría.
-- Al restaurar **primero se cierra el drawer**: se reabre solo por `?lead=` y bloquea el scroll del body, con lo que el centinela no
-  carga más.
-- Si el lead ya no está en el rango, no hay scroll ni reintentos.
+Al salir del listado se guarda `{leadId, page, filterKey, href, offsetTop, scrollY}` en `sessionStorage`; al volver se consume **una
+vez**, `loadLeadsUpToPage` trae los lotes `1..page` en una consulta (tope 20 lotes) y la card queda donde estaba.
+
+- `filterKey` sale **sólo de los params de filtro** (`buildLeadsFilterKey`).
+- «Leads» de la ficha (`LeadsBackLink`) navega a `href`, no hace `router.back()`: la ficha suma entradas al historial.
+- Si el lead ya no está en el rango, se aplica el `scrollY` guardado, sin reintentos.
 
 ### Filtros y orden
 
@@ -107,10 +108,10 @@ notas privadas. `last_follow_up_at` sí es columna (la mantiene un trigger) y la
 El monto de la tarjeta es el de la cotización más reciente; en un empate (pareja dealer) gana el contenedor de 20 pies
 (`latestQuoteAmountByLead`), sin depender del orden de llegada.
 
-## Drawer del listado
+## Drawer del lead
 
-`lead-quick-drawer/`: el padre tiene el estado (`?lead=`, `?ltab=`) y hay un archivo por tab (Resumen, Seguimientos, Cotizaciones).
-El pie lleva favorito, tachado y «Ver página completa».
+`lead-quick-drawer/`: lo montan el chat (con su cascarón `Drawer`), el cotizador y el cajón «Relaciones» de logística (sólo el
+cuerpo). Un archivo por tab (Resumen, Seguimientos, Cotizaciones).
 
 - Cada tab pide lo suyo desde el navegador con búsqueda y paginación en estado local (`ListSearch`, `SimplePagination`): no hay URL
   que paginar.
@@ -120,8 +121,8 @@ El pie lleva favorito, tachado y «Ver página completa».
 
 ## Ficha
 
-Columna principal con `DetailTabs`; lateral con la tarjeta de contacto y las etiquetas, y acordeones (datos personales, notas,
-metadatos, acciones). `FollowUpsCard` y `QuoteHistoryCard` sólo renderizan la página que les llega; la búsqueda y paginación son de
+Columna principal con `DetailTabs`; lateral: «Información del lead» (abierta), «Acciones» y «Registro». No repite la cabecera
+(tipo, número, origen). `FollowUpsCard` y `QuoteHistoryCard` sólo renderizan la página que les llega; la búsqueda y paginación son de
 la ruta y sus queries.
 
 ## Alta y edición

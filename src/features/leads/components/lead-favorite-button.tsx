@@ -1,22 +1,14 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { Loader2, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { toggleLeadFavorite } from '@/features/leads/actions'
-import { fetchLeadFavoriteStatus } from '@/features/leads/queries/lead-favorites.client'
 import { cn } from '@/lib/utils'
 
 /**
  * Estrella de «favorito mío» de un lead. El favorito es privado: lo que muestra
  * es el estado del usuario actual, no el del lead.
- *
- * `initialFavorite` es opcional a propósito. Quien ya lo tiene lo pasa (la
- * página de detalle, que lo carga en su `Promise.all`) y el botón pinta bien
- * desde el primer fotograma. Quien no —el drawer rápido, que se abre tanto
- * desde el listado como desde el tablero de oportunidades— lo omite y el botón
- * se autoabastece, igual que `ResumenTab` hace con los teléfonos. Eso evita
- * arrastrar el estado de favorito por los lotes del listado y su acumulador.
  *
  * Es optimista y **no** refresca la ruta: ver la nota de `toggleLeadFavorite`.
  */
@@ -26,34 +18,13 @@ export function LeadFavoriteButton({
   className,
 }: {
   leadId: string
-  initialFavorite?: boolean | undefined
+  initialFavorite: boolean
   className?: string | undefined
 }) {
-  // `undefined` = todavía no se sabe; el botón va deshabilitado hasta saberlo.
-  const [isFav, setIsFav] = useState<boolean | undefined>(initialFavorite)
+  const [isFav, setIsFav] = useState(initialFavorite)
   const [pending, startTransition] = useTransition()
 
-  useEffect(() => {
-    if (initialFavorite !== undefined) {
-      return
-    }
-    let canceled = false
-    void fetchLeadFavoriteStatus(leadId).then((res) => {
-      if (!canceled) {
-        setIsFav(res)
-      }
-    })
-    return () => {
-      canceled = true
-    }
-  }, [leadId, initialFavorite])
-
-  const loading = isFav === undefined || pending
-
   const onClick = () => {
-    if (isFav === undefined) {
-      return
-    }
     const previous = isFav
     setIsFav(!previous)
     startTransition(async () => {
@@ -73,8 +44,8 @@ export function LeadFavoriteButton({
     <button
       type="button"
       onClick={onClick}
-      disabled={loading}
-      aria-pressed={isFav === true}
+      disabled={pending}
+      aria-pressed={isFav}
       title={isFav ? 'Quitar de favoritos' : 'Agregar a favoritos'}
       className={cn(
         'btn btn-icon',
@@ -82,7 +53,7 @@ export function LeadFavoriteButton({
         className,
       )}
     >
-      {isFav === undefined || pending ? (
+      {pending ? (
         <Loader2 size={15} className="animate-spin" />
       ) : (
         <Star size={15} fill={isFav ? 'currentColor' : 'none'} />

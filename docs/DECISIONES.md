@@ -243,6 +243,7 @@ El historial completo está en el tag `docs-hasta-2026-12` (`git show docs-hasta
 
 ## Leads, agenda, chat y avisos
 
+- **2026-12-19 · El lead se abre en su página.** Desde el listado y el tablero; el drawer queda para chat, cotizador y logística. «Leads» de la ficha navega a la URL guardada del listado, no `router.back()`: la cotización abierta y la paginación suman historial.
 - **2026-08-28, 2026-09-09 · Leads dormidos.** La regla de 3 meses vive sólo en `is_lead_dormant`; se reclama por teléfono desde el alta, sin entregar el id de un lead ajeno, con cupo por persona.
 - **2026-09-06 · La app gatea leads más que la base.** `transfer_lead_ownership()` deja pasar al owner: `canWriteLead` es la defensa, aun para admin, en transferencia y oportunidades; el `lead_id` de una oportunidad se resuelve en el servidor.
 - **2026-10-12 · El ámbito del asesor viaja como predicado.** «Mis leads» es `ownedLeadsOrFilter`, no `.in()` de ids (414 con 628 leads y la pantalla vacía). Usa `auth.uid()`; un error se lanza.
@@ -273,3 +274,4 @@ El historial completo está en el tag `docs-hasta-2026-12` (`git show docs-hasta
 - **2026-09-16, 2026-08-30 · Estado en la URL.** La ficha maestro-detalle vive en `?empresa=` y sobrevive a que el filtro la saque de la lista. Quitar filtros se hace con nuqs: un `Link` sin query deja que `useFilterMemory` los restaure. El `kind` de `MarkVisited` es el mismo que lee su listado, o falla en silencio.
 - **2026-10-02, 2026-10-04, 2026-09-05 · Componentes compartidos.** `ui/x-cell` no importa `features/*` y vacío es «—», no 0. Los textos genéricos de flujos usan `nounForms(kind)`. En Konva, el paneo del `Stage` sale si `e.target` no es el `Stage`.
 - **2026-10-10 · Mocks de sesión.** Todo mock del cliente de Supabase expone `auth.getClaims`.
+- **2026-12-19 · Una sola hora de subasta.** El fin de subasta se muestra sólo en hora de Bolivia, en la tarjeta y en las fichas. La del yard se quita de la interfaz; `yard_time_zone` sigue sirviendo para calcular el instante.
