@@ -199,3 +199,108 @@ contratos: []
     expect(git('ls-remote', '--heads', 'origin', 'feat/algo')).toBe('')
   })
 })
+
+describe('publicar.sh › las capturas de una rama que toca interfaz', () => {
+  const IMG =
+    'https://raw.githubusercontent.com/cuenta/repo/abc/despues-leads-390.png'
+
+  function ramaCon(archivo: string) {
+    git('switch', '-q', '-c', 'feat/algo')
+    mkdirSync(join(repo, archivo, '..'), { recursive: true })
+    writeFileSync(join(repo, archivo), 'x\n')
+    git('add', '.')
+    git('commit', '-q', '-m', 'feat(leads): algo nuevo')
+  }
+  function cuerpo(texto: string) {
+    const archivo = join(raiz, 'cuerpo.md')
+    writeFileSync(archivo, texto)
+    return archivo
+  }
+  // Un PR ya abierto, con ese cuerpo.
+  function conPrAbierto(texto: string) {
+    writeFileSync(join(raiz, 'cuerpo-del-pr.md'), texto)
+    falso(
+      'gh',
+      `case "$1 $2" in
+  "auth token") exit 1 ;;
+  "pr view")
+    case "$*" in
+      *state,body*) cat "${join(raiz, 'cuerpo-del-pr.md')}" ;;
+      *) echo 7 ;;
+    esac ;;
+esac
+exit 0`,
+    )
+  }
+
+  it('sin ellas sale con 64, dice cómo tomarlas y no empuja', () => {
+    ramaCon('src/features/leads/lead-card.tsx')
+    const r = publicar(
+      '--sin-esperar',
+      '--cuerpo',
+      cuerpo('## Qué cambió\nalgo'),
+    )
+    expect(r.estado).toBe(64)
+    expect(r.stderr).toContain('src/features/leads/lead-card.tsx')
+    expect(r.stderr).toContain('node scripts/flujo/tomar-capturas.mjs')
+    expect(r.stderr).toContain('Sin capturas: <motivo>')
+    expect(git('ls-remote', '--heads', 'origin', 'feat/algo')).toBe('')
+    expect(llamadas()).not.toContain('gh pr create')
+  })
+
+  it('sin --cuerpo en un PR nuevo tampoco', () => {
+    ramaCon('src/app/globals.css')
+    expect(publicar('--sin-esperar').estado).toBe(64)
+  })
+
+  it('con la sección «Capturas» publica', () => {
+    ramaCon('src/features/leads/lead-card.tsx')
+    const r = publicar(
+      '--sin-esperar',
+      '--cuerpo',
+      cuerpo(`## Capturas\n\n<img src="${IMG}" width="195">`),
+    )
+    expect(r.estado, r.stderr).toBe(0)
+    expect(llamadas()).toContain('gh pr create')
+  })
+
+  it('con «Sin capturas: <motivo>» publica', () => {
+    ramaCon('src/features/leads/lead-card.tsx')
+    const r = publicar(
+      '--sin-esperar',
+      '--cuerpo',
+      cuerpo('Sin capturas: sólo cambia un tipo'),
+    )
+    expect(r.estado, r.stderr).toBe(0)
+  })
+
+  it('sin interfaz (una prueba no cuenta) no pide nada', () => {
+    ramaCon('src/features/leads/lead-card.test.tsx')
+    const r = publicar('--sin-esperar')
+    expect(r.estado, r.stderr).toBe(0)
+  })
+
+  it('en un PR abierto, sin --cuerpo, mira el cuerpo del PR', () => {
+    ramaCon('src/features/leads/lead-card.tsx')
+    conPrAbierto(`## Capturas\n\n![antes](${IMG})`)
+    const r = publicar('--sin-esperar')
+    expect(r.estado, r.stderr).toBe(0)
+    expect(llamadas()).toContain('gh api -X PATCH')
+    expect(llamadas()).not.toContain('body=@')
+  })
+
+  it('en un PR abierto sin capturas sale con 64', () => {
+    ramaCon('src/features/leads/lead-card.tsx')
+    conPrAbierto('## Qué cambió')
+    expect(publicar('--sin-esperar').estado).toBe(64)
+  })
+
+  it('en un PR abierto, --cuerpo reemplaza el cuerpo', () => {
+    ramaCon('src/features/leads/lead-card.tsx')
+    conPrAbierto('viejo')
+    const archivo = cuerpo('Sin capturas: sólo cambia un tipo')
+    const r = publicar('--sin-esperar', '--cuerpo', archivo)
+    expect(r.estado, r.stderr).toBe(0)
+    expect(llamadas()).toContain(`body=@${archivo}`)
+  })
+})

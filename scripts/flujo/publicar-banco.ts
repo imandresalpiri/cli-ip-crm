@@ -20,6 +20,7 @@ import { afterAll, beforeEach } from 'vitest'
 // un proyecto. El `gh` falso de siempre no responde nada a `api graphql`, `rules` ni `run`: «sin cola» es el camino por defecto.
 const GUION_DEL_KIT = resolve('scripts/flujo/publicar.sh')
 const COLA_DEL_KIT = resolve('scripts/flujo/cola-de-integracion.sh')
+const INTERFAZ_DEL_KIT = resolve('scripts/flujo/interfaz.mjs')
 const raices: string[] = []
 export let raiz = ''
 export let repo = ''
@@ -65,6 +66,7 @@ beforeEach(() => {
   )
   copyFileSync(GUION_DEL_KIT, join(repo, 'scripts/flujo/publicar.sh'))
   copyFileSync(COLA_DEL_KIT, join(repo, 'scripts/flujo/cola-de-integracion.sh'))
+  copyFileSync(INTERFAZ_DEL_KIT, join(repo, 'scripts/flujo/interfaz.mjs'))
   git('add', '.')
   git('commit', '-q', '-m', 'chore: inicio')
   git('push', '-q', '-u', 'origin', 'main')

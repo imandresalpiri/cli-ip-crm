@@ -6,7 +6,7 @@
 # 1. Comprueba: una rama que no es main, el árbol limpio y commits propios sobre origin/main.
 # 2. El título del PR es el mensaje del commit que queda en main (squash): un commit convencional. Sin `--titulo` vale el asunto del
 #    único commit de la rama; con más de uno hay que darlo. Lo valida commitlint, igual que el CI.
-# 3. Empuja la rama (nunca fuerza), abre el PR (o le actualiza el título) y le enciende siempre el auto-merge: con «Listo · todo en
+# 3. Empuja la rama (nunca fuerza), abre el PR (o le actualiza el título y, con `--cuerpo`, el cuerpo) y le enciende siempre el auto-merge: con «Listo · todo en
 #    verde» entra a la cola de integración, que lo prueba combinado con main y los PR de delante y lo integra. Nadie trae main a la
 #    rama; el orden de migraciones lo valida el CI del grupo. Sin la cola activa (cola_activa), el auto-merge lo integra sin probarlo
 #    combinado: lo dice en una línea.
@@ -15,6 +15,9 @@
 #    es de la principal) y borra las ramas ya integradas; en la cola → dice su puesto cuando cambia; la cola lo sacó después de empezar
 #    esta corrida → el motivo, los jobs caídos del grupo y qué hacer, y sale con 1; rojo («Listo», o sin esperarlo un job que no es un
 #    bloque de e2e) → dice qué job cayó y sale con 1 (se arregla, se commitea y se vuelve a correr). `--sin-esperar` sale tras el 3.
+# Antes de empujar: una rama que toca `.tsx` o `.css` de `src/` (sin contar pruebas) necesita en el cuerpo del PR la sección «Capturas»
+# con una imagen de la rama `capturas/`, o una línea `Sin capturas: <motivo>` (scripts/flujo/interfaz.mjs). El cuerpo es el de
+# `--cuerpo` (que también reemplaza el de un PR abierto) o, sin él, el del PR abierto.
 # Sale con 64 si no hay qué publicar o falta algo; con 1 si el CI cayó o la cola lo sacó; con 75 si se agotó la espera (el PR sigue su
 # curso solo).
 # Se ubica por la carpeta del propio guion, no por la de quien lo corre: corrido desde `proyectos/` publica igual su repo.
@@ -83,6 +86,28 @@ if [ -n "$YA" ]; then
   exit 0
 fi
 
+# Una rama que toca interfaz no se publica sin capturas por descuido.
+INTERFAZ=$(git diff -z --no-renames --name-only origin/main...HEAD | node scripts/flujo/interfaz.mjs archivos)
+if [ -n "$INTERFAZ" ]; then
+  if [ -n "$CUERPO" ]; then
+    TEXTO=$(cat "$CUERPO")
+  else
+    TEXTO=$(gh pr view "$RAMA" --json state,body --jq 'select(.state == "OPEN") | .body' 2>/dev/null || true)
+  fi
+  if ! node scripts/flujo/interfaz.mjs cuerpo <<<"$TEXTO"; then
+    {
+      echo "✗ la rama toca la interfaz y el cuerpo del PR no trae capturas:"
+      head -n 5 <<<"$INTERFAZ" | sed 's/^/    /'
+      echo "  1. Escribe las pantallas en \$TMPDIR/escenas.ts (el formato: scripts/flujo/capturas-corredor.ts) y tómalas:"
+      echo "       node scripts/flujo/tomar-capturas.mjs \"\$TMPDIR/escenas.ts\""
+      echo "  2. Súbelas: node scripts/flujo/capturas.mjs <T<n>> \"\$TMPDIR/capturas\""
+      echo "  3. Pega la tabla que imprime en una sección «## Capturas» del cuerpo y publica con --cuerpo <archivo.md>."
+      echo "  Si no cambia ninguna pantalla, basta una línea en el cuerpo: Sin capturas: <motivo>"
+    } >&2
+    exit 64
+  fi
+fi
+
 INICIO=$(date -u +%FT%TZ) # una salida de la cola de antes de esta corrida no cuenta
 git push --quiet -u origin "$RAMA"
 PR=$(gh pr view "$RAMA" --json number,state --jq 'select(.state == "OPEN") | .number' 2>/dev/null || true)
@@ -95,7 +120,9 @@ if [ -z "$PR" ]; then
   PR=$(gh pr view "$RAMA" --json number --jq .number)
   echo "✓ PR #$PR abierto: $TITULO"
 else
-  gh api -X PATCH "repos/{owner}/{repo}/pulls/$PR" -f title="$TITULO" >/dev/null
+  NUEVO_CUERPO=()
+  [ -z "$CUERPO" ] || NUEVO_CUERPO=(-F "body=@$CUERPO")
+  gh api -X PATCH "repos/{owner}/{repo}/pulls/$PR" -f title="$TITULO" "${NUEVO_CUERPO[@]}" >/dev/null
   echo "✓ PR #$PR actualizado: $TITULO"
 fi
 gh pr merge "$PR" --auto --squash >/dev/null 2>&1 ||
