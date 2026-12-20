@@ -405,6 +405,8 @@ export const DOCKER_EN_UN_CARRIL = {
     'docker inspect supabase_db_cli-ip-crm-b',
     'docker logs supabase_kong_cli-ip-crm-b',
     'docker container inspect supabase_db_cli-ip-crm-b',
+    // copiar desde un contenedor es leerlo
+    'docker cp supabase_db_cli-ip-crm-b:/var/lib/x .',
   ],
   BLOQUEA: [
     'docker exec supabase_db_cli-ip-crm-b psql -U postgres -c "delete from leads"',
@@ -417,5 +419,12 @@ export const DOCKER_EN_UN_CARRIL = {
     'docker cp x.sql supabase_db_cli-ip-crm-b:/tmp/x.sql',
     'docker stop supabase_db_cli-ip-crm-a supabase_db_cli-ip-crm-b',
     'echo x | docker exec -i supabase_db_cli-ip-crm-b psql -U postgres',
+    // detrás de timeout o de una palabra del shell, y partido en dos líneas
+    'timeout 60 docker exec supabase_db_cli-ip-crm-b psql -U postgres -c "select 1"',
+    'timeout -k 5 --signal=KILL 60s docker stop supabase_db_cli-ip-crm-b',
+    'for f in *.sql; do docker exec -i supabase_db_cli-ip-crm-b psql -U postgres < "$f"; done',
+    'if true; then docker stop supabase_db_cli-ip-crm-b; fi',
+    'until docker exec supabase_db_cli-ip-crm-b pg_isready; do true; done',
+    'docker exec -i \\\n  supabase_db_cli-ip-crm-b psql -U postgres -c "select 1"',
   ],
 }

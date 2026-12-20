@@ -29,8 +29,8 @@
 # Viene del kit (_herramientas/kit, que lo trae de calesa-app), con lo remoto cerrado del todo y las reglas de ip.
 #
 # Un comando se parte en segmentos (`&&`, `||`, `;`, `|`, `$(`, comillas invertidas, saltos de línea) y de cada uno se
-# descartan los envoltorios (`VAR=x`, `sudo`, `npx`, `pnpm exec`, `bash -c`, `scripts/candado.sh <nombre> --`) hasta el comando
-# de verdad. No entiende comillas: el texto de un mensaje que nombre una de estas órdenes también se bloquea (mejor sobrar que faltar).
+# descartan los envoltorios (`VAR=x`, `sudo`, `npx`, `pnpm exec`, `bash -c`, `timeout`, `do`/`then`,
+# `scripts/candado.sh <nombre> --`) hasta el comando de verdad. No entiende comillas: el texto de un mensaje que nombre una de estas órdenes también se bloquea (mejor sobrar que faltar).
 set -uo pipefail
 
 ENTRADA=$(cat)
@@ -311,8 +311,11 @@ revisar_docker() {
   case "$sub" in
     exec | rm | stop | kill | start | restart | pause | unpause | update | rename | cp | commit | attach | run)
       propio=$(proyecto_del_carril)
-      for t in "${A[@]}"; do
-        n=${t%%:*} # `docker cp <contenedor>:<ruta>`
+      # `docker cp <de> <a>` sólo escribe en el destino: copiar desde un contenedor es leerlo.
+      local objetivos=("${A[@]}")
+      [ "$sub" = cp ] && objetivos=("${A[@]: -1}")
+      for t in "${objetivos[@]}"; do
+        n=${t%%:*} # `<contenedor>:<ruta>`
         [[ "$n" =~ ^supabase_[a-z_]+_ip$ ]] &&
           bloquear "docker $sub $n: es la base local de la persona (el stack «ip»). Un carril tiene la suya (supabase_*_cli-ip-crm-<carril>)."
         # `<proyecto>-<letra>`: el mismo proyecto que el propio con otra letra.
@@ -411,6 +414,13 @@ revisar_segmento() {
       '') W=("${W[@]:1}") ;;
       [A-Za-z_]*=*) W=("${W[@]:1}") ;;
       sudo | env | command | nohup | time | exec | xargs) W=("${W[@]:1}") ;;
+      if | then | elif | else | while | until | do | '!' | '{') W=("${W[@]:1}") ;;
+      timeout) # sus opciones y la duración
+        W=("${W[@]:1}")
+        while [ "${#W[@]}" -gt 0 ] && [[ "${W[0]}" == -* ]]; do
+          case "${W[0]}" in -s | -k | --signal | --kill-after) W=("${W[@]:2}") ;; *) W=("${W[@]:1}") ;; esac
+        done
+        W=("${W[@]:1}") ;;
       npx | bunx)
         W=("${W[@]:1}")
         while [ "${#W[@]}" -gt 0 ] && [[ "${W[0]}" == -* ]]; do W=("${W[@]:1}"); done ;;
@@ -480,7 +490,8 @@ A=()
 ARGS=""
 CON_CANDADO=0
 # `2>&1` y `&>` llevan un `&` que no separa comandos: se reducen antes de partir.
-SEGMENTOS=$(printf '%s' "$CMD" | sed -E 's/[0-9]*[<>]&[0-9-]*//g; s/&>>?/>/g' | sed -E 's/(&&|\|\||;|\||`|\$\(|\(|\)|&)/\n/g')
+CONTINUA=$'\\\n' # una línea que termina en `\` sigue en la otra: es el mismo comando
+SEGMENTOS=$(printf '%s' "${CMD//"$CONTINUA"/ }" | sed -E 's/[0-9]*[<>]&[0-9-]*//g; s/&>>?/>/g' | sed -E 's/(&&|\|\||;|\||`|\$\(|\(|\)|&)/\n/g')
 while IFS= read -r segmento; do
   revisar_segmento "$segmento"
 done <<<"$SEGMENTOS"
