@@ -22,7 +22,7 @@
 
 ## En marcha
 
-- Primera tanda del orquestador (`PARALELO=2`), con `DEPS_MENSUAL` y `KIT_SEMANAL` apagados.
+- Las tareas entran por la cola del orquestador (`PARALELO=2`), con `DEPS_MENSUAL` y `KIT_SEMANAL` apagados.
 
 ## Sin confirmar en producción (espera a la persona)
 
