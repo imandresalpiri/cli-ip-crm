@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { parse as parseYaml } from 'yaml'
 import {
   bloqueLibre,
+  bloquesRepetidos,
   bloquesUsados,
   contratosDelRepo,
   cuentaDelRepo,
@@ -231,16 +232,50 @@ test('un manifiesto inválido dice qué campo y con qué comando validarlo', () 
   )
 })
 
-test('ip: el nombre puede ser el del repo de GitHub (cli-ip-crm), pero no otro', () => {
+test('ip: el nombre puede ser el del repo de GitHub (cli-ip-crm, cli-ip-web), pero no otro', () => {
   const ip = parseYaml(
     readFileSync(join(AQUI, '../../.proyecto/proyecto.yaml'), 'utf8'),
   )
   assert.deepEqual(problemasDelManifiesto(ip), [])
-  assert.equal(ip.repos[0].nombre, 'cli-ip-crm')
-  const otro = { ...ip, repos: [{ ...ip.repos[0], nombre: 'otro-crm' }] }
-  assert.deepEqual(problemasDelManifiesto(otro), [
-    'repos[crm].nombre: debe ser ip-crm (o el nombre del repo en github)',
-  ])
+  assert.deepEqual(
+    ip.repos.map((r) => r.nombre),
+    ['cli-ip-crm', 'cli-ip-web'],
+  )
+  const [crm, web] = ip.repos
+  assert.deepEqual(
+    problemasDelManifiesto({
+      ...ip,
+      repos: [{ ...crm, nombre: 'otro-crm' }, web],
+    }),
+    ['repos[crm].nombre: debe ser ip-crm (o el nombre del repo en github)'],
+  )
+  assert.deepEqual(
+    problemasDelManifiesto({
+      ...ip,
+      repos: [crm, { ...web, nombre: 'otra-web' }],
+    }),
+    ['repos[web].nombre: debe ser ip-web (o el nombre del repo en github)'],
+  )
+})
+
+test('ip: con dos repos, cada uno se elige por su remoto; la web toma el bloque 6 (el 5 es de calesa-web)', () => {
+  const ip = leerManifiestoDe(join(AQUI, '../..'))
+  assert.equal(repoPropio(ip, 'cli-ip-crm').rol, 'crm')
+  assert.equal(repoPropio(ip, 'cli-ip-web').rol, 'web')
+  assert.throws(
+    () => repoPropio(ip, 'principal'),
+    /no está en el manifiesto de ip \(son: cli-ip-crm, cli-ip-web\)/,
+  )
+  assert.deepEqual(puertosDelRepo(repoPropio(ip, 'cli-ip-web')), { bloque: 6 })
+  assert.deepEqual(
+    bloquesRepetidos(
+      bloquesUsados([
+        { archivo: 'ip', manifiesto: ip },
+        { archivo: 'calesa', manifiesto: leerManifiesto(CALESA) },
+      ]),
+    ),
+    [],
+  )
 })
 
 test('el nombre del repo sale del remoto, o de la carpeta si no hay', () => {

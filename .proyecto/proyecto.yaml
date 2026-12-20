@@ -1,7 +1,8 @@
 # Copia del manifiesto del proyecto ip (esquema proyecto/v1): el repo sólo lee ésta, nunca la carpeta de un hermano. La lee
 # scripts/proyecto/manifiesto.mjs (y, por ella, scripts/lib/stack-local.mjs: el nombre de los carriles y sus puertos).
-# Reglas: _herramientas/kit/docs/semillas/proyecto.plantilla.yaml. El nombre del repo es el de GitHub (cli-ip-crm) y no ip-crm: el repo
-# no se renombra, y la copia de ip de manifiesto.mjs lo admite. El validador del kit (validar_semilla.py --manifiesto) aún lo rechaza.
+# Reglas: _herramientas/kit/docs/semillas/proyecto.plantilla.yaml. El nombre de cada repo es el de GitHub (cli-ip-crm, cli-ip-web) y no
+# ip-crm ni ip-web: no se renombran, y la copia de ip de manifiesto.mjs los admite. El validador del kit (validar_semilla.py
+# --manifiesto) aún los rechaza. La copia de cli-ip-web es ésta, byte a byte.
 esquema: proyecto/v1
 proyecto: ip
 nombre: El Importador de Vehículos
@@ -21,4 +22,15 @@ repos:
     provee: []
     consume: []
 
-contratos: [] # un solo repo: no comparte nada en ejecución con otro
+  - rol: web
+    nombre: cli-ip-web
+    github: imandresalpiri/cli-ip-web
+    etapa: mantenimiento
+    semilla: null # nació antes de las semillas
+    puertos:
+      # El primero libre de [5,6,7,8,9,1,2,3]: el 5 es de calesa-web. Da 56320–56329, la app en 9000 y el e2e en 9210.
+      bloque: 6
+    provee: []
+    consume: []
+
+contratos: []

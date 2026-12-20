@@ -130,6 +130,14 @@ function nuevaPrincipal() {
   const principal = join(t, 'principal')
   mkdirSync(principal)
   git(principal, 'init', '-q', '-b', 'main')
+  // El manifiesto tiene dos repos: el propio se elige por el remoto.
+  git(
+    principal,
+    'remote',
+    'add',
+    'origin',
+    'https://github.com/imandresalpiri/cli-ip-crm.git',
+  )
   for (const f of ARCHIVOS) {
     mkdirSync(dirname(join(principal, f)), { recursive: true })
     copyFileSync(join(RAIZ, f), join(principal, f))
