@@ -491,7 +491,8 @@ Si el servicio no encuentra `claude`, `pnpm` o `node`, agrega sus rutas a `PATH_
   se corta y deja la misma hora sólo se anota en el log), y una tarea cortada comenta «retomo la tarea» una sola vez por racha de
   cortes. Dos que llegan a la vez dejan la más tardía. La tarea cortada sigue su misma sesión (abajo) sin gastar intentos. Una hora
   vencida o ilegible se ignora y se borra; `reanudar` la quita para todos. Mientras dura, cada `PROBAR_PAUSA_MIN` minutos pregunta lo mínimo al modelo capaz
-  desde fuera del repo: si responde (el límite pasó o la cuenta cambió de plan), la quita.
+  desde fuera del repo: si responde (el límite pasó o la cuenta cambió de plan), la quita. La cortada queda `por_retomar` recién
+  con la pausa escrita.
   - **Uso semanal al borde:** cada sesión deja en `~/.local/state/orquestador/uso-semanal` la `utilization` de `seven_day` más alta que
     vio (con su hora de renovación). Con `UMBRAL_USO_SEMANAL` (1, el 100 %) o más, y mientras la semana no se renueve, no se lanza una sesión de
     plan ni una del nivel capaz (la redacción de un pedido también) y la tarea sigue esperando; las de arreglo, que son cortas, sí. Avisa
