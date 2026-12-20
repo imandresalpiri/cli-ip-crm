@@ -1,6 +1,7 @@
 'use client'
 
 import { CardLink } from '@/components/ui/card-link'
+import { PhotoCarousel } from '@/components/ui/photo-carousel'
 import { ImageOff, Gauge } from 'lucide-react'
 import { cn, fmtUsd } from '@/lib/utils'
 import {
@@ -16,7 +17,7 @@ import {
 import { CATALOG_BODY_STYLE_LABEL } from '@/features/cotizaciones/china/lib/catalog-vehicle-options'
 import type { CatalogVehicleCard as Card } from '@/features/cotizaciones/types'
 
-/** Card del grid del catálogo China: portada, título, modelo/año y precio FOB. */
+/** Card del grid del catálogo China: fotos, título, modelo/año y precio FOB. */
 export function ChinaVehicleCard({
   vehicle: v,
   visitedAt,
@@ -39,6 +40,7 @@ export function ChinaVehicleCard({
   href: string
 }) {
   const visited = visitedAt != null
+  const images = v.images.map((i) => i.url)
 
   return (
     <div
@@ -49,30 +51,29 @@ export function ChinaVehicleCard({
           : 'border-(--color-line) bg-(--color-surface)',
       )}
     >
-      <div className="relative aspect-[4/3] w-full bg-(--color-surface-2)">
-        {v.images[0]?.url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={v.images[0].url}
-            alt={v.description}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center text-(--color-ink-faint)">
-            <ImageOff size={28} />
-          </span>
-        )}
+      <PhotoCarousel
+        images={images}
+        alt={v.description}
+        fallback={<ImageOff size={28} />}
+        className="aspect-[4/3]"
+      >
         {!v.is_active && (
-          <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
+          <span className="pointer-events-none absolute right-2 top-2 z-20 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
             Inactivo
           </span>
         )}
         {visitedAt != null && (
-          <span className="absolute bottom-2 left-2 z-10">
+          <span
+            className={cn(
+              'absolute left-2 z-20',
+              // Con varias fotos, los puntos van abajo: el chip sube para no taparlos.
+              images.length > 1 ? 'bottom-7' : 'bottom-2',
+            )}
+          >
             <VisitedBadge at={visitedAt} last={isLastVisited} onImage />
           </span>
         )}
-      </div>
+      </PhotoCarousel>
       <div className="space-y-1 p-3">
         <p
           className={cn(

@@ -16,7 +16,7 @@ import type {
  * Una página de fichas dealer desde el navegador, por la RPC `search_dealer_vehicles`
  * (la de D1: una sola forma de leer, también la que usará el drawer del cotizador).
  *
- * **Un solo pedido por página**: la portada viaja dentro de la RPC y no hay conteo
+ * **Una RPC por página**: la portada viaja dentro de ella y no hay conteo
  * exacto para mostrar un número. Se pide `limit + 1` para saber si hay otra página
  * (la fila de más no se dibuja). El cursor es el `created_at` **como texto**, tal
  * cual lo devolvió la fila anterior: un `Date` pierde los microsegundos y la página
@@ -134,4 +134,40 @@ export async function fetchDealerVehicleDetail(
     images: [...images].sort((a, b) => a.sort_order - b.sort_order),
     creatorName: creator?.full_name ?? null,
   }
+}
+
+/** Cuántas fichas entran en un pedido de fotos sin pasar las 1000 filas de PostgREST. */
+const PHOTOS_IDS_PER_REQUEST = Math.floor(1000 / DEALER_VEHICLE_MAX_IMAGES)
+
+/**
+ * Las fotos, en orden, de las fichas ya cargadas en la lista (la RPC sólo trae la portada). **Un pedido por tanda de
+ * fichas**, nunca uno por tarjeta; acotado a esos ids y, con la cota de fotos por ficha, sin truncarse. Devuelve sólo las
+ * fichas que tienen fotos. Un error se lanza.
+ */
+export async function fetchDealerVehiclePhotos(
+  ids: readonly string[],
+): Promise<Map<string, string[]>> {
+  const supabase = createClient()
+  const photos = new Map<string, string[]>()
+  for (let from = 0; from < ids.length; from += PHOTOS_IDS_PER_REQUEST) {
+    const { data, error } = await supabase
+      .from('dealer_vehicle_images')
+      .select('dealer_vehicle_id, url')
+      .in('dealer_vehicle_id', ids.slice(from, from + PHOTOS_IDS_PER_REQUEST))
+      .order('dealer_vehicle_id')
+      .order('sort_order')
+      .order('id')
+    if (error) {
+      throw new Error(error.message)
+    }
+    for (const { dealer_vehicle_id, url } of data) {
+      const list = photos.get(dealer_vehicle_id)
+      if (list) {
+        list.push(url)
+      } else {
+        photos.set(dealer_vehicle_id, [url])
+      }
+    }
+  }
+  return photos
 }

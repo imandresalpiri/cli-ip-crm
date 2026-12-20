@@ -14,3 +14,5 @@ Una trampa por línea: la regla que la evita, sin la historia. Si es un defecto 
   Write o Edit (kit)
 - Una comprobación hecha a ojo sobre miles de comentarios no sirve: que sólo cambiaron comentarios se demuestra comparando los
   tokens del árbol sintáctico contra la base.
+- PhotoSwipe ignora Escape mientras abre: un e2e espera `.pswp` con `opacity: 1` antes de pulsarlo.
+- En Chromium headless `Input.synthesizeScrollGesture` no mueve un scroll horizontal: deslizar con `Input.dispatchTouchEvent`.

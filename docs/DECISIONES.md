@@ -277,3 +277,4 @@ El historial completo está en el tag `docs-hasta-2026-12` (`git show docs-hasta
 - **2026-10-02, 2026-10-04, 2026-09-05 · Componentes compartidos.** `ui/x-cell` no importa `features/*` y vacío es «—», no 0. Los textos genéricos de flujos usan `nounForms(kind)`. En Konva, el paneo del `Stage` sale si `e.target` no es el `Stage`.
 - **2026-10-10 · Mocks de sesión.** Todo mock del cliente de Supabase expone `auth.getClaims`.
 - **2026-12-19 · Una sola hora de subasta.** El fin de subasta se muestra sólo en hora de Bolivia, en la tarjeta y en las fichas. La del yard se quita de la interfaz; `yard_time_zone` sigue sirviendo para calcular el instante.
+- **2026-12-19 · Fotos en la tarjeta.** Una foto por tarjeta hasta que la persona la toca, y entonces sólo las dos vecinas: cada foto es egress. China y Oficina traen todas las filas de fotos con la página; dealer las pide por tanda (la RPC sólo trae la portada).

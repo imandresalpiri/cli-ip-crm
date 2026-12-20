@@ -8654,3 +8654,125 @@ export function setTableReadable(
       : `revoke select on public.${table} from authenticated`,
   )
 }
+
+// ── Las fotos en las tarjetas de `/vehiculos` (e2e/vehiculos-tarjeta-fotos.spec.ts) ──
+
+const TARJETA_PREFIX = 'E2E TARJETA'
+
+/** Tres archivos reales de `public/img`; el query los distingue para contar cuál se pidió. */
+const TARJETA_FILES = [
+  '/img/hero.jpg',
+  '/img/logo_ip.png',
+  '/img/logo_ip-dark.png',
+]
+
+export type TarjetaOrigin = 'usa' | 'china' | 'oficina' | 'dealer'
+/** Cuántas fotos tiene cada tarjeta sembrada; `rota` = dos, y la primera no existe. */
+export type TarjetaKind = 'tres' | 'una' | 'cero' | 'rota'
+
+export interface TarjetaCard {
+  id: string
+  name: string
+  photos: string[]
+}
+
+export type TarjetaFotosFixture = Record<
+  TarjetaOrigin,
+  { q: string; cards: Record<TarjetaKind, TarjetaCard> }
+>
+
+export function cleanupTarjetaFotos(): void {
+  psql(`
+    delete from vehicles where name like '${TARJETA_PREFIX}%';
+    delete from catalog_vehicles where description like '${TARJETA_PREFIX}%';
+    delete from catalog_categories where name like '${TARJETA_PREFIX}%';
+    delete from office_vehicles where title like '${TARJETA_PREFIX}%';
+    delete from dealer_vehicles where title like '${TARJETA_PREFIX}%';
+  `)
+}
+
+/** En los cuatro orígenes, una tarjeta con tres fotos, una con una, una sin fotos y una con la primera rota. */
+export function seedTarjetaFotos(): TarjetaFotosFixture {
+  cleanupTarjetaFotos()
+  const ts = Date.now()
+  const categoryId = psql(`
+    insert into catalog_categories (name, created_by, is_active)
+    values ('${TARJETA_PREFIX} categoría ${ts}', ${OWNER_ID_SQL}, true) returning id`)
+
+  const photosOf = (origin: TarjetaOrigin, kind: TarjetaKind): string[] => {
+    const tag = (n: number) => `?e2e=tarjeta-${origin}-${kind}-${n}`
+    const real = (n: number) => `${TARJETA_FILES[n]}${tag(n)}`
+    if (kind === 'cero') {
+      return []
+    }
+    if (kind === 'una') {
+      return [real(0)]
+    }
+    if (kind === 'rota') {
+      return [`/img/no-existe.png${tag(0)}`, real(1)]
+    }
+    return [real(0), real(1), real(2)]
+  }
+
+  const insert: Record<
+    TarjetaOrigin,
+    (name: string, photos: string[]) => string
+  > = {
+    usa: (name, photos) => {
+      const columns = [0, 1, 2].map((n) => sqlOrNull(photos[n])).join(', ')
+      return psql(`
+        insert into vehicles (lot, name, image_url, image_url_2, image_url_3, created_by)
+        values (${sqlText(name)}, ${sqlText(name)}, ${columns}, ${OWNER_ID_SQL}) returning id`)
+    },
+    china: (name, photos) => {
+      const id = psql(`
+        insert into catalog_vehicles (category_id, description, fob_usd, created_by)
+        values ('${categoryId}', ${sqlText(name)}, 9000, ${OWNER_ID_SQL}) returning id`)
+      photos.forEach((url, i) =>
+        psql(`insert into catalog_vehicle_images (catalog_vehicle_id, url, sort_order)
+              values ('${id}', ${sqlText(url)}, ${i})`),
+      )
+      return id
+    },
+    oficina: (name, photos) => {
+      const id = psql(`
+        insert into office_vehicles (title, brand, price_usd, created_by)
+        values (${sqlText(name)}, 'Toyota', 9000, ${OWNER_ID_SQL}) returning id`)
+      photos.forEach((url, i) =>
+        psql(`insert into office_vehicle_images (office_vehicle_id, url, sort_order)
+              values ('${id}', ${sqlText(url)}, ${i})`),
+      )
+      return id
+    },
+    dealer: (name, photos) => {
+      const id = seedDealerVehicle({ title: name, priceNewUsd: 9000 })
+      photos.forEach((url, i) => seedDealerImage(id, url, i))
+      return id
+    },
+  }
+
+  const origin = (o: TarjetaOrigin) => {
+    const q = `${TARJETA_PREFIX} ${o} ${ts}`
+    const card = (kind: TarjetaKind): TarjetaCard => {
+      const name = `${q} ${kind}`
+      const photos = photosOf(o, kind)
+      return { id: insert[o](name, photos), name, photos }
+    }
+    return {
+      q,
+      cards: {
+        tres: card('tres'),
+        una: card('una'),
+        cero: card('cero'),
+        rota: card('rota'),
+      },
+    }
+  }
+
+  return {
+    usa: origin('usa'),
+    china: origin('china'),
+    oficina: origin('oficina'),
+    dealer: origin('dealer'),
+  }
+}

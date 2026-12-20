@@ -3,6 +3,7 @@
 import { Car, Clock } from 'lucide-react'
 import { StatePill } from '@/components/ui/ui'
 import { CardLink } from '@/components/ui/card-link'
+import { PhotoCarousel } from '@/components/ui/photo-carousel'
 import {
   VisitedBadge,
   VisitedDot,
@@ -19,6 +20,7 @@ import {
   FALLBACK_QUOTE_EXCHANGE_LABELS,
   rateForMode,
 } from '@/features/configuracion/lib/quote-settings'
+import { vehicleImageUrls } from '@/features/vehiculos/lib/vehicle-images'
 import type {
   ExchangeMode,
   QuoteWithLinks,
@@ -28,8 +30,9 @@ import type { ResSummary } from '@/features/vehiculos/types'
 
 /**
  * Tarjeta de un vehículo en la grilla del inventario. Altura fija: solo
- * prioridad 1 (foto, título, lote, precio actual, estado, hora de subasta).
- * Todo lo demás vive en la página del vehículo, que abre toda la tarjeta.
+ * prioridad 1 (fotos, título, lote, precio actual, estado, hora de subasta).
+ * Todo lo demás vive en la página del vehículo, que abre la tarjeta fuera de las
+ * fotos (`PhotoCarousel`).
  */
 export function VehicleCard({
   vehicle: v,
@@ -86,32 +89,22 @@ export function VehicleCard({
       <div
         className={`card relative flex h-full flex-col overflow-hidden transition-all group-hover:border-(--color-line-strong) group-hover:shadow-md ${visitedCardClass(visited)}`}
       >
-        <div
-          className={`relative aspect-16/10 shrink-0 bg-(--color-surface-2)`}
+        <PhotoCarousel
+          images={vehicleImageUrls(v)}
+          alt={v.name}
+          fallback={<Car size={36} />}
+          className="aspect-16/10 shrink-0"
         >
-          {v.image_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={v.image_url}
-              alt={v.name}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-(--color-ink-faint)">
-              <Car size={36} />
-            </div>
-          )}
-
-          <span className="absolute right-2 top-2 rounded bg-black/60 px-2 py-0.5 text-[0.65rem] font-medium text-white">
+          <span className="pointer-events-none absolute right-2 top-2 z-20 rounded bg-black/60 px-2 py-0.5 text-[0.65rem] font-medium text-white">
             Lote {v.lot}
           </span>
 
           {visitedAt != null && (
-            <span className="absolute left-2 top-2 z-10">
+            <span className="absolute left-2 top-2 z-20">
               <VisitedBadge at={visitedAt} last={isLastVisited} onImage />
             </span>
           )}
-        </div>
+        </PhotoCarousel>
 
         <div className="flex h-[168px] flex-col gap-2 overflow-hidden p-4">
           <div className="flex items-start justify-between gap-2">

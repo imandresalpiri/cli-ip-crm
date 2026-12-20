@@ -46,7 +46,7 @@ ninguna pantalla lo escribe.
   que sus filtros recordados no se mezclen.
 - Salir de la ficha por un enlace con el precio sin guardar pide confirmar (`hooks/use-unsaved-price-guard.ts`); el «Atrás» del
   navegador no se cubre.
-- **Oficina** se pagina en el servidor (`queries/office-vehicles.ts`, portada en el mismo viaje); admin y owner ven también las
+- **Oficina** se pagina en el servidor (`queries/office-vehicles.ts`, fotos en el mismo viaje); admin y owner ven también las
   inactivas. El picker del cotizador tiene su copia en `office-vehicles.client.ts`: si cambia el `SELECT`, cambian los dos.
 - **China** se pide desde el navegador con `fetchCatalogVehicles`, paginada; la página vive en `?page=`.
 - La grilla de China no reutiliza `CatalogPickerList`: su API es «vincular a la cotización».
@@ -84,10 +84,11 @@ Tabla propia: no va a la papelera (se archiva; se borra sólo sin cotizaciones) 
 
 - La lista se lee desde el navegador con `hooks/use-dealer-vehicle-list` (el mismo del cotizador) y la RPC
   `search_dealer_vehicles`, que usa también el buscador global: una sola forma de buscar.
-- **Un pedido por página**: portada dentro de la RPC, sin conteo; se pide `limit + 1`. El cursor es `created_at` **como texto**
-  (un `Date` pierde microsegundos y repite o salta filas). El e2e exige un solo pedido.
+- **Una RPC por página**: portada dentro de la RPC, sin conteo; se pide `limit + 1`. El cursor es `created_at` **como texto**
+  (un `Date` pierde microsegundos y repite o salta filas). El e2e exige una RPC y una consulta de fotos.
 - Cotas sólo en `lib/dealer-vehicle-limits.ts` (paridad con el SQL): página, tope de la RPC, tope de dibujo (al llegar, pide afinar
   la búsqueda), fotos por ficha y mínimo de letras para buscar.
+- Las demás fotos de la tarjeta se piden aparte, una consulta por tanda (`hooks/use-dealer-card-photos`), nunca una por tarjeta.
 - Ninguna revalidación alcanza esa lista: tras mutar se vuelve a pedir (`refreshToken`), sin `router.refresh()`.
 - Los lotes de «Cargar más» se guardan en `?page=`, para que volver de una ficha deje la lista igual.
 - La ficha la lee el servidor por id: «no existe» es un 404 y «falló la lectura» ofrece «Reintentar».

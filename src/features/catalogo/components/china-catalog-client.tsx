@@ -138,6 +138,7 @@ export function ChinaCatalogClient({
       condition: condition ?? undefined,
       page,
       includeInactive: canManage,
+      allImages: true,
     })
       .then((res) => {
         if (!active) {
