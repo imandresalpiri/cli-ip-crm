@@ -697,11 +697,12 @@ preparar_worktree() {
 
 preparar_carril() {
   local salida rc
-  # `9>&-`: lo que preparar.sh deje corriendo no retiene el turno de la máquina.
-  salida=$(cd "$WT" && bash scripts/worktree/preparar.sh 2>&1 9>&-)
+  # `9>&-`: lo que preparar.sh deje corriendo no retiene el turno de la máquina. La letra que la tarea tuvo antes se pide de nuevo: la
+  # sesión que se sigue o se retoma la tiene anotada, con sus puertos y contenedores.
+  salida=$(cd "$WT" && CARRIL_PREFERIDO="$(est_get "$ID" carril)" bash scripts/worktree/preparar.sh 2>&1 9>&-)
   rc=$?
   printf '%s\n%s\n' "--- $(date '+%F %T')" "$salida" >>"$EST/$ID/preparar.log"
-  [ "$rc" = 0 ] && { est_del "$ID" fallos_carril; return 0; }
+  [ "$rc" = 0 ] && { est_del "$ID" fallos_carril; recordar_carril; return 0; }
   if grep -q 'tres carriles' <<<"$salida"; then
     est_set "$ID" espera_carril_hasta $(($(date +%s) + 180))
     volver "los tres carriles están ocupados (¿tienes uno abierto con Orca?)"
@@ -722,6 +723,40 @@ preparar_carril() {
 
 soltar_carril() { [ -f "$WT/.env.carril" ] && (cd "$WT" && bash scripts/worktree/quitar.sh >>"$EST/$ID/preparar.log" 2>&1 9>&-); return 0; }
 
+letra_del_carril() { sed -n 's/^CARRIL=//p' "$WT/.env.carril" 2>/dev/null | head -n 1; }
+
+# La letra del carril recién preparado; si no es la que tenía, la anterior queda para avisarlo en los prompts (bloque_del_carril).
+recordar_carril() {
+  local letra antes
+  letra=$(letra_del_carril)
+  [ -n "$letra" ] || return 0
+  antes=$(est_get "$ID" carril)
+  if [ -n "$antes" ] && [ "$antes" != "$letra" ]; then
+    est_set "$ID" carril_anterior "$antes"
+    log "$ID: el carril cambió de $antes a $letra"
+  fi
+  est_set "$ID" carril "$letra"
+}
+
+# Lo que va en {{CARRIL}} de los prompts que siguen, retoman o arreglan con el carril rehecho: el de ahora, tal como lo dice su
+# .env.carril. Sin el archivo, nada.
+bloque_del_carril() {
+  local letra antes
+  letra=$(letra_del_carril)
+  [ -n "$letra" ] || return 0
+  cat <<FIN
+**Tu carril ahora es el $letra** (de \`.env.carril\`). Usa sólo este \`project_id\` (contenedores \`supabase_*_<project_id>\`) y estos puertos, no los que tengas anotados:
+
+\`\`\`
+$(grep -E '^(SUPABASE_PROJECT_ID|[A-Z0-9_]*PORT|PUERTO_APP)=' "$WT/.env.carril")
+\`\`\`
+FIN
+  antes=$(est_get "$ID" carril_anterior)
+  if [ -n "$antes" ] && [ "$antes" != "$letra" ]; then
+    printf '\n**La letra cambió: esta tarea tuvo el carril %s.** Ése y sus puertos pueden ser ahora de otra tarea: no escribas ahí.\n' "$antes"
+  fi
+}
+
 reemplazar() { # plantilla → prompt (las llaves {{X}} se reemplazan)
   local t
   t=$(<"$1")
@@ -736,6 +771,7 @@ reemplazar() { # plantilla → prompt (las llaves {{X}} se reemplazan)
   local sin_cambios=""
   [ "$(campo "$SPEC" cierre)" = verificar ] && sin_cambios=$(<"$PROMPTS/sin-cambios.md")$'\n'
   t=${t//$'{{SIN_CAMBIOS}}\n'/$sin_cambios}
+  t=${t//'{{CARRIL}}'/$(bloque_del_carril)}
   t=${t//'{{ID}}'/$ID}
   t=${t//'{{TITULO}}'/$TITULO}
   t=${t//'{{RAMA}}'/$RAMA}
@@ -963,6 +999,7 @@ contexto_retomar() { # retomar.md con el motivo y la respuesta de la persona a l
   local t respuesta="(Esta retoma no viene de una respuesta de la persona.)"
   [ -s "$EST/$ID/respuesta.md" ] && respuesta=$(<"$EST/$ID/respuesta.md")
   t=$(<"$PROMPTS/retomar.md")
+  t=${t//'{{CARRIL}}'/$(bloque_del_carril)}
   t=${t//'{{MOTIVO_RETOMAR}}'/$(est_get "$ID" motivo_retomar)}
   printf '%s' "${t//'{{RESPUESTA}}'/$respuesta}"
 }

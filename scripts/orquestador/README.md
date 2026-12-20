@@ -504,6 +504,11 @@ Si el servicio no encuentra `claude`, `pnpm` o `node`, agrega sus rutas a `PATH_
     hay `session_id`, si ya se siguió `MAX_SEGUIR` veces, si el cuerpo de la spec cambió desde el corte o si el `--resume` falla (sale
     en el mismo lanzamiento). La marca se consume al seguirla: sólo un corte de red la conserva; `parar`, `reintentar`, trabarla o un
     motivo de arreglo nuevo la borran. La sesión de plan y la redacción de un pedido no se siguen.
+- **La letra del carril se recuerda** (`preparar_carril`, `recordar_carril`): `estado/<ID>/carril` guarda la del último carril preparado y
+  al volver a lanzar la tarea `preparar.sh` la recibe en `CARRIL_PREFERIDO`: la toma si está libre y, si no, la primera libre. Los
+  prompts que siguen, retoman o arreglan (`{{CARRIL}}`, `bloque_del_carril`) dicen la letra, el `project_id` y los puertos de su
+  `.env.carril`, y avisan si la tarea tuvo otra letra. El hook de Bash rechaza además escribir con `docker` en los contenedores de otro
+  carril.
 - **Un corte de internet no gasta retomas** (`es_corte_de_red`, `marcar_sin_red`, `probar_red`): una sesión que termina mal con un `result`
   de error de conexión a la API (`EAI_AGAIN`, `ENOTFOUND`, `ECONNREFUSED`, `ECONNRESET`, `ETIMEDOUT`, «Can't reach the API server»; o, sin
   `result`, el mismo texto en su `.err`) no suma a `retomas` ni a `arreglos`: la tarea vuelve a su estado previo y se escribe

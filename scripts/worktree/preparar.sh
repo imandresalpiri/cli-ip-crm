@@ -5,7 +5,9 @@
 #
 #   bash scripts/worktree/preparar.sh [<carril>]
 #
-# Sin carril: el que ya tenía este worktree (su .env.carril); si no, la primera letra libre entre a, b y c.
+# Sin carril: el que ya tenía este worktree (su .env.carril); si no, el de CARRIL_PREFERIDO (la letra que la tarea tuvo antes: la pide
+# el orquestador al retomarla) si está libre; si no, la primera letra libre entre a, b y c. Va por el entorno y no como argumento para
+# que el preparar.sh de una rama anterior a la preferencia la ignore en vez de caer.
 #
 # 1) `pnpm install` si falta y la CLI fijada (package.json: supabase 2.109.1). 2) `.env.carril`: project_id `cli-ip-crm-<carril>` y sus
 # puertos (scripts/lib/stack-local.mjs). 3) `supabase start` del carril, sin Studio, imgproxy ni logs. 4) `.env`, por lista blanca: lo de
@@ -47,7 +49,8 @@ flock -w 120 9 || falta "otro preparar.sh retiene el candado de los carriles hac
 [ -n "$CARRIL" ] || CARRIL=$(carril_de "$RAIZ")
 if [ -z "$CARRIL" ]; then
   usados=$(git worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r dir; do carril_de "$dir"; done)
-  for letra in a b c; do
+  for letra in "${CARRIL_PREFERIDO:-}" a b c; do
+    case "$letra" in a | b | c) ;; *) continue ;; esac
     grep -qx "$letra" <<<"$usados" || { CARRIL=$letra; break; }
   done
   [ -n "$CARRIL" ] || falta "los tres carriles (a, b y c) están en uso: quita uno con scripts/worktree/quitar.sh en su worktree."

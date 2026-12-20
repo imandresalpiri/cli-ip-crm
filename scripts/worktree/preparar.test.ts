@@ -252,6 +252,38 @@ describe('preparar.sh', () => {
     expect(readFileSync(join(a, '.env.carril'), 'utf8')).toContain('CARRIL=a')
   })
 
+  const letraDe = (dir: string) =>
+    /^CARRIL=(.*)$/m.exec(readFileSync(join(dir, '.env.carril'), 'utf8'))?.[1]
+
+  it('CARRIL_PREFERIDO: la toma si está libre; si la tiene otro o no es una letra de carril, la primera libre', () => {
+    const p = nuevaPrincipal()
+    const [uno, dos, tres] = ['uno', 'dos', 'tres'].map((n) =>
+      nuevoWorktree(p, n),
+    ) as [string, string, string]
+    expect(preparar(p, uno, { CARRIL_PREFERIDO: 'c' }).status).toBe(0)
+    expect(letraDe(uno)).toBe('c')
+    const ocupada = preparar(p, dos, { CARRIL_PREFERIDO: 'c' })
+    expect(ocupada.status, ocupada.stderr).toBe(0)
+    expect(letraDe(dos)).toBe('a')
+    expect(preparar(p, tres, { CARRIL_PREFERIDO: 'z' }).status).toBe(0)
+    expect(letraDe(tres)).toBe('b')
+    // El carril que el worktree ya tiene manda sobre la preferencia: su stack está arriba.
+    expect(preparar(p, uno, { CARRIL_PREFERIDO: 'b' }).status).toBe(0)
+    expect(letraDe(uno)).toBe('c')
+  })
+
+  it('con los tres carriles ocupados, pedir uno tampoco lo comparte', () => {
+    const p = nuevaPrincipal()
+    for (const n of ['uno', 'dos', 'tres']) {
+      expect(preparar(p, nuevoWorktree(p, n)).status).toBe(0)
+    }
+    const cuarto = nuevoWorktree(p, 'cuatro')
+    const r = preparar(p, cuarto, { CARRIL_PREFERIDO: 'a' })
+    expect(r.status).toBe(64)
+    expect(r.stderr).toMatch(/tres carriles/)
+    expect(existsSync(join(cuarto, '.env.carril'))).toBe(false)
+  })
+
   it('en la principal no hace nada y sale con 64', () => {
     const p = nuevaPrincipal()
     const r = preparar(p, p.principal)

@@ -393,3 +393,38 @@ export const EN_UN_CARRIL = {
     'bash scripts/candado.sh x -- supabase projects list',
   ],
 }
+
+// Docker desde el carril «a»: lo suyo se toca, lo de otro carril sólo se lee (es de otra tarea).
+export const DOCKER_EN_UN_CARRIL = {
+  PASA: [
+    'docker exec supabase_db_cli-ip-crm-a psql -U postgres -c "select 1"',
+    'docker stop supabase_db_cli-ip-crm-a',
+    'docker rm -f supabase_edge_runtime_cli-ip-crm-a',
+    'docker cp supabase_db_cli-ip-crm-a:/var/lib/x .',
+    'docker ps -a --filter name=_cli-ip-crm-b',
+    'docker inspect supabase_db_cli-ip-crm-b',
+    'docker logs supabase_kong_cli-ip-crm-b',
+    'docker container inspect supabase_db_cli-ip-crm-b',
+    // copiar desde un contenedor es leerlo
+    'docker cp supabase_db_cli-ip-crm-b:/var/lib/x .',
+  ],
+  BLOQUEA: [
+    'docker exec supabase_db_cli-ip-crm-b psql -U postgres -c "delete from leads"',
+    'docker exec -i supabase_db_cli-ip-crm-c psql -U postgres < x.sql',
+    'docker stop supabase_db_cli-ip-crm-b',
+    'docker container stop supabase_kong_cli-ip-crm-b',
+    'docker rm -f supabase_edge_runtime_cli-ip-crm-b',
+    'docker restart supabase_auth_cli-ip-crm-c',
+    'docker kill supabase_db_cli-ip-crm-b',
+    'docker cp x.sql supabase_db_cli-ip-crm-b:/tmp/x.sql',
+    'docker stop supabase_db_cli-ip-crm-a supabase_db_cli-ip-crm-b',
+    'echo x | docker exec -i supabase_db_cli-ip-crm-b psql -U postgres',
+    // detrás de timeout o de una palabra del shell, y partido en dos líneas
+    'timeout 60 docker exec supabase_db_cli-ip-crm-b psql -U postgres -c "select 1"',
+    'timeout -k 5 --signal=KILL 60s docker stop supabase_db_cli-ip-crm-b',
+    'for f in *.sql; do docker exec -i supabase_db_cli-ip-crm-b psql -U postgres < "$f"; done',
+    'if true; then docker stop supabase_db_cli-ip-crm-b; fi',
+    'until docker exec supabase_db_cli-ip-crm-b pg_isready; do true; done',
+    'docker exec -i \\\n  supabase_db_cli-ip-crm-b psql -U postgres -c "select 1"',
+  ],
+}

@@ -96,7 +96,7 @@ seguir_tras_limite() {
   n=$(($(num "$ID" sesiones) + 1))
   est_set "$ID" sesiones "$n"
   p="$EST/$ID/prompt-$n-seguir.md"
-  cp "$PROMPTS/seguir-tras-limite.md" "$p"
+  reemplazar "$PROMPTS/seguir-tras-limite.md" >"$p"
   log "$ID: sigo la sesión $id con --resume ($SEGUIDAS/${MAX_SEGUIR:-2}): la cortó el límite del plan"
   TRAS_LIMITE=$marca claude_en_el_worktree "sesion-$n-seguir" "$modelo" "$effort" "$modo" "$p" --resume "$id" "${extra[@]}" || rc=$?
   case "$rc" in

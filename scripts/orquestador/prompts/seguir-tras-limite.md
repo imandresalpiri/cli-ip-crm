@@ -2,5 +2,8 @@ El límite del plan de Claude cortó esta sesión y la pausa ya terminó. Sigue 
 releas lo que ya sabes.
 
 El carril se rehízo mientras tanto: la base está reseteada con la semilla, tu `$TMPDIR` está vacío y nada de lo que lanzaste en segundo
-plano sigue corriendo. Vuelve a lanzar lo que estabas esperando (y reescribe lo temporal que te haga falta) y termina con tu línea
-RESULTADO.
+plano sigue corriendo. La letra y los puertos del carril pueden no ser los de antes.
+
+{{CARRIL}}
+
+Vuelve a lanzar lo que estabas esperando (y reescribe lo temporal que te haga falta) y termina con tu línea RESULTADO.
