@@ -4,6 +4,8 @@ Eres una sesión autónoma del orquestador de cli-ip-crm. **Nadie va a contestar
 integró; el motivo está abajo. Trabajas en el worktree `{{WT}}`, que vuelve a ser un carril listo (Supabase propio, base reseteada con
 la semilla).
 
+{{CARRIL}}
+
 **Producción (base, Vercel, secretos) es de la persona; una sesión no la lee ni la escribe.**
 
 En una sesión larga el contexto se compacta y se pierde el texto literal de este prompt: **si se compactó tu contexto, relee el motivo y la spec en `{{PROMPT}}`** (este mismo prompt, guardado).

@@ -1,5 +1,12 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import {
   esperar,
@@ -241,7 +248,7 @@ it(
     expect(estado(a, 'T1')).toBe('')
     expect(estado(a, 'T2')).toBe('')
     expect(
-      sesiones(m).filter((s) => s.pwd.includes('/T1') || s.pwd.includes('/T2')),
+      sesiones(m).filter((s) => s.pwd.endsWith('/T1') || s.pwd.endsWith('/T2')),
     ).toHaveLength(0)
     expect(avisos(a, 'Pausa: uso semanal')).toBe(1)
 
@@ -277,4 +284,136 @@ it(
     m = undefined
   },
   TIEMPO * 2,
+)
+
+// Los guiones de carril de verdad en el repo de prueba. Falsos: pnpm (su `install` arma node_modules con los dos paquetes que usan
+// y una CLI de Supabase que no arranca nada) y docker (quitar.sh lo consulta: nunca el de la máquina).
+function conCarrilesDeVerdad(mm: Maquina, r: Repo) {
+  const raiz = resolve(import.meta.dirname, '../..')
+  for (const f of [
+    'scripts/worktree/preparar.sh',
+    'scripts/worktree/quitar.sh',
+    'scripts/lib/carril.sh',
+    'scripts/lib/stack-local.mjs',
+    'scripts/lib/env-de-prueba.mjs',
+    'scripts/proyecto/manifiesto.mjs',
+    '.proyecto/proyecto.yaml',
+    'supabase/config.toml',
+  ]) {
+    mkdirSync(dirname(join(r.ruta, f)), { recursive: true })
+    copyFileSync(join(raiz, f), join(r.ruta, f))
+  }
+  const { devDependencies } = JSON.parse(
+    readFileSync(join(raiz, 'package.json'), 'utf8'),
+  ) as { devDependencies: Record<string, string> }
+  writeFileSync(
+    join(r.ruta, 'package.json'),
+    JSON.stringify({
+      devDependencies: { supabase: devDependencies['supabase'] },
+    }),
+  )
+  writeFileSync(
+    join(r.ruta, '.gitignore'),
+    '.orquestador/\n.env*\nnode_modules\n',
+  )
+  writeFileSync(
+    join(mm.bin, 'supabase-falsa'),
+    `#!/usr/bin/env bash
+case "$*" in
+  --version) echo "${devDependencies['supabase']}" ;;
+  "status -o env") printf 'API_URL="http://127.0.0.1:%s"\\nANON_KEY="anon"\\nSERVICE_ROLE_KEY="servicio"\\n' "$SUPABASE_API_PORT" ;;
+esac
+`,
+    { mode: 0o755 },
+  )
+  writeFileSync(
+    join(mm.bin, 'pnpm'),
+    `#!/usr/bin/env bash
+case " $* " in
+  *" install "*)
+    mkdir -p node_modules/.bin
+    ln -s ${raiz}/node_modules/yaml ${raiz}/node_modules/web-push node_modules/
+    cp ${join(mm.bin, 'supabase-falsa')} node_modules/.bin/supabase ;;
+esac
+`,
+    { mode: 0o755 },
+  )
+  writeFileSync(join(mm.bin, 'docker'), '#!/usr/bin/env bash\nexit 0\n', {
+    mode: 0o755,
+  })
+  const git = (...args: string[]) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=prueba',
+        '-c',
+        'user.email=prueba@ejemplo.test',
+        ...args,
+      ],
+      { cwd: r.ruta, stdio: 'pipe' },
+    )
+  git('add', '-A')
+  git('commit', '-q', '-m', 'carriles de verdad')
+  git('push', '-q', 'origin', 'main')
+}
+
+it(
+  'dos tareas que se pausan y vuelven en otro orden conservan su letra; si otro la tiene, el prompt lo avisa',
+  async () => {
+    m = maquina()
+    const a = repo(m, 'uno')
+    conCarrilesDeVerdad(m, a)
+    tarea(a, 'T1')
+    tarea(a, 'T2')
+    const carrilDe = (id: string) =>
+      /^CARRIL=(.*)$/m.exec(
+        leer(join(a.datos, 'worktrees', id, '.env.carril')),
+      )?.[1]
+    const extra = {
+      CLAUDE_FALSO_MODO: 'limite-evento',
+      CLAUDE_FALSO_RESETS: String(ahora() + 3600),
+      CLAUDE_FALSO_DUERME: '4',
+    }
+    lanzarGuion(a, extra, 'correr', 'T1')
+    expect(await esperar(() => carrilDe('T1') === 'a')).toBe(true)
+    lanzarGuion(a, extra, 'correr', 'T2')
+    expect(await esperar(() => carrilDe('T2') === 'b')).toBe(true)
+    expect(
+      await esperar(() =>
+        ['T1', 'T2'].every(
+          (id) => estado(a, id) === 'por_retomar' && carrilDe(id) === undefined,
+        ),
+      ),
+    ).toBe(true)
+
+    const prompt = join(m.raiz, 'prompt.md')
+    const volver = (id: string) => {
+      writeFileSync(estadoDeLaMaquina(m!, 'pausa-hasta'), `${ahora() - 60}\n`)
+      writeFileSync(join(a.datos, 'estado', id, 'previo'), 'por_retomar\n')
+      orq(a, { CLAUDE_FALSO_PROMPT: prompt }, 'correr', id)
+      expect(estado(a, id), logDe(a)).toBe('trabada')
+      return leer(prompt)
+    }
+    // T2 vuelve primero, con la «a» libre: igual toma la suya.
+    const deT2 = volver('T2')
+    expect(estado(a, 'T2', 'carril')).toBe('b')
+    expect(deT2).toContain('Sigue donde quedaste')
+    expect(deT2).toContain('SUPABASE_PROJECT_ID=cli-ip-crm-b')
+    expect(deT2).toContain('SUPABASE_DB_PORT=54542')
+    expect(deT2).not.toContain('La letra cambió')
+
+    // Otro worktree se quedó con la «a» de T1.
+    const ajeno = join(m.raiz, 'ajeno')
+    execFileSync('git', ['worktree', 'add', '-q', '-b', 'ajeno', ajeno], {
+      cwd: a.ruta,
+      stdio: 'pipe',
+    })
+    writeFileSync(join(ajeno, '.env.carril'), 'CARRIL=a\n')
+    const deT1 = volver('T1')
+    expect(estado(a, 'T1', 'carril')).toBe('b')
+    expect(deT1).toContain('SUPABASE_PROJECT_ID=cli-ip-crm-b')
+    expect(deT1).toContain('La letra cambió: esta tarea tuvo el carril a.')
+  },
+  TIEMPO,
 )
