@@ -64,11 +64,13 @@ persona. Si la tarea no se puede hacer bien sin una, termina trabada y di cuál,
   `timeout` de 600000: en segundo plano cada corrida termina en un aviso que relee todo el contexto de la sesión.
 - Lo temporal (logs, capturas, guiones de prueba) va en `$TMPDIR`, que es de esta tarea; nunca en `/tmp`, que es de toda la máquina.
 - Nadie prueba a mano. Lo que sería «pruébalo tú» es un e2e.
-- **Capturas, si la tarea toca interfaz:** antes y después de cada pantalla que cambia, en 1280 y en 390 px de ancho. «Antes» es
-  `origin/main` y «después» tu rama, las dos en la app de tu carril y **sólo con datos sembrados como los siembran los e2e** (nunca otra
-  base: el repo es público). Guárdalas en `$TMPDIR/capturas/` con el nombre `<antes|despues>-<pantalla>-<1280|390>.png` y súbelas con
-  `node scripts/flujo/capturas.mjs {{ID}} $TMPDIR/capturas`: van a la rama `capturas/{{ID}}` (sin código; se borra al cerrar la tanda) y
-  el guion imprime la tabla en markdown que va en el cuerpo del PR, sección «Capturas». Míralas antes de publicar y di en el PR qué viste.
+- **Capturas, si la tarea toca interfaz:** antes y después de cada pantalla que cambia, en 1280 y en 390 px de ancho, con un comando:
+  escribe las pantallas en `$TMPDIR/escenas.ts` (el formato, en `scripts/flujo/capturas-corredor.ts`) y corre
+  `node scripts/flujo/tomar-capturas.mjs "$TMPDIR/escenas.ts"` (compila tu rama y `origin/main`: con `timeout` de 600000). No escribas
+  un spec de capturas propio. Súbelas con `node scripts/flujo/capturas.mjs {{ID}} "$TMPDIR/capturas"`: van a la rama `capturas/{{ID}}`
+  (sin código; se borra al cerrar la tanda) y el guion imprime la tabla en markdown que va en el cuerpo del PR, sección «Capturas».
+  El repo es público: sólo datos sembrados como los siembran los e2e. Míralas antes de publicar y di en el PR qué viste.
+  `publicar.sh` no publica una rama que toca `.tsx` o `.css` de `src/` sin esa sección o una línea `Sin capturas: <motivo>`.
 - Permisos, RLS, `security definer`, una fórmula o dinero: antes de publicar, una segunda lectura con el agente `revisor` (Agent,
   subagent_type `revisor`) sobre `git diff origin/main...HEAD`; aplica lo que encuentre que sea real.
 - **Un archivo versionado que `.gitignore` ignora** (`git ls-files -ci --exclude-standard` lo lista; `pnpm test` cae en `scripts/guardas/ignorados.test.ts`): no lo restaures a mano ni lo rodees; sácalo con `git rm --cached <archivo>` en un commit `chore` aparte.
