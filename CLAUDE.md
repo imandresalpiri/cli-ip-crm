@@ -16,7 +16,8 @@ Terminado = **PR integrado en `main`** (cola de integración y CI en verde: `doc
 Next.js 16 (App Router) · React 19 (React Compiler) · TypeScript `strict` · Supabase · Tailwind 4 · nuqs · **pnpm** · Node 24.
 
 `pnpm dev` · `pnpm build` · `pnpm typecheck` · `pnpm run lint` (`lint:fix`) · `pnpm format` · `pnpm test` · `pnpm test:e2e [specs]` ·
-`pnpm gen:types` · `pnpm gen:sql-snapshot` · en un carril: `pnpm db:reset`, `pnpm verify:demo`.
+`pnpm gen:types` · `pnpm gen:sql-snapshot` · en un carril: `pnpm db:reset`, `pnpm verify:demo`, `pnpm contrato:foto`,
+`pnpm contrato:probar`.
 
 Todo commit deja `typecheck`, `lint` y `build` en **0 errores y 0 warnings**, con mensaje `tipo(scope): descripción` en español.
 
@@ -35,7 +36,7 @@ Todo commit deja `typecheck`, `lint` y `build` en **0 errores y 0 warnings**, co
 - **Conflicto de edición = `PT409`, nunca `40001`.**
 - **Toda búsqueda tiene un índice y ninguna respuesta se trunca en silencio** (PostgREST corta en 1000).
 - **Storage**: los documentos (evidencia) son privados y no se comprimen; no se borra un objeto sin contar sus referencias.
-- **No editar a mano** `database.generated.ts` ni `schema-snapshot.json`; los tipos se importan de `@/types/database`.
+- **No editar a mano** `database.generated.ts`, `schema-snapshot.json` ni `contratos/web-base.sql`; los tipos se importan de `@/types/database`.
 - **`!= null` es deliberado** (null y undefined a la vez).
 
 ## Arquitectura por features
@@ -73,6 +74,7 @@ Se cargan solas al tocar sus rutas; Codex las lee a mano.
 | `ui.md`                     | Color y badges · Componentes · Filtros · Volver al contexto anterior (`returnTo`)          |
 | `imagenes.md`               | Imágenes subidas por el usuario · Storage · Las cuatro capas contra huérfanos              |
 | `escala.md`                 | Índices y truncamiento                                                                     |
+| `contratos.md`              | El contrato `web` con `cli-ip-web` y la foto del esquema (`contratos/`)                    |
 
 Además: `docs/FLUJO.md` (ramas, ganchos, hook, CI), `docs/DECISIONES.md`, `docs/LECCIONES.md`, `docs/PENDIENTES.md`, `docs/MAPA.md`
 (generado: `bash scripts/mapa.sh`).

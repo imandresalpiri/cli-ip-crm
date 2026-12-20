@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -381,6 +382,10 @@ esac
       ],
       { cwd: r.ruta, stdio: 'pipe' },
     )
+  // El manifiesto tiene dos repos: el propio se elige por el nombre del remoto.
+  const origen = join(mm.raiz, 'cli-ip-crm.git')
+  symlinkSync(r.origen, origen)
+  git('remote', 'set-url', 'origin', origen)
   git('add', '-A')
   git('commit', '-q', '-m', 'carriles de verdad')
   git('push', '-q', 'origin', 'main')

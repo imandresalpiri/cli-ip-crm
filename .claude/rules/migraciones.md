@@ -54,6 +54,8 @@ principal no se lee nunca) y resetea su base. `pnpm dev` y `pnpm test:e2e` usan 
    guarda el sha256 de `supabase/migrations/*.sql` y `test/sql-parity/snapshot-freshness.test.ts` falla mientras no se regenere. Por lo
    mismo, **una migración ya integrada no se edita, ni un comentario**. Sus citas a un doc borrado se leen con
    `git show docs-hasta-2026-12:docs/<archivo>`.
+5. `pnpm contrato:foto` (regenera `contratos/web-base.sql`, la base de `cli-ip-web`): tampoco es opcional, lleva el mismo sha256.
+6. `pnpm contrato:probar`, si toca el schema `web`: lo que rompe una versión publicada va en una nueva ([`contratos.md`](contratos.md)).
 
 ## Migraciones: `anon` siempre cerrado
 

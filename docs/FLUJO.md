@@ -68,7 +68,8 @@ Una tarea que toca interfaz deja el antes y el después de cada pantalla que cam
 | Al parar (hook `Stop`)       | Árbol sucio: typecheck, ESLint y `vitest related` de lo cambiado, `scripts/guardas`, mapa. Árbol limpio: typecheck y mapa            |
 | Al commitear (lefthook)      | Prettier y ESLint de lo que va en el commit, typecheck y commitlint                                                                  |
 | Antes de publicar (la skill) | `bash scripts/flujo/verificar.sh` (una vez, al final); con `supabase/` tocado, los `pnpm` de la base en un carril; los e2e dirigidos |
-| CI del PR (la autoridad)     | Nivel 1 (título, lint, tipos, `pnpm test` en 3 partes); «Base» si se tocó (`gen:types` y `gen:sql-snapshot` sin diff, leaks, rbac)   |
+| CI del PR (la autoridad)     | Nivel 1 (título, lint, tipos, `pnpm test` en 3 partes); «Base» si se tocó (`gen:types` y `gen:sql-snapshot` sin diff, leaks, rbac);  |
+|                              | «Contrato» si se tocó la base o un contrato (las versiones de `web`, la foto sin diff y cargada en limpio)                           |
 |                              | y el e2e sobre la build: los specs dirigidos a lo tocado o la suite completa en 8 bloques si toca algo compartido                    |
 | Cola de integración          | Lo mismo otra vez sobre el commit combinado (`merge_group`)                                                                          |
 
@@ -91,7 +92,8 @@ Lo largo (la verificación, los e2e) se lanza en segundo plano y se espera su av
 - **CI** (`.github/workflows/ci.yml`): sin secretos (el `.env` del e2e es el de prueba), con `APIBARA_FIXTURE=1` y sin reintentos.
   «Base» compara `gen:types` y `gen:sql-snapshot` (`scripts/ci-cambios.sh`), corre `rbac-smoke --check` sobre el seed normal y
   `verify:leaks` sobre el demo. El e2e es el dirigido (`scripts/e2e-dirigidos.mjs`) o el completo si se toca algo compartido
-  (`scripts/nivel.mjs`). Las reglas del workflow las vigila `scripts/guardas/workflows.test.ts`.
+  (`scripts/nivel.mjs`). «Contrato» prueba lo que ip le promete a `cli-ip-web` (`.claude/rules/contratos.md`). Las reglas del workflow
+  las vigilan `scripts/guardas/workflows.test.ts` y `workflows-contratos.test.ts`.
 
 ## GitHub
 

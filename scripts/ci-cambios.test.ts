@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-// `scripts/ci-cambios.sh` decide si CI corre la base y el e2e (job `cambios` de `.github/workflows/ci.yml`). Se prueba contra un
+// `scripts/ci-cambios.sh` decide si CI corre la base, el e2e y el contrato (job `cambios` de `.github/workflows/ci.yml`). Se prueba contra un
 // repo de git de verdad, en una carpeta temporal: commits sólo de docs, de una feature, de la base, sin commit de comparación, con
 // uno que el clon no tiene y con un clon superficial (lo que pasaría sin `fetch-depth: 0`). Viene de calesa-app.
 const SCRIPT = resolve(import.meta.dirname, 'ci-cambios.sh')
@@ -64,8 +64,8 @@ function decidir(cwd: string, entorno: Record<string, string>, hasta: string) {
   ) as Record<string, string>
 }
 
-const NADA = { base: 'false', e2e: 'false' }
-const TODO = { base: 'true', e2e: 'true' }
+const NADA = { base: 'false', e2e: 'false', contrato: 'false' }
+const TODO = { base: 'true', e2e: 'true', contrato: 'true' }
 
 beforeAll(() => {
   raiz = mkdtempSync(join(tmpdir(), 'ci-cambios-'))
@@ -81,6 +81,10 @@ beforeAll(() => {
   commitear('spec', ['e2e/leads-ambito-volumen.spec.ts'])
   commitear('lockfile', ['pnpm-lock.yaml'])
   commitear('guion-md', ['scripts/worktree/LEEME.md'])
+  commitear('config-del-contrato', ['contratos/web.config.json'])
+  commitear('manifiesto', ['.proyecto/proyecto.yaml'])
+  commitear('guion-de-contratos', ['scripts/contratos/foto.ts'])
+  commitear('digest', ['test/sql-parity/catalog.ts'])
 })
 
 afterAll(() => {
@@ -100,17 +104,17 @@ describe('ci-cambios.sh', () => {
   })
 
   it('una feature corre el e2e y no la base', () => {
-    expect(pr('docs', 'feature')).toEqual({ base: 'false', e2e: 'true' })
+    expect(pr('docs', 'feature')).toEqual({ ...NADA, e2e: 'true' })
   })
 
   it('una migración, los tipos o la paridad SQL corren la base', () => {
     expect(pr('feature', 'migracion')).toEqual(TODO)
-    expect(pr('migracion', 'tipos')).toEqual(TODO)
-    expect(pr('tipos', 'paridad')).toEqual({ base: 'true', e2e: 'false' })
+    expect(pr('migracion', 'tipos')).toEqual({ ...TODO, contrato: 'false' })
+    expect(pr('tipos', 'paridad')).toEqual({ ...NADA, base: 'true' })
   })
 
   it('un spec corre el e2e; el lockfile, todo', () => {
-    expect(pr('paridad', 'spec')).toEqual({ base: 'false', e2e: 'true' })
+    expect(pr('paridad', 'spec')).toEqual({ ...NADA, e2e: 'true' })
     expect(pr('spec', 'lockfile')).toEqual(TODO)
   })
 
@@ -118,23 +122,34 @@ describe('ci-cambios.sh', () => {
     expect(pr('lockfile', 'guion-md').e2e).toBe('true')
   })
 
-  it('un push a main corre la base si la toca, nunca el e2e (ya pasó por la cola)', () => {
+  it('los contratos, el manifiesto, sus guiones y el digest de las migraciones corren el contrato', () => {
+    expect(pr('guion-md', 'config-del-contrato')).toEqual({
+      ...NADA,
+      contrato: 'true',
+    })
+    for (const [antes, despues] of [
+      ['config-del-contrato', 'manifiesto'],
+      ['manifiesto', 'guion-de-contratos'],
+      ['guion-de-contratos', 'digest'],
+    ] as const) {
+      expect(pr(antes, despues).contrato, despues).toBe('true')
+    }
+  })
+
+  it('un push a main corre la base y el contrato si los toca, nunca el e2e (ya pasó por la cola)', () => {
     expect(
       decidir(
         repo,
         { EVENTO: 'push', ANTES: commits['feature'] ?? '' },
         commits['migracion'] ?? '',
       ),
-    ).toEqual({
-      base: 'true',
-      e2e: 'false',
-    })
+    ).toEqual({ ...TODO, e2e: 'false' })
   })
 
   it('en la cola de integración decide sobre HEAD^1...HEAD, como el PR', () => {
     expect(
       decidir(repo, { EVENTO: 'merge_group' }, commits['feature'] ?? ''),
-    ).toEqual({ base: 'false', e2e: 'true' })
+    ).toEqual({ ...NADA, e2e: 'true' })
     expect(
       decidir(repo, { EVENTO: 'merge_group' }, commits['docs'] ?? ''),
     ).toEqual(NADA)
@@ -143,7 +158,7 @@ describe('ci-cambios.sh', () => {
   it('ante la duda, todo: sin base, base en ceros, un commit que no está, un clon superficial o un dispatch', () => {
     expect(decidir(repo, { EVENTO: 'pull_request' }, 'HEAD')).toEqual(TODO)
     expect(decidir(repo, { EVENTO: 'push', ANTES: CEROS }, 'HEAD')).toEqual({
-      base: 'true',
+      ...TODO,
       e2e: 'false',
     })
     expect(pr('f'.repeat(40), 'docs')).toEqual(TODO)

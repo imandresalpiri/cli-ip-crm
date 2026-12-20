@@ -1,0 +1,16 @@
+{
+  "esquema": "web",
+  "objetos": [
+    "ajustes",
+    "asesores",
+    "faqs",
+    "guias",
+    "portal_change_password",
+    "portal_document_path",
+    "portal_login",
+    "portal_snapshot",
+    "registrar_evento",
+    "solicitar_asesor",
+    "vehiculos"
+  ]
+}

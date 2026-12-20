@@ -1,7 +1,9 @@
 # Web pública: el contrato con el sitio
 
-Lo que `elimportadordevehiculos.com` (repo `elimportador-web`) consume de esta base: el schema `web` (vistas y RPC), los buckets,
-el aviso de revalidación y lo que hay que configurar. El portal del cliente tiene su contrato en
+Lo que `elimportadordevehiculos.com` (repo `cli-ip-web`) consume de esta base: el schema `web` (vistas y RPC), los buckets,
+el aviso de revalidación y lo que hay que configurar. Lo que el sitio usa está fijado en el contrato
+[`contratos/web@1.json`](../contratos/web@1.json), y la base de sus carriles y su CI sale de
+[`contratos/web-base.sql`](../contratos/web-base.sql); cómo se cambian, en [`contratos.md`](../.claude/rules/contratos.md). El portal del cliente tiene su contrato en
 [`portal-cliente.md`](portal-cliente.md).
 
 La frontera de seguridad: las vistas de `web` son de `postgres`, sin `security_invoker`, así que no pasan por RLS. El `WHERE` y la
@@ -61,7 +63,8 @@ Sólo por SQL: `site_tagline` y la política de cola (`queue_enabled`, `contact_
 
 ### 5. Regenerar tipos
 
-`pnpm gen:types` genera sólo `public`. El sitio genera los de `web` con `supabase gen types typescript --schema web`.
+`pnpm gen:types` genera sólo `public`. Los de `web` salen del contrato (`pnpm contrato:tipos` en
+`cli-ip-web`, sobre su copia fijada) desde que el sitio lo adopte; hasta entonces, de la CLI con `--schema web`.
 
 ### 6. Cargar los dos secretos de revalidación, después de desplegar el sitio
 
@@ -254,7 +257,7 @@ Triggers por sentencia (`AFTER INSERT/UPDATE/DELETE`) llaman a `notify_web_conte
 | `profiles` (sólo las columnas que leen `web.asesores` y `web.guias`) | `asesores`, `guias`   |
 
 `web_testimonials` no avisa: el sitio no tiene esa etiqueta. Sin los dos secretos no se manda nada, y un fallo nunca aborta la
-escritura (queda como `WARNING`). Las etiquetas válidas las fija `elimportador-web/src/app/api/revalidar/esquemas/entrada.ts`.
+escritura (queda como `WARNING`). Las etiquetas válidas las fija `src/app/api/revalidar/esquemas/entrada.ts` de `cli-ip-web`.
 
 En local el contenedor de la base no llega al `127.0.0.1` del host: la petición se ve en `net._http_response` con error de
 conexión.

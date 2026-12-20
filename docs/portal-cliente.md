@@ -1,6 +1,6 @@
 # Portal del cliente: el contrato con el sitio
 
-El cliente entra en el sitio (repo `elimportador-web`) con un código y una clave y ve su expediente. Esta base le da cuatro funciones
+El cliente entra en el sitio (repo `cli-ip-web`) con un código y una clave y ve su expediente. Esta base le da cuatro funciones
 del schema `web`; el resto de la superficie pública está en [`web-publica.md`](web-publica.md).
 
 ## Arquitectura de seguridad

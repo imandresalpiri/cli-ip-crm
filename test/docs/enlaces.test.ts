@@ -26,12 +26,13 @@ const tracked = execFileSync(
 /**
  * Lo que no se revisa: lo que no se edita (migraciones e historial: su sha256 está congelado), lo que
  * conserva su texto a propósito (la guía de despliegue), lo generado (`schema-snapshot`, `baseline` de
- * rbac) y lo que es del kit y cita docs del kit o de juguete.
+ * rbac y la foto del esquema, que copia los comentarios de las migraciones) y lo que es del kit y cita docs del kit o de juguete.
  */
 const EXCLUDED = [
   /^supabase\/migrations\//,
   /^test\/sql-parity\/historial-migraciones\//,
   /^test\/sql-parity\/schema-snapshot\.json$/,
+  /^contratos\/web-base\.sql$/,
   /^docs\/despliegue-repuestos\.md$/,
   /^scripts\/(kit|orquestador|guardas)\//,
   /^scripts\/flujo\/cierre/,

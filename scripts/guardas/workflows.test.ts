@@ -35,12 +35,13 @@ describe('los workflows de verdad', () => {
     expect(problemasDePlaywright(leer('playwright.config.ts'))).toEqual([])
   })
 
-  it('ci.yml tiene el Nivel 1, la base, el e2e y el listo', () => {
+  it('ci.yml tiene el Nivel 1, la base, el contrato, el e2e y el listo', () => {
     expect(jobsDe(CI).map((j) => j.nombre)).toEqual([
       'nivel-1',
       'pruebas',
       'cambios',
       'base',
+      'contrato',
       'e2e-build',
       'e2e',
       'listo',

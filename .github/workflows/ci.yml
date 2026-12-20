@@ -2,8 +2,8 @@ name: ci
 
 # El CI de ip-crm (docs/DECISIONES.md, 2026-12-17). Viene de calesa-app (por el kit), recortado a lo que ip usa. Las reglas de este
 # archivo las prueba scripts/guardas/workflows.test.ts. Un PR corre el Nivel 1 (lint, tipos, título, pruebas en tres partes), la base
-# si toca supabase/, src/types o test/sql-parity, y el e2e: los specs dirigidos a lo tocado o la suite completa en 8 bloques si toca algo
-# compartido (scripts/e2e-dirigidos.mjs). El job `listo` resume a todos: es el único check que main exige, y con él en verde el PR entra
+# si toca supabase/, src/types o test/sql-parity, el contrato con cli-ip-web si toca la base o los contratos, y el e2e: los specs
+# dirigidos a lo tocado o la suite completa en 8 bloques si toca algo compartido (scripts/e2e-dirigidos.mjs). El job `listo` resume a todos: es el único check que main exige, y con él en verde el PR entra
 # a la cola de integración, que corre esto otra vez sobre el commit combinado con main (`merge_group`, con `HEAD^1` como base) y lo
 # integra con squash.
 #
@@ -59,6 +59,21 @@ jobs:
           TITULO: ${{ github.event.pull_request.title }}
         run: |
           printf '%s\n' "$TITULO" | pnpm exec commitlint
+      # Una versión publicada de un contrato no cambia nunca (.claude/rules/contratos.md): en un PR, contra el main recién bajado; en la
+      # cola de integración, contra HEAD^1 (main y los PR de delante).
+      - name: las versiones publicadas de los contratos no cambian
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENTO" = merge_group ]; then
+            base=HEAD^1
+          else
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            base=FETCH_HEAD
+          fi
+          CONTRATOS_BASE=$base pnpm exec vitest run scripts/guardas/contratos-publicados.test.ts
       - run: pnpm lint
       - run: pnpm typecheck
       # Las pruebas de `node --test` (`pnpm test` las corre después de vitest; vitest va en «pruebas», en 3 partes).
@@ -79,15 +94,16 @@ jobs:
       - uses: ./.github/acciones/preparar
       - run: pnpm exec vitest run --shard=${{ matrix.parte }}/3
 
-  # Decide si corren la base y el e2e (scripts/ci-cambios.sh) y qué e2e corre un PR: el completo en 8 bloques, los dirigidos en 1 a 4,
+  # Decide si corren la base, el contrato y el e2e (scripts/ci-cambios.sh) y qué e2e corre un PR: el completo en 8 bloques, los dirigidos en 1 a 4,
   # o ninguno (scripts/e2e-dirigidos.mjs). Fuera de un PR o de la cola, el completo.
   cambios:
-    name: Cambios · ¿base y e2e?
+    name: Cambios · ¿base, contrato y e2e?
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       base: ${{ steps.filtro.outputs.base }}
       e2e: ${{ steps.filtro.outputs.e2e }}
+      contrato: ${{ steps.filtro.outputs.contrato }}
       e2e_modo: ${{ steps.e2e.outputs.e2e_modo }}
       e2e_specs: ${{ steps.e2e.outputs.e2e_specs }}
       e2e_bloques: ${{ steps.e2e.outputs.e2e_bloques }}
@@ -155,6 +171,35 @@ jobs:
           source scripts/demo-seed-files.sh
           pnpm exec supabase db reset "${SQL_PATH_FLAGS[@]}"
           pnpm verify:leaks
+
+  # El proveedor de contratos entre repos (.claude/rules/contratos.md): la base cumple cada versión de `vigentes` y la de `provee`, y
+  # la foto del esquema que usa cli-ip-web (contratos/web-base.sql) está al día y carga en una base limpia con el mismo resultado. La
+  # pila recién levantada ya tiene las migraciones: no se resetea. Se levanta sólo si el repo provee algo, que lo dice el paso `rol`
+  # (`cambios` no instala dependencias). Nunca mira la base de otro repo.
+  contrato:
+    name: Contrato · versiones y foto del esquema
+    needs: cambios
+    if: needs.cambios.outputs.contrato == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/acciones/preparar
+      - id: rol
+        run: node_modules/.bin/jiti scripts/contratos/contrato.ts rol >> "$GITHUB_OUTPUT"
+      - if: steps.rol.outputs.provee == 'true'
+        uses: ./.github/acciones/pila
+        with:
+          sin: studio,imgproxy,edge-runtime,logflare,vector
+      - if: steps.rol.outputs.provee == 'true'
+        run: pnpm contrato:probar
+      - name: contrato:foto sin diff
+        if: steps.rol.outputs.provee == 'true'
+        run: |
+          pnpm contrato:foto
+          git diff --exit-code -- contratos/
+      - if: steps.rol.outputs.provee == 'true'
+        run: pnpm contrato:foto:probar
 
   # La app se compila una vez y los bloques bajan la misma, con el `.env` de prueba con el que se compiló (las NEXT_PUBLIC_* van
   # inlineadas). Un PR sin e2e que correr (`e2e_modo: ninguno`) no compila.
@@ -254,6 +299,7 @@ jobs:
       - pruebas
       - cambios
       - base
+      - contrato
       - e2e-build
       - e2e
     runs-on: ubuntu-24.04

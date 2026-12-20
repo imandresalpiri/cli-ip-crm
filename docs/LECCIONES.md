@@ -16,4 +16,6 @@ Una trampa por línea: la regla que la evita, sin la historia. Si es un defecto 
   tokens del árbol sintáctico contra la base.
 - PhotoSwipe ignora Escape mientras abre: un e2e espera `.pswp` con `opacity: 1` antes de pulsarlo.
 - En Chromium headless `Input.synthesizeScrollGesture` no mueve un scroll horizontal: deslizar con `Input.dispatchTouchEvent`.
+- Un volcado (`pg_dump`) escribe los `GRANT`, no los `REVOKE` de lo que dan los privilegios por defecto: cargado en un proyecto de
+  Supabase deja a `anon` con todo en `public`. Se quitan los privilegios por defecto antes de crear nada.
 - Filas creadas en un mismo `INSERT` comparten `created_at`: todo orden paginado desempata por `id`, o repite y salta filas.

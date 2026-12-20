@@ -309,8 +309,8 @@ contratos: []
 
 const RAIZ_DEL_REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
-/** Un repo temporal con el manifiesto y el config.toml de verdad de este repo, y su remoto. */
-function repoComoIp() {
+/** Un repo temporal con el manifiesto y el config.toml de verdad de este repo, y su remoto (cli-ip-web: sólo el manifiesto). */
+function repoComoIp(nombre = 'cli-ip-crm') {
   const raiz = carpetaTemporal('ip-')
   execFileSync('git', ['init', '-q', '-b', 'main', raiz])
   execFileSync('git', [
@@ -319,9 +319,13 @@ function repoComoIp() {
     'remote',
     'add',
     'origin',
-    'https://github.com/imandresalpiri/cli-ip-crm.git',
+    `https://github.com/imandresalpiri/${nombre}.git`,
   ])
-  for (const f of ['.proyecto/proyecto.yaml', 'supabase/config.toml']) {
+  const archivos = ['.proyecto/proyecto.yaml']
+  if (nombre === 'cli-ip-crm') {
+    archivos.push('supabase/config.toml')
+  }
+  for (const f of archivos) {
     mkdirSync(dirname(join(raiz, f)), { recursive: true })
     copyFileSync(join(RAIZ_DEL_REPO, f), join(raiz, f))
   }
@@ -356,7 +360,17 @@ test('ip: la principal conserva los puertos de su config.toml, también el inspe
   assert.equal(a.E2E_PORT, 3330)
 })
 
-test('ip: sus carriles no comparten ningún puerto entre sí, con su principal (3000, 3210, 54340–54349, 8093) ni con calesa-app', () => {
+test('ip: la web toma el bloque 6 del manifiesto: 5632x, la app en 9000 y el e2e en 9210', () => {
+  const raiz = repoComoIp('cli-ip-web')
+  assert.equal(proyectoDelRepo(raiz), 'cli-ip-web')
+  const base = baseDelRepo(raiz)
+  assert.equal(base.SUPABASE_API_PORT, 56321)
+  assert.equal(base.SUPABASE_DB_PORT, 56322)
+  assert.equal(base.PUERTO_APP, 9000)
+  assert.equal(base.E2E_PORT, 9210)
+})
+
+test('ip: ni el crm ni la web comparten un puerto, en la principal o en un carril, entre sí ni con calesa-app y calesa-web', () => {
   const usados = new Map()
   const anotar = (dueno, v) => {
     for (const [clave, puerto] of Object.entries(v)) {
@@ -392,5 +406,23 @@ test('ip: sus carriles no comparten ningún puerto entre sí, con su principal (
       `calesa ${c}`,
       variablesDelCarril('calesa-app', c, DESFASES_DE_LOS_CARRILES, calesa),
     )
+  }
+  // calesa-app, la principal: sus 5462x y el inspector 8083 (la app, en 3000, ya está anotada).
+  for (let p = 54620; p <= 54629; p++) {
+    usados.set(p, 'calesa-app principal')
+  }
+  usados.set(8083, 'calesa-app principal inspector')
+  // Las dos webs, por bloque: la de calesa (el 5) y la de ip (el del manifiesto), cada una con su principal y sus tres carriles.
+  for (const [nombre, base] of [
+    ['calesa-web', baseDelBloque(5)],
+    ['cli-ip-web', baseDelRepo(repoComoIp('cli-ip-web'))],
+  ]) {
+    anotar(`${nombre} principal`, base)
+    for (const c of CARRILES_DEL_ORQUESTADOR) {
+      anotar(
+        `${nombre} ${c}`,
+        variablesDelCarril(nombre, c, DESFASES_DE_LOS_CARRILES, base),
+      )
+    }
   }
 })

@@ -1,0 +1,727 @@
+{
+  "contrato": "web",
+  "version": 1,
+  "tipo": "base",
+  "esquema": "web",
+  "usoDelEsquema": [
+    "anon",
+    "authenticated",
+    "service_role"
+  ],
+  "vistas": [
+    {
+      "nombre": "ajustes",
+      "columnas": [
+        {
+          "nombre": "ciudad",
+          "tipo": "text"
+        },
+        {
+          "nombre": "direccion",
+          "tipo": "text"
+        },
+        {
+          "nombre": "facebook",
+          "tipo": "text"
+        },
+        {
+          "nombre": "horario",
+          "tipo": "text"
+        },
+        {
+          "nombre": "lema",
+          "tipo": "text"
+        },
+        {
+          "nombre": "mostrar_bob",
+          "tipo": "boolean"
+        },
+        {
+          "nombre": "nit",
+          "tipo": "text"
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "text"
+        },
+        {
+          "nombre": "razon_social",
+          "tipo": "text"
+        },
+        {
+          "nombre": "tiktok",
+          "tipo": "text"
+        },
+        {
+          "nombre": "whatsapp",
+          "tipo": "text"
+        }
+      ],
+      "permisos": {
+        "anon": [
+          "select"
+        ],
+        "authenticated": [
+          "select"
+        ],
+        "service_role": [
+          "select"
+        ]
+      }
+    },
+    {
+      "nombre": "asesores",
+      "columnas": [
+        {
+          "nombre": "avatar",
+          "tipo": "text"
+        },
+        {
+          "nombre": "bio",
+          "tipo": "text"
+        },
+        {
+          "nombre": "cargo",
+          "tipo": "text"
+        },
+        {
+          "nombre": "desde",
+          "tipo": "date"
+        },
+        {
+          "nombre": "especialidades",
+          "tipo": "text[]"
+        },
+        {
+          "nombre": "facebook",
+          "tipo": "text"
+        },
+        {
+          "nombre": "handle",
+          "tipo": "text"
+        },
+        {
+          "nombre": "id",
+          "tipo": "uuid"
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "text"
+        },
+        {
+          "nombre": "orden",
+          "tipo": "integer"
+        },
+        {
+          "nombre": "tiktok",
+          "tipo": "text"
+        },
+        {
+          "nombre": "whatsapp",
+          "tipo": "text"
+        }
+      ],
+      "permisos": {
+        "anon": [
+          "select"
+        ],
+        "authenticated": [
+          "select"
+        ],
+        "service_role": [
+          "select"
+        ]
+      }
+    },
+    {
+      "nombre": "faqs",
+      "columnas": [
+        {
+          "nombre": "categoria",
+          "tipo": "text"
+        },
+        {
+          "nombre": "orden",
+          "tipo": "integer"
+        },
+        {
+          "nombre": "pregunta",
+          "tipo": "text"
+        },
+        {
+          "nombre": "respuesta",
+          "tipo": "text"
+        }
+      ],
+      "permisos": {
+        "anon": [
+          "select"
+        ],
+        "authenticated": [
+          "select"
+        ],
+        "service_role": [
+          "select"
+        ]
+      }
+    },
+    {
+      "nombre": "guias",
+      "columnas": [
+        {
+          "nombre": "autor",
+          "tipo": "text"
+        },
+        {
+          "nombre": "autor_avatar",
+          "tipo": "text"
+        },
+        {
+          "nombre": "autor_handle",
+          "tipo": "text"
+        },
+        {
+          "nombre": "categoria",
+          "tipo": "text"
+        },
+        {
+          "nombre": "categoria_etiqueta",
+          "tipo": "text"
+        },
+        {
+          "nombre": "cuerpo_html",
+          "tipo": "text"
+        },
+        {
+          "nombre": "minutos",
+          "tipo": "integer"
+        },
+        {
+          "nombre": "orden",
+          "tipo": "integer"
+        },
+        {
+          "nombre": "portada",
+          "tipo": "text"
+        },
+        {
+          "nombre": "publicado_en",
+          "tipo": "timestamp with time zone"
+        },
+        {
+          "nombre": "resumen",
+          "tipo": "text"
+        },
+        {
+          "nombre": "seo_description",
+          "tipo": "text"
+        },
+        {
+          "nombre": "seo_title",
+          "tipo": "text"
+        },
+        {
+          "nombre": "slug",
+          "tipo": "text"
+        },
+        {
+          "nombre": "titulo",
+          "tipo": "text"
+        }
+      ],
+      "permisos": {
+        "anon": [
+          "select"
+        ],
+        "authenticated": [
+          "select"
+        ],
+        "service_role": [
+          "select"
+        ]
+      }
+    },
+    {
+      "nombre": "vehiculos",
+      "columnas": [
+        {
+          "nombre": "acepta_permuta",
+          "tipo": "boolean"
+        },
+        {
+          "nombre": "actualizado_en",
+          "tipo": "timestamp with time zone"
+        },
+        {
+          "nombre": "anio",
+          "tipo": "integer"
+        },
+        {
+          "nombre": "banderas_subasta",
+          "tipo": "text[]"
+        },
+        {
+          "nombre": "carroceria",
+          "tipo": "text"
+        },
+        {
+          "nombre": "categoria",
+          "tipo": "text"
+        },
+        {
+          "nombre": "cilindros",
+          "tipo": "text"
+        },
+        {
+          "nombre": "codigo_titulo",
+          "tipo": "text"
+        },
+        {
+          "nombre": "color",
+          "tipo": "text"
+        },
+        {
+          "nombre": "combustible",
+          "tipo": "text"
+        },
+        {
+          "nombre": "compra_inmediata_usd",
+          "tipo": "numeric"
+        },
+        {
+          "nombre": "condicion",
+          "tipo": "text"
+        },
+        {
+          "nombre": "dano_principal",
+          "tipo": "text"
+        },
+        {
+          "nombre": "dano_secundario",
+          "tipo": "text"
+        },
+        {
+          "nombre": "descripcion",
+          "tipo": "text"
+        },
+        {
+          "nombre": "destacado",
+          "tipo": "boolean"
+        },
+        {
+          "nombre": "enciende_y_anda",
+          "tipo": "boolean"
+        },
+        {
+          "nombre": "estado_subasta",
+          "tipo": "text"
+        },
+        {
+          "nombre": "fecha_subasta",
+          "tipo": "date"
+        },
+        {
+          "nombre": "fin_subasta_utc",
+          "tipo": "timestamp with time zone"
+        },
+        {
+          "nombre": "id",
+          "tipo": "uuid"
+        },
+        {
+          "nombre": "imagen",
+          "tipo": "text"
+        },
+        {
+          "nombre": "imagenes",
+          "tipo": "text[]"
+        },
+        {
+          "nombre": "km",
+          "tipo": "integer"
+        },
+        {
+          "nombre": "lote",
+          "tipo": "text"
+        },
+        {
+          "nombre": "marca",
+          "tipo": "text"
+        },
+        {
+          "nombre": "modelo",
+          "tipo": "text"
+        },
+        {
+          "nombre": "motor",
+          "tipo": "text"
+        },
+        {
+          "nombre": "negociable",
+          "tipo": "boolean"
+        },
+        {
+          "nombre": "nota_subasta",
+          "tipo": "text"
+        },
+        {
+          "nombre": "origen",
+          "tipo": "text"
+        },
+        {
+          "nombre": "precio_bob",
+          "tipo": "numeric"
+        },
+        {
+          "nombre": "precio_bob_hasta",
+          "tipo": "numeric"
+        },
+        {
+          "nombre": "precio_hasta_usd",
+          "tipo": "numeric"
+        },
+        {
+          "nombre": "precio_nota",
+          "tipo": "text"
+        },
+        {
+          "nombre": "precio_usd",
+          "tipo": "numeric"
+        },
+        {
+          "nombre": "publicado_en",
+          "tipo": "timestamp with time zone"
+        },
+        {
+          "nombre": "slug",
+          "tipo": "text"
+        },
+        {
+          "nombre": "tiene_llave",
+          "tipo": "boolean"
+        },
+        {
+          "nombre": "tipo",
+          "tipo": "text"
+        },
+        {
+          "nombre": "titulo",
+          "tipo": "text"
+        },
+        {
+          "nombre": "traccion",
+          "tipo": "text"
+        },
+        {
+          "nombre": "transmision",
+          "tipo": "text"
+        },
+        {
+          "nombre": "ubicacion",
+          "tipo": "text"
+        },
+        {
+          "nombre": "valor_mercado_usa_usd",
+          "tipo": "numeric"
+        },
+        {
+          "nombre": "vin_parcial",
+          "tipo": "text"
+        }
+      ],
+      "permisos": {
+        "anon": [
+          "select"
+        ],
+        "authenticated": [
+          "select"
+        ],
+        "service_role": [
+          "select"
+        ]
+      }
+    }
+  ],
+  "rpc": [
+    {
+      "nombre": "portal_change_password",
+      "parametros": [
+        {
+          "nombre": "p_lead_id",
+          "tipo": "uuid",
+          "conDefault": false
+        },
+        {
+          "nombre": "p_current",
+          "tipo": "text",
+          "conDefault": false
+        },
+        {
+          "nombre": "p_new",
+          "tipo": "text",
+          "conDefault": false
+        }
+      ],
+      "retorno": {
+        "conjunto": false,
+        "tipo": "boolean"
+      },
+      "permisos": {
+        "anon": [],
+        "authenticated": [],
+        "service_role": [
+          "execute"
+        ]
+      }
+    },
+    {
+      "nombre": "portal_document_path",
+      "parametros": [
+        {
+          "nombre": "p_lead_id",
+          "tipo": "uuid",
+          "conDefault": false
+        },
+        {
+          "nombre": "p_document_id",
+          "tipo": "uuid",
+          "conDefault": false
+        }
+      ],
+      "retorno": {
+        "conjunto": true,
+        "tipo": "record",
+        "columnas": [
+          {
+            "nombre": "storage_path",
+            "tipo": "text"
+          },
+          {
+            "nombre": "tipo",
+            "tipo": "text"
+          }
+        ]
+      },
+      "permisos": {
+        "anon": [],
+        "authenticated": [],
+        "service_role": [
+          "execute"
+        ]
+      }
+    },
+    {
+      "nombre": "portal_login",
+      "parametros": [
+        {
+          "nombre": "p_access_code",
+          "tipo": "text",
+          "conDefault": false
+        },
+        {
+          "nombre": "p_password",
+          "tipo": "text",
+          "conDefault": false
+        }
+      ],
+      "retorno": {
+        "conjunto": true,
+        "tipo": "record",
+        "columnas": [
+          {
+            "nombre": "debe_cambiar_clave",
+            "tipo": "boolean"
+          },
+          {
+            "nombre": "lead_id",
+            "tipo": "uuid"
+          },
+          {
+            "nombre": "nombre",
+            "tipo": "text"
+          }
+        ]
+      },
+      "permisos": {
+        "anon": [],
+        "authenticated": [],
+        "service_role": [
+          "execute"
+        ]
+      }
+    },
+    {
+      "nombre": "portal_snapshot",
+      "parametros": [
+        {
+          "nombre": "p_lead_id",
+          "tipo": "uuid",
+          "conDefault": false
+        }
+      ],
+      "retorno": {
+        "conjunto": false,
+        "tipo": "jsonb"
+      },
+      "permisos": {
+        "anon": [],
+        "authenticated": [],
+        "service_role": [
+          "execute"
+        ]
+      }
+    },
+    {
+      "nombre": "registrar_evento",
+      "parametros": [
+        {
+          "nombre": "p_visitor_token",
+          "tipo": "text",
+          "conDefault": false
+        },
+        {
+          "nombre": "p_event",
+          "tipo": "text",
+          "conDefault": false
+        },
+        {
+          "nombre": "p_path",
+          "tipo": "text",
+          "conDefault": true
+        },
+        {
+          "nombre": "p_origen",
+          "tipo": "text",
+          "conDefault": true
+        },
+        {
+          "nombre": "p_ref_id",
+          "tipo": "uuid",
+          "conDefault": true
+        },
+        {
+          "nombre": "p_utm",
+          "tipo": "jsonb",
+          "conDefault": true
+        }
+      ],
+      "retorno": {
+        "conjunto": false,
+        "tipo": "void"
+      },
+      "permisos": {
+        "anon": [
+          "execute"
+        ],
+        "authenticated": [
+          "execute"
+        ],
+        "service_role": [
+          "execute"
+        ]
+      }
+    },
+    {
+      "nombre": "solicitar_asesor",
+      "parametros": [
+        {
+          "nombre": "p_visitor_token",
+          "tipo": "text",
+          "conDefault": false
+        },
+        {
+          "nombre": "p_source",
+          "tipo": "text",
+          "conDefault": true
+        },
+        {
+          "nombre": "p_source_path",
+          "tipo": "text",
+          "conDefault": true
+        },
+        {
+          "nombre": "p_origen",
+          "tipo": "text",
+          "conDefault": true
+        },
+        {
+          "nombre": "p_vehiculo_id",
+          "tipo": "uuid",
+          "conDefault": true
+        },
+        {
+          "nombre": "p_asesor_handle",
+          "tipo": "text",
+          "conDefault": true
+        },
+        {
+          "nombre": "p_utm",
+          "tipo": "jsonb",
+          "conDefault": true
+        }
+      ],
+      "retorno": {
+        "conjunto": true,
+        "tipo": "record",
+        "columnas": [
+          {
+            "nombre": "asesor_handle",
+            "tipo": "text"
+          },
+          {
+            "nombre": "asesor_id",
+            "tipo": "uuid"
+          },
+          {
+            "nombre": "asesor_nombre",
+            "tipo": "text"
+          },
+          {
+            "nombre": "avatar",
+            "tipo": "text"
+          },
+          {
+            "nombre": "cargo",
+            "tipo": "text"
+          },
+          {
+            "nombre": "es_directo",
+            "tipo": "boolean"
+          },
+          {
+            "nombre": "es_respaldo",
+            "tipo": "boolean"
+          },
+          {
+            "nombre": "expira_en",
+            "tipo": "timestamp with time zone"
+          },
+          {
+            "nombre": "mensaje",
+            "tipo": "text"
+          },
+          {
+            "nombre": "ref",
+            "tipo": "text"
+          },
+          {
+            "nombre": "whatsapp",
+            "tipo": "text"
+          }
+        ]
+      },
+      "permisos": {
+        "anon": [
+          "execute"
+        ],
+        "authenticated": [
+          "execute"
+        ],
+        "service_role": [
+          "execute"
+        ]
+      }
+    }
+  ],
+  "tipos": []
+}
