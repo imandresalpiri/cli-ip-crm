@@ -16,3 +16,7 @@ Una trampa por línea: la regla que la evita, sin la historia. Si es un defecto 
   tokens del árbol sintáctico contra la base.
 - PhotoSwipe ignora Escape mientras abre: un e2e espera `.pswp` con `opacity: 1` antes de pulsarlo.
 - En Chromium headless `Input.synthesizeScrollGesture` no mueve un scroll horizontal: deslizar con `Input.dispatchTouchEvent`.
+- Tras una pausa por el límite del plan el carril puede ser otro: leer `.env.carril` antes de usar un puerto o un contenedor ya
+  anotado, o se escribe en la base de otra tarea (kit)
+- Los e2e dejan filas y sesiones en la base del carril y `snapshot-freshness` cae: `pnpm db:reset` antes de `verificar.sh` (kit)
+- Filas creadas en un mismo `INSERT` comparten `created_at`: todo orden paginado desempata por `id`, o repite y salta filas.

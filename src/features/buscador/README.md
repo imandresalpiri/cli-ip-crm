@@ -6,14 +6,10 @@ Una sola pregunta —un término escrito en el header, Cmd/Ctrl+K— hecha contr
 cinco entidades a la vez, **acotada a lo que el que busca puede ver**: leads,
 vehículos de subasta, catálogo China, catálogo Oficina y catálogo dealer.
 
-Este README documenta lo construido y por qué.
-
-**Estado: capa de datos + UI completas.** El trigger vive en `topbar-app.tsx`
-(cluster derecho, junto a la campanita). **Sin pantalla de resultados
-completos ni enlace "ver todos"**: cada sección muestra como máximo los 5
-resultados que ya limita el RPC — es una decisión más estricta que la del
-documento original (§10.6 aceptaba `?q=` en un enlace "Ver todos en Leads →"),
-tomada porque el término no puede tocar la URL bajo ninguna circunstancia.
+El trigger vive en `topbar-app.tsx` (cluster derecho, junto a la campanita).
+**Sin pantalla de resultados completos ni enlace «ver todos»**: cada sección
+muestra como máximo los 5 resultados que limita el RPC, porque el término no
+puede tocar la URL bajo ninguna circunstancia.
 
 ## Estructura de carpetas
 
@@ -23,7 +19,7 @@ buscador/
 ├── lib/
 │   ├── search-term.ts                # normalizeSearchTerm — puro, sin I/O
 │   ├── result-href.ts                # hrefs por id (nunca por término)
-│   ├── promote-exact-match.ts        # promoción de identificador exacto (§6.3)
+│   ├── promote-exact-match.ts        # promoción de identificador exacto
 │   └── flatten-navigable-rows.ts     # orden fijo para navegación por teclado
 ├── queries/global-search.ts          # 'server-only' — Promise.allSettled de los 5 RPC
 ├── actions.ts                        # 'use server' — searchGlobal(term)
@@ -58,17 +54,17 @@ Los cuatro primeros RPC son `LANGUAGE sql STABLE` y **`SECURITY INVOKER`**.
 Ninguno es `SECURITY DEFINER`, y no hace falta: cada consulta corre contra la RLS
 del llamante, que ya sabe la respuesta.
 
-### Catálogo dealer (D4)
+### Catálogo dealer
 
 La quinta sección es **«Catálogo dealer»** y usa la **misma RPC que la lista de `/vehiculos?origen=dealer`**
 (`search_dealer_vehicles`, plpgsql `SECURITY INVOKER`, `catalogo/README.md`): una sola forma de buscar. Se pide con
 `p_status = 'active'` y `p_limit = 5`, sin cursor, así que sólo salen **fichas activas** (una archivada se encuentra desde
 `/vehiculos`: es un filtro de pantalla, no una frontera) y como máximo cinco. El piso de 3 letras lo imponen el panel, la
 action y la RPC. La fila (`GlobalSearchCatalogDealerRow`) muestra título, marca, modelo, año y portada, y **`global-search.ts`
-descarta del resultado todo lo demás** (la RPC también devuelve los precios sugeridos —nuevo y usado desde `20261105136000`— y el dealer, que son legibles por
+descarta del resultado todo lo demás** (la RPC también devuelve los precios sugeridos y el dealer, que son legibles por
 cualquier autenticado pero no los muestra la fila): el resultado de un buscador no es un listado. Enlaza a
 `/vehiculos/dealer/<id>` (`catalogDealerHref`). Si la consulta cae, las
-otras cuatro secciones siguen (`Promise.allSettled`). `e2e/buscador-dealer.spec.ts` es el primer e2e del buscador global.
+otras cuatro secciones siguen (`Promise.allSettled`). Lo cubre `e2e/buscador-dealer.spec.ts`.
 
 ## Las tres capas, con roles no intercambiables
 
@@ -145,11 +141,8 @@ coma alteraría el predicado.
 
 Los cuatro llevan un `REVOKE ALL … FROM anon` explícito. Hoy es redundante —las
 policies de lectura son `TO authenticated`, así que un anónimo obtiene 0 filas o
-`permission denied`— pero esa redundancia se apoya en una policy que **en este
-repo ya fue `TO public` una vez**: el `COMMENT` de `"vehicles: leer todos
-autenticado"` documenta que antes dejaba a `anon` leer lote, VIN y precios sin
-autenticarse. Si esa policy se volviera a aflojar, sin el `REVOKE` el buscador
-la serviría por RPC.
+`permission denied`— pero si una de esas policies se aflojara a `TO public`, sin
+el `REVOKE` el buscador la serviría por RPC.
 
 El arnés lo fija con **dos** aserciones y no una: `11a` lee la ACL (es la que un
 `GRANT` de vuelta pone en rojo) y `11b` verifica el comportamiento (que sigue
@@ -165,7 +158,7 @@ la otra se afloje.
   UTF-16 (un `slice` a la mitad de un par suplente deja un surrogate suelto que
   rompe el JSON antes de llegar a la base).
 - **Tecleando rápido** → cada llamada es independiente y sin estado compartido.
-  El debounce y el descarte de respuestas viejas son de la fase de UI (ver
+  El debounce y el descarte de respuestas viejas son de la UI (ver
   abajo).
 
 ## Dependencias
@@ -190,10 +183,10 @@ la otra se afloje.
 ## Puntos de extensión
 
 - **Enlace "ver todos" / pantalla de resultados completos**: deliberadamente
-  fuera de esta versión (ver "Estado" arriba). Si el panel de 5 por sección se
+  fuera (ver «Propósito»). Si el panel de 5 por sección se
   queda corto, el problema a resolver primero es cómo enlazar sin poner el
   término en la URL — no está resuelto, no es un olvido.
-- **Promoción de identificador exacto** (§6.3, `lib/promote-exact-match.ts`):
+- **Promoción de identificador exacto** (`lib/promote-exact-match.ts`):
   cubre `#creator_seq`, lote completo y VIN completo. Para el VIN,
   `search_vehicles_global` lo devuelve en su `RETURNS TABLE`: sin eso el cliente
   no puede confirmar que un resultado matcheó por VIN y no por nombre/lote. La UI
@@ -204,11 +197,11 @@ la otra se afloje.
   abortar del lado del cliente no cancela el trabajo ya iniciado en el
   servidor. Si la cola llegara a molestar, el reemplazo es un Route Handler
   POST, que da la misma garantía de que el término no toca la URL.
-- **Cotizaciones**: fuera de la v1 a propósito, no por olvido. `"quotes: leer"`
+- **Cotizaciones**: fuera a propósito, no por olvido. `"quotes: leer"`
   es `USING (true)` y el recorte de qué cotizaciones ve un asesor vive sólo en la
   consulta de la pantalla; un buscador que las incluyera serviría por otra puerta
   lo que esa pantalla recorta. Entran cuando esa regla esté en la base.
-- **Seguimientos, logística, eventos, contactos**: v2 (§3.3 del documento).
+- **Seguimientos, logística, eventos, contactos**: no se buscan.
 - **Catálogos archivados** (`is_active = false`): hoy no aparecen para nadie, ni
   para un admin. Es el mínimo común y evita una perilla que un llamante por
   PostgREST pueda dar vuelta. Si se quiere paridad con `/vehiculos`, el cambio es

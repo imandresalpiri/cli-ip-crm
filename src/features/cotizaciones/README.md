@@ -212,7 +212,7 @@ Submódulos concretos, nunca el barrel de otra feature.
   `sections` (se cuenta doble) ni tratar el CIF como tramo (es base imponible): DECISIONES › «Cotizaciones, fórmulas y tarjeta».
 - **`configuracion`**: claves de fórmula y ajustes, actions de defaults, impuestos, transporte, depreciación y plantillas;
   `resolveTaxVehicleType`/`resolveTransportRate` **sugieren** en China (no al editar).
-- **`catalogo`**: drawers de Oficina y dealer (queries, hooks, modales de alta/edición; acá no se reescribe su CRUD).
+- **`catalogo`**: detalle de Oficina y fichas dealer (queries, hooks, modales de alta/edición; acá no se reescribe su CRUD).
 - **`vehiculos`**: alta, búsqueda, scraping, papelera y merge del vehículo USA.
 - **`china`**: bloque «Unidades China» y rótulo «por unidad × N» en el drawer de una China final, sólo si la página le pasa
   `chinaAccess`. La cantidad vive en `china_quote_units`, no en `quotes`.

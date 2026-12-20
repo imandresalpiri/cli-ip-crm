@@ -22,7 +22,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 
 - RPC ejecutables sin guarda de rol: `next_invoice_number`, `web_purge/anonymize/expire`, `trash_purge_due`, GC (decide la persona)
 - `get_vehicle_estimate` (`SECURITY DEFINER`) sólo mira bloqueo, ni `can_access` ni activos (decide la persona)
-- `purchase_price_china` se muestra a cualquier rol en el cotizador China y el drawer de catálogo (decide la persona)
+- `purchase_price_china` se muestra a cualquier rol en el cotizador China y en la ficha de catálogo (decide la persona)
 - Las seis columnas de precio público se escriben por `PATCH` sin `vehicles.showcase.write` y la base no las calcula (decide la persona)
 - `catalog_vehicles` y `office_vehicles` conservan `GRANT ALL` a `authenticated`, sin recorte por columna
 - `authenticated` conserva `TRUNCATE`, `REFERENCES` y `TRIGGER` sobre `vehicles`; `anon`, `MAINTAIN` en las tablas del aplastado
@@ -180,17 +180,19 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 
 ## Tests, CI y flujo
 
-- Encender `DEPS_MENSUAL` y `KIT_SEMANAL` al cerrar la primera tanda; antes, probar que la tarea de deps pasa el hook (decide la persona)
+- Encender `DEPS_MENSUAL` y `KIT_SEMANAL`; antes, probar que la tarea de deps pasa el hook (decide la persona)
 - Sin e2e nocturno en `ci.yml`: la «noche roja» del orquestador no se dispara
-- `limite-del-plan.test.ts` cae en una tarea T1x o T2x: filtra sesiones por `/T1` y `/T2`, que su `TMPDIR` contiene (kit)
 - El CI no comprueba que una migración nueva vaya después de la última integrada (falta `orden-de-migraciones`)
 - 40 usos de `waitForLoadState('networkidle')` en e2e
 - `repuestos-costos.spec.ts` reportado inestable; sin verificar
-- `limite-del-plan.test.ts` (uso semanal) cae en local, también solo y con entorno mínimo; sin causa
 - `selector-fecha-scroll.spec.ts` fuera del proyecto `movil` y sin caso de scroll táctil
 - `CountryDialCodeSelect` sin e2e
 - `test:e2e:dev` sigue con el problema del `--` al filtrar specs
-- `snapshot-freshness` cae en un carril después de correr e2e: la sonda de bloqueo cuenta las sesiones acumuladas (`pnpm db:reset`)
+- La cola de integración repite el CI entero aunque el árbol sea idéntico al ya probado en el PR: 9 a 13 min por PR (kit)
+- El resumen de la tanda no separa las llamadas de los subagentes: una tarea cara no se explica (kit)
+- El resumen de la tanda omite las tareas `cierre: verificar`: su costo y la espera que causan no se ven (kit)
+- El hook de secretos frena comandos inocuos: `printenv TMPDIR`, `env | cut -d= -f1`, un `grep` con `\|export` en el patrón (kit)
+- `preparar.sh` falla si toma un carril recién soltado: el puerto de correo sigue ocupado y se reintenta a los 5 min (kit)
 - El generador de la semilla de referencia no está versionado (`supabase/seed/README.md`)
 - ESLint no impide que `src/components/ui` importe de `@/features`
 - Subir `@supabase/supabase-js` a 2.107 o más y `@supabase/ssr` a 0.12, y quitar `lockAcquireTimeout` (decide la persona)
