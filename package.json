@@ -38,6 +38,8 @@
     "verify:document-tasks": "JITI_ALIAS='{\"@\":\"'$PWD'/src\"}' node_modules/.bin/jiti scripts/verify-document-tasks.ts",
     "contrato:generar": "bash scripts/candado.sh contrato:generar -- node_modules/.bin/jiti scripts/contratos/contrato.ts generar",
     "contrato:probar": "bash scripts/candado.sh contrato:probar -- node_modules/.bin/jiti scripts/contratos/contrato.ts probar",
+    "contrato:foto": "bash scripts/candado.sh contrato:foto -- node_modules/.bin/jiti scripts/contratos/foto.ts",
+    "contrato:foto:probar": "bash scripts/candado.sh contrato:foto:probar -- node_modules/.bin/jiti scripts/contratos/foto-probar.ts",
     "contrato:tipos": "node_modules/.bin/jiti scripts/contratos/contrato.ts tipos",
     "contrato:usar": "node_modules/.bin/jiti scripts/contratos/contrato.ts usar",
     "db:reset": "bash scripts/worktree/solo-carril.sh db:reset -- bash scripts/candado.sh db:reset -- bash scripts/worktree/desmarcar.sh supabase db reset"
