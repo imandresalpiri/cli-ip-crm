@@ -2,7 +2,7 @@
 // que toca una pantalla. Puro salvo la línea de órdenes; se prueba en interfaz.test.ts.
 //
 //   git diff -z --name-only origin/main...HEAD | node scripts/flujo/interfaz.mjs archivos   → los de interfaz, uno por línea
-//   node scripts/flujo/interfaz.mjs cuerpo < cuerpo.md                                     → 0 si cumple; 1 si no
+//   node scripts/flujo/interfaz.mjs cuerpo   (el cuerpo del PR por la entrada)              → 0 si cumple; 1 si no
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
