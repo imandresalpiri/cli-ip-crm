@@ -78,7 +78,7 @@ Lo largo (la verificación, los e2e) se lanza en segundo plano y se espera su av
   `ui db e2e rbac docs ci deps app flujo`).
 - **Hook de Claude Code** (`.claude/hooks/bloquear-peligrosos.sh`, casos en `scripts/guardas/bloquear-peligrosos.casos.ts`): bloquea
   **todo lo remoto** (la principal está enlazada a producción), un `supabase` directo fuera de un carril con el candado, `docker` sobre
-  los contenedores `supabase_*_ip`, `pkill`/`killall`, `git reset --hard` y `git clean`.
+  los contenedores `supabase_*_ip` y, desde un carril, sobre los de otro, `pkill`/`killall`, `git reset --hard` y `git clean`.
 - **CI** (`.github/workflows/ci.yml`): sin secretos (el `.env` del e2e es el de prueba), con `APIBARA_FIXTURE=1` y sin reintentos.
   «Base» compara `gen:types` y `gen:sql-snapshot` (`scripts/ci-cambios.sh`), corre `rbac-smoke --check` sobre el seed normal y
   `verify:leaks` sobre el demo. El e2e es el dirigido (`scripts/e2e-dirigidos.mjs`) o el completo si se toca algo compartido

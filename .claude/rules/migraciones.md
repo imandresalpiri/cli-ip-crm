@@ -29,7 +29,8 @@ cambiado. Los scripts corren antes `scripts/env-guard.sql` y abortan con «entor
 
 ### Carriles
 
-`bash scripts/worktree/preparar.sh` en un worktree toma la primera letra libre (`a`, `b`, `c`), escribe `.env.carril` (stack
+`bash scripts/worktree/preparar.sh` en un worktree toma la primera letra libre (`a`, `b`, `c`; con `CARRIL_PREFERIDO=<letra>`, ésa si
+está libre), escribe `.env.carril` (stack
 `cli-ip-crm-<carril>`, puertos +100/+200/+300: API 54441/54541/54641, app 3120/3220/3320, e2e 3330/3430/3530), levanta su stack,
 escribe su `.env` **por lista blanca** (lo de Supabase sale de su `supabase status`, lo demás son valores de prueba; el `.env` de la
 principal no se lee nunca) y resetea su base. `pnpm dev` y `pnpm test:e2e` usan los puertos del carril solos.
