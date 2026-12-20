@@ -25,7 +25,9 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `purchase_price_china` se muestra a cualquier rol en el cotizador China y en la ficha de catálogo (decide la persona)
 - Las seis columnas de precio público se escriben por `PATCH` sin `vehicles.showcase.write` y la base no las calcula (decide la persona)
 - `catalog_vehicles` y `office_vehicles` conservan `GRANT ALL` a `authenticated`, sin recorte por columna
-- `authenticated` conserva `TRUNCATE`, `REFERENCES` y `TRIGGER` sobre `vehicles`; `anon`, `MAINTAIN` en las tablas del aplastado
+- `authenticated` conserva `TRUNCATE`, `REFERENCES` y `TRIGGER` sobre `vehicles`
+- `anon` conserva en `public` (sin lectura ni escritura de filas): `MAINTAIN` en 86 tablas y 8 vistas, y `UPDATE` en 3 secuencias
+- `notify_push_webhook` lleva escrita la dirección de producción: una base local con red le hace un POST; debería leerla del vault
 - `anon` ejecuta funciones `SECURITY INVOKER` vía `PUBLIC` (`web_slugify`, `mark_visited`…): falta `REVOKE … FROM PUBLIC`
 - `tasks` INSERT no valida `assignee_id`: la policy sólo mira `created_by` y bloqueo
 - `transfer_lead_ownership` deja pasar al rol `owner` sin pertenencia si se llama directo (decide la persona)
@@ -188,6 +190,8 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `repuestos-costos.spec.ts` reportado inestable; sin verificar
 - `selector-fecha-scroll.spec.ts` fuera del proyecto `movil` y sin caso de scroll táctil
 - `CountryDialCodeSelect` sin e2e
+- El manifiesto y los contratos del kit no admiten lo que ip adaptó: nombres `cli-ip-*` y correr sin `tsx`, `zod` ni PGlite (kit)
+- `contrato:usar` no reconoce un cliente creado con `db: { schema: 'web' }`, como los del sitio (kit)
 - `test:e2e:dev` sigue con el problema del `--` al filtrar specs
 - La cola de integración repite el CI entero aunque el árbol sea idéntico al ya probado en el PR: 9 a 13 min por PR (kit)
 - El resumen de la tanda no separa las llamadas de los subagentes: una tarea cara no se explica (kit)
