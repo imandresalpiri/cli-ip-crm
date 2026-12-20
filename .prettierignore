@@ -14,3 +14,9 @@ docs/MAPA.md
 scripts/orquestador/plantilla-tarea.md
 scripts/orquestador/prompts
 scripts/orquestador/plantillas
+# Los contratos entre repos se comparan byte a byte y los escribe `pnpm contrato:generar` (la foto, `pnpm contrato:foto`).
+/contratos/
+/.proyecto/contratos/
+/src/shared/types/contratos/
+# Lo que grabó un Postgres de verdad para las pruebas de scripts/contratos: una respuesta por línea.
+scripts/contratos/fixtures/*.grabado.json
