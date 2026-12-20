@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import {
   copyFileSync,
   existsSync,
@@ -75,10 +76,38 @@ it(
     })
     expect(hasta).toBe(resets + MARGEN)
     expect(estado(a, 'T1', 'retomas')).toBe('')
-    // El estado queda por_retomar antes de que pausar_por_limite avise: se espera el aviso.
-    expect(await esperar(() => avisos(a, 'Pausa: límite del plan') === 1)).toBe(
-      true,
+    expect(avisos(a, 'Pausa: límite del plan')).toBe(1)
+  },
+  TIEMPO,
+)
+
+it(
+  'la tarea cortada queda por_retomar recién con la pausa escrita',
+  async () => {
+    m = maquina()
+    const a = repo(m, 'uno')
+    tarea(a, 'T1')
+    // Con el candado de la pausa tomado por la prueba, el guion no puede escribirla (espera hasta 5 s).
+    const lock = estadoDeLaMaquina(m, 'pausa.lock')
+    mkdirSync(dirname(lock), { recursive: true })
+    const candado = spawn('flock', [lock, 'sh', '-c', 'echo tomado; read _'])
+    await once(candado.stdout, 'data')
+    lanzarGuion(
+      a,
+      {
+        CLAUDE_FALSO_MODO: 'limite-texto',
+        CLAUDE_FALSO_TEXTO: 'You hit your limit',
+      },
+      'correr',
+      'T1',
     )
+    // La línea de marcar_para_seguir: lo último antes de pausar.
+    expect(await esperar(() => logDe(a).includes('al volver sigo'))).toBe(true)
+    await new Promise((r) => setTimeout(r, 1000))
+    expect(estado(a, 'T1')).not.toBe('por_retomar')
+    candado.stdin.end()
+    expect(await esperar(() => estado(a, 'T1') === 'por_retomar')).toBe(true)
+    expect(pausaDe(m)).toBeGreaterThan(ahora())
   },
   TIEMPO,
 )
@@ -171,7 +200,6 @@ it(
     }
     lanzarGuion(a, extra, 'correr', 'T1')
     lanzarGuion(a, extra, 'correr', 'T2')
-    // El estado queda por_retomar antes de que pausar_por_limite escriba la pausa: se espera la pausa también.
     expect(
       await esperar(
         () =>

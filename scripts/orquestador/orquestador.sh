@@ -835,9 +835,10 @@ claude_en_el_worktree() { # nombre modelo effort modo prompt_archivo [args extra
   if { [ "$rc" != 0 ] || [ "$es_error" = true ] || [ -z "$RESULTADO_JSON" ]; } && es_limite_del_plan "$salida"; then
     soltar_carril
     est_set "$ID" motivo_retomar "La sesión anterior ($nombre) se cortó por el límite del plan de Claude."
-    est_set "$ID" estado "$([ "$PREVIO" = por_arreglar ] && echo por_arreglar || echo por_retomar)"
     [[ "$nombre" == sesion-* ]] && marcar_para_seguir "$salida" "$modelo" "$effort" "$modo"
     pausar_por_limite "$ID" "$salida"
+    # El estado va último: quien ve la tarea para retomar ya tiene la pausa puesta.
+    est_set "$ID" estado "$([ "$PREVIO" = por_arreglar ] && echo por_arreglar || echo por_retomar)"
     return 1
   fi
   # Un --resume tras el límite que no arrancó (sesión borrada o expirada): quien lo lanzó va a la sesión de siempre, con el carril puesto.
