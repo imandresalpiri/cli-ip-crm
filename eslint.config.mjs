@@ -17,6 +17,8 @@ export default defineConfig([
     'docs/**',
     // Los carriles (worktrees de .claude/worktrees): cada uno se revisa en el suyo.
     '.claude/worktrees/**',
+    // Lo que scripts/flujo/tomar-capturas.mjs copia mientras corre.
+    'e2e/.capturas/**',
   ]),
 
   {
