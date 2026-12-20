@@ -19,8 +19,8 @@ ninguna pantalla lo escribe.
   (`?cvid=`, `?ovid=`, `?dvid=`, y `?vehiculo=` de USA) los redirige `/vehiculos` (`lib/legacy-vehicle-link.ts`).
 - **Las páginas** resuelven `canManage` (rol de la perspectiva: admin u owner), `canPublish` y `quoteReady`
   (`isQuotingReady`, global, no por origen) y los bajan por props.
-- **Lo que toman otras features**: `cotizaciones`, el picker y el editor de Oficina y de las fichas dealer (mismo hook, queries y
-  `lib/dealer-prices`); `buscador`, los tipos.
+- **Lo que toman otras features**: `cotizaciones`, el detalle de Oficina (`OfficeQuickDrawerBody`, el mismo cuerpo de la ficha), los
+  editores de Oficina y dealer, y el hook, las queries y `lib/dealer-prices` de las fichas dealer; `buscador`, los tipos.
 - `lib/quote-links.ts` arma el «Cotizar» de cada origen hacia `/cotizaciones/nuevo`; con `returnTo` se vuelve a la ficha.
 
 ## Dependencias
@@ -38,7 +38,7 @@ ninguna pantalla lo escribe.
 - Leer, todo usuario autenticado. Crear, editar y borrar fichas, fotos y archivos, **sólo dueño y admin sin bloqueo** (RLS por rol,
   sin clave de permiso). Las actions lo comprueban de nuevo como UX; manda la RLS.
 - El asesor elige y vincula, no edita. **Publicar en el sitio es aparte**: la clave `vehicles.showcase.write` (`canPublish`), que un
-  asesor puede tener. Viaja como flag propio por páginas, drawers y tabs; quien no lo pasa (el cotizador) no muestra «Vitrina».
+  asesor puede tener. Viaja como flag propio por páginas y tabs; quien no lo pasa (el cotizador) no muestra «Vitrina».
 
 ## China y Oficina
 
