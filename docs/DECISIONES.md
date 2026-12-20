@@ -25,6 +25,7 @@ El historial completo está en el tag `docs-hasta-2026-12` (`git show docs-hasta
 - **2026-10-03 · E2e del drawer de repuesto.** Abrir y cerrar son navegaciones: se esperan con `e2e/fixtures/drawer.ts` (`data-item-state`), no con `networkidle` ni tiempos.
 - **2026-08-27, 2026-09-04, 2026-09-12 · Las migraciones corren antes que los seeds.** El seed hace `TRUNCATE … CASCADE` (incluye `profiles`): una migración no puede contar con filas sembradas, una tabla de configuración con FK a `profiles` se vacía en cada reset y un dato que comparten va en los dos, casado por nombre.
 - **2026-10-01 · Cada spec siembra lo suyo.** Los e2e escriben estado persistente en la base local: por eso van en serie, y cada fixture siembra y limpia.
+- **2026-12-20 · Capturas de un PR.** Las toma un guion, con las sesiones y fixtures de `e2e/`; el «antes» es `origin/main` compilado con su lockfile en un árbol de `$TMPDIR` (nunca se cambia de rama ni se enlaza `node_modules`: Turbopack no sigue enlaces fuera de su raíz). `publicar.sh` las exige por los archivos tocados, no por lo que diga la tarea, y una línea con motivo basta para pasar.
 
 ## Base, RLS y permisos
 

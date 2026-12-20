@@ -21,8 +21,9 @@ Una actualización está terminada cuando su PR quedó integrado en `main` (`doc
 4. **Commits.** `git status` en este turno y Conventional Commits (`tipo(scope): descripción`, en español; scopes en
    `commitlint.config.mjs`); un commit, un cambio. Nunca saltarse los hooks.
 5. **Publicar.** `bash scripts/flujo/publicar.sh` (con `--titulo '<tipo(scope): descripción>'` si la rama lleva más de un commit, y
-   `--cuerpo <archivo.md>` con qué cambió, por qué y cómo se verificó; si toca interfaz, las capturas de
-   `node scripts/flujo/capturas.mjs`; si lleva migración, la sección «Migración para producción»). Empuja, abre el PR con auto-merge
+   `--cuerpo <archivo.md>` con qué cambió, por qué y cómo se verificó; si toca interfaz, antes las tomas con
+   `node scripts/flujo/tomar-capturas.mjs <escenas.ts>` y las subes con `node scripts/flujo/capturas.mjs` (`docs/FLUJO.md` ›
+   «Capturas»; sin ellas ni `Sin capturas: <motivo>` en el cuerpo, el guion no publica); si lleva migración, la sección «Migración para producción»). Empuja, abre el PR con auto-merge
    (en verde entra a la cola de integración) y espera a verlo integrado:
    - integrado → ya estás en `main` al día, con las ramas integradas borradas;
    - rojo → lee el job que cayó (`gh run view <id> --log-failed`), arregla en la misma rama, commitea y vuelve a correr el guion;

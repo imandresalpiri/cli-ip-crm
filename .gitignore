@@ -53,6 +53,8 @@ e2e-fallos/
 e2e/.auth/
 # capturas antes/después de A8 (XCell) — pesan, no se commitean
 e2e/.screenshots/
+# lo que scripts/flujo/tomar-capturas.mjs copia mientras corre (escenas y su corredor); lo borra al terminar
+e2e/.capturas/
 
 # ensayo de despliegue (docs/despliegue-repuestos.md §2A): volcados de producción, con datos de clientes
 /ensayo-ip/

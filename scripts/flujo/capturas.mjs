@@ -6,20 +6,21 @@
 // La rama no lleva código: es un commit sin padres de main con las imágenes en la raíz (una segunda corrida suma un commit encima).
 // Se arma por la API de git de GitHub (`gh api`: blobs, árbol, commit y ref), así que la sesión no cambia de rama ni empuja otra
 // que la suya. Las imágenes se enlazan por el sha del commit. El repo es público: sólo capturas de la app del carril con datos
-// sembrados como los siembran los e2e. La rama se borra al cerrar la tanda (scripts/flujo/limpiar-tanda.sh). Se prueba en
-// capturas.test.ts.
+// sembrados como los siembran los e2e. La rama se borra al cerrar la tanda (scripts/flujo/limpiar-tanda.sh). Las toma
+// scripts/flujo/tomar-capturas.mjs: con `.incompleto` en la carpeta no se sube nada y con `.sin-antes` la tabla lo dice. Se prueba
+// en capturas.test.ts.
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+
+import { ANCHOS, NOMBRE } from './escenas.mjs'
 
 // ip: ESLint sólo permite console.warn y console.error; la salida de un guion va por stdout con esto.
 /** @param {unknown} t */
 const decir = (t) => void process.stdout.write(`${String(t)}\n`)
 
-export const NOMBRE =
-  /^(antes|despues)-([a-z0-9]+(?:-[a-z0-9]+)*)-(1280|390)\.png$/
-export const ANCHOS = ['1280', '390']
+export { ANCHOS, NOMBRE }
 // Una imagen más grande es casi seguro una página entera sin recortar: se rechaza antes de subirla.
 export const MAX_BYTES = 5 * 1024 * 1024
 
@@ -61,15 +62,15 @@ export function leerCapturas(nombres) {
 }
 
 /**
- * La tabla del PR: una fila por pantalla y ancho, con el antes (o «nueva», si no hay) y el después. Puro.
+ * La tabla del PR: una fila por pantalla y ancho, con el antes (o `sinImagen`, si no hay) y el después. Puro.
  * @param {{ archivo: string, momento: string, pantalla: string, ancho: string }[]} capturas
  * @param {string} base la URL a la que se le suma el nombre del archivo
  */
-export function tabla(capturas, base) {
+export function tabla(capturas, base, sinImagen = 'nueva') {
   const img = (c) =>
     c
       ? `<img src="${base}/${c.archivo}" width="${c.ancho === '390' ? 195 : 400}">`
-      : 'nueva'
+      : sinImagen
   const filas = [
     '| Pantalla | Ancho | Antes | Después |',
     '| --- | --- | --- | --- |',
@@ -107,7 +108,8 @@ function ghApi(ruta, metodo = 'GET', cuerpo) {
 /**
  * Sube las capturas a `capturas/<id>` y devuelve la tabla. `gh` y `leer` se inyectan en las pruebas.
  * @param {string} id @param {string} carpeta
- * @param {{ gh?: typeof ghApi, leer?: (ruta: string) => Buffer, listar?: (c: string) => string[], tam?: (ruta: string) => number }} [d]
+ * @param {{ gh?: typeof ghApi, leer?: (ruta: string) => Buffer, listar?: (c: string) => string[], tam?: (ruta: string) => number,
+ *   marca?: (ruta: string) => string | null }} [d]
  */
 export function subir(id, carpeta, d = {}) {
   const gh = d.gh ?? ghApi
@@ -115,8 +117,16 @@ export function subir(id, carpeta, d = {}) {
   const listar =
     d.listar ?? ((c) => readdirSync(c).filter((f) => !f.startsWith('.')))
   const tam = d.tam ?? ((r) => statSync(r).size)
+  const marca =
+    d.marca ?? ((r) => (existsSync(r) ? readFileSync(r, 'utf8') : null))
   if (!/^T\d+$/.test(id)) {
     throw new Error(`el id va como T<n>: «${id}»`)
+  }
+  const incompleto = marca(join(carpeta, '.incompleto'))
+  if (incompleto !== null) {
+    throw new Error(
+      `el juego está a medias (${incompleto.trim()}): vuelve a correr scripts/flujo/tomar-capturas.mjs`,
+    )
   }
   const { capturas, errores } = leerCapturas(listar(carpeta))
   for (const c of capturas) {
@@ -168,7 +178,11 @@ export function subir(id, carpeta, d = {}) {
       sha: commit,
     })
   }
-  return tabla(capturas, `https://raw.githubusercontent.com/${repo}/${commit}`)
+  return tabla(
+    capturas,
+    `https://raw.githubusercontent.com/${repo}/${commit}`,
+    marca(join(carpeta, '.sin-antes')) === null ? 'nueva' : 'sin antes',
+  )
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

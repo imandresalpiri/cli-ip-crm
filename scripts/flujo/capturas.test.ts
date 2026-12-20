@@ -137,6 +137,18 @@ describe('subir', () => {
     })
   })
 
+  it('un juego a medias no se sube; sin «antes» porque main no compiló, la tabla lo dice', () => {
+    const { gh, llamadas } = ghFalso(false)
+    const marcas = (nombre: string) => (ruta: string) =>
+      ruta.endsWith(nombre) ? 'faltan las escenas: x\n' : null
+    expect(() =>
+      subir('T7', '/c', { ...deps(gh), marca: marcas('.incompleto') }),
+    ).toThrow('a medias (faltan las escenas: x)')
+    expect(llamadas).toEqual([])
+    const t = subir('T7', '/c', { ...deps(gh), marca: marcas('.sin-antes') })
+    expect(t).toContain('| 390 px | sin antes |')
+  })
+
   it('no llama a GitHub con un id malo, un nombre malo o una imagen enorme', () => {
     const { gh, llamadas } = ghFalso(false)
     expect(() => subir('7', '/c', deps(gh))).toThrow('el id va como T<n>')

@@ -46,11 +46,19 @@ repo. Por eso:
 
 ## Capturas
 
-Una tarea que toca interfaz deja el antes y el después de cada pantalla que cambió, en 1280 y 390 px, con
-`node scripts/flujo/capturas.mjs <ID> <carpeta>` (`<antes|despues>-<pantalla>-<1280|390>.png`): sube las imágenes a la rama
-`capturas/<ID>` del repo (un commit sin relación con `main`, por la API de GitHub) y devuelve la tabla que va en el PR. **El repo es
-público: sólo datos sembrados como los siembran los e2e** (`e2e/fixtures/`), nunca la base de la persona. Las ramas de capturas de las
-tareas terminadas las borra `scripts/flujo/limpiar-tanda.sh` al cerrar la tanda.
+Una tarea que toca interfaz deja el antes y el después de cada pantalla que cambió, en 1280 y 390 px. Dos comandos:
+
+1. `node scripts/flujo/tomar-capturas.mjs "$TMPDIR/escenas.ts"`: el archivo lista las pantallas (nombre, ruta, rol y pasos previos; el
+   formato, en `scripts/flujo/capturas-corredor.ts`) y deja las imágenes en `$TMPDIR/capturas/`. «Antes» es `origin/main`, construido
+   en un árbol temporal; «después», este árbol; las dos sobre la base del carril (fuera de un carril se niega). Con una escena caída el
+   juego queda marcado a medias.
+2. `node scripts/flujo/capturas.mjs <ID> "$TMPDIR/capturas"`: sube las imágenes a la rama `capturas/<ID>` del repo (un commit sin
+   relación con `main`, por la API de GitHub) y devuelve la tabla que va en el PR, sección «Capturas».
+
+`publicar.sh` sale con 64 si la rama toca `.tsx` o `.css` de `src/` (sin contar pruebas) y el cuerpo del PR no trae una imagen en
+«Capturas» ni una línea `Sin capturas: <motivo>`. **El repo es público: sólo datos sembrados como los siembran los e2e**
+(`e2e/fixtures/`), nunca la base de la persona. Las ramas de capturas de las tareas terminadas las borra
+`scripts/flujo/limpiar-tanda.sh` al cerrar la tanda.
 
 ## Qué se verifica y dónde
 
