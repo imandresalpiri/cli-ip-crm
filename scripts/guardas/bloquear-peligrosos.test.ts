@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   BLOQUEA,
   CON_DEPENDENCIAS,
+  DOCKER_EN_UN_CARRIL,
   EN_UN_CARRIL,
   PASA,
 } from './bloquear-peligrosos.casos'
@@ -232,6 +233,34 @@ describe('supabase en un carril', () => {
       rmSync(join(enMain, '.env.carril'))
     }
   })
+})
+
+describe('docker sobre los contenedores de otro carril', () => {
+  it.each(DOCKER_EN_UN_CARRIL.PASA)(
+    'deja pasar en el carril: %s',
+    (comando) => {
+      const r = correr(comando, { cwd: enCarril })
+      expect(r.estado, r.motivo).toBe(0)
+    },
+  )
+
+  it.each(DOCKER_EN_UN_CARRIL.BLOQUEA)(
+    'bloquea en el carril: %s',
+    (comando) => {
+      const { estado, motivo } = correr(comando, { cwd: enCarril })
+      expect({ estado, motivo: motivo.includes('cli-ip-crm-a') }).toEqual({
+        estado: 2,
+        motivo: true,
+      })
+    },
+  )
+
+  it.each(DOCKER_EN_UN_CARRIL.BLOQUEA)(
+    'sin `.env.carril` esta regla no bloquea: %s',
+    (comando) => {
+      expect(correr(comando, { cwd: enOtra }).estado).toBe(0)
+    },
+  )
 })
 
 // La tarea de dependencias corre con ORQ_PERMITE=dependencias: `pnpm update` dentro de los rangos y `pnpm dedupe`, nada más.

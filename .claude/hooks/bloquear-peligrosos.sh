@@ -16,6 +16,7 @@
 #                   candado (`scripts/candado.sh`, que exporta el `.env.carril`) y en un carril, o por `pnpm db:*` y
 #                   `scripts/worktree/con-carril.sh`, que lo exigen. Docker no ejecuta, para, borra ni arranca un contenedor
 #                   supabase_*_ip, ni borra volúmenes (volume rm|prune, system prune, compose down -v).
+#   Otro carril:    desde un carril, lo mismo sobre los contenedores de otra letra (supabase_*_cli-ip-crm-<otra>): es de otra tarea.
 #   Lo de ip:       pkill y killall (matan por nombre en toda la máquina, donde corren varios stacks; CLAUDE.md, «Stack y comandos»)
 #                   y la clave de servicio (SUPABASE_SERVICE_ROLE_KEY) en un comando.
 #   Dependencias:   la tarea con `permite: dependencias` (el orquestador la corre con ORQ_PERMITE=dependencias) sí corre
@@ -289,10 +290,16 @@ revisar_supabase() {
   bloquear "supabase $sub $sub2: no está entre lo local que una sesión corre (start, stop, status, db reset|lint|diff, gen types --local…)."
 }
 
+# El project_id de `.env.carril` si la sesión está en un carril; fuera de uno, nada.
+proyecto_del_carril() {
+  es_carril || return 0
+  sed -n 's/^SUPABASE_PROJECT_ID=//p' "$(git -C "$CWD" rev-parse --show-toplevel)/.env.carril" | head -n 1
+}
+
 # Docker: la base de la persona (los contenedores supabase_*_ip y sus volúmenes) no se ejecuta, para, borra ni arranca desde una
-# sesión. Leer (ps, inspect, logs) sí; y los contenedores de un carril (supabase_*_cli-ip-crm-a…) son del carril.
+# sesión, y desde un carril tampoco los de otro carril. Leer (ps, inspect, logs) sí.
 revisar_docker() {
-  local sub="${A[0]:-}" sub2="${A[1]:-}" t
+  local sub="${A[0]:-}" sub2="${A[1]:-}" t n propio
   case "$sub $sub2" in
     "volume rm" | "volume remove" | "volume prune" | "system prune" | "container prune" | "image prune" | "builder prune")
       bloquear "docker $sub $sub2 borra volúmenes o contenedores de toda la máquina, también la base de la persona y la de otros proyectos." ;;
@@ -303,9 +310,14 @@ revisar_docker() {
   [ "$sub" = container ] && sub="$sub2"
   case "$sub" in
     exec | rm | stop | kill | start | restart | pause | unpause | update | rename | cp | commit | attach | run)
+      propio=$(proyecto_del_carril)
       for t in "${A[@]}"; do
-        [[ "$t" =~ ^supabase_[a-z_]+_ip$ ]] &&
-          bloquear "docker $sub $t: es la base local de la persona (el stack «ip»). Un carril tiene la suya (supabase_*_cli-ip-crm-<carril>)."
+        n=${t%%:*} # `docker cp <contenedor>:<ruta>`
+        [[ "$n" =~ ^supabase_[a-z_]+_ip$ ]] &&
+          bloquear "docker $sub $n: es la base local de la persona (el stack «ip»). Un carril tiene la suya (supabase_*_cli-ip-crm-<carril>)."
+        # `<proyecto>-<letra>`: el mismo proyecto que el propio con otra letra.
+        [ -n "$propio" ] && [[ "$n" =~ ^supabase_[a-z_]+_${propio%-*}-[a-z]$ ]] && [[ "$n" != *"_$propio" ]] &&
+          bloquear "docker $sub $n: es de otro carril, donde trabaja otra tarea. El tuyo es $propio (.env.carril: sus puertos y contenedores pueden haber cambiado al retomar)."
       done ;;
   esac
 }
