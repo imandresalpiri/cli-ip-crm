@@ -133,7 +133,7 @@ it(
     await new Promise((r) => setTimeout(r, 3000))
     expect(estado(b, 'T1')).toBe('')
     expect(
-      sesiones(m).filter((s) => s.pwd.includes('/.orquestador/worktrees/')),
+      sesiones(m).filter((s) => dirname(s.pwd).endsWith('/worktrees')),
     ).toHaveLength(1)
     expect(existsSync(archivo)).toBe(true)
 

@@ -13,6 +13,11 @@
 # `shellcheck` se busca en el PATH y, si no está, en /home/linuxbrew/.linuxbrew/bin (`VERIFICAR_BREW_BIN` cambia esa carpeta). Si
 # falta y la rama toca un `.sh`, esa línea cae diciendo «falta shellcheck»: no se instala nada.
 #
+# En un carril (hay `.env.carril`) donde `pnpm test:e2e` dejó la marca de base usada (`base-usada` en el `.git` del worktree), antes de
+# `pnpm test` corre `pnpm db:reset`, que exige el carril y quita la marca: las filas y sesiones de los e2e tumban a
+# `snapshot-freshness`. Espera el candado hasta `CANDADO_ESPERA` segundos (900). Si el reset falla, `pnpm test` no corre. Sin marca, o
+# sin `.env.carril` (la principal, el CI), la base no se toca.
+#
 # El CI sigue siendo la autoridad: corre todo, sin mirar este recuerdo. Sale con 0 si todo pasó (o ya estaba verificado) y con 1 si
 # cayó algo. Se ubica por la carpeta del propio guion.
 set -uo pipefail
@@ -88,6 +93,12 @@ if [ "${#SH[@]}" -gt 0 ]; then
   esac
 fi
 
+RESETEAR=0
+if [ -f .env.carril ] && [ -f "$(git rev-parse --git-path base-usada)" ]; then
+  RESETEAR=1
+  echo "· base del carril usada por los e2e: pnpm db:reset antes de pnpm test"
+fi
+
 correr_shellcheck() {
   if [ -z "$SHELLCHECK" ]; then
     echo "falta shellcheck (el CI lo corre)"
@@ -101,6 +112,10 @@ for i in "${!NOMBRES[@]}"; do
     inicio=$SECONDS
     if [ "${NOMBRES[$i]}" = shellcheck ]; then
       correr_shellcheck >"$SALIDA/shellcheck.log" 2>&1
+    elif [ "${NOMBRES[$i]}" = test ] && [ "$RESETEAR" = 1 ] &&
+      ! CANDADO_ESPERA="${CANDADO_ESPERA:-900}" pnpm db:reset >"$SALIDA/test.log" 2>&1; then
+      echo "pnpm db:reset falló: pnpm test no corrió sobre una base usada" >>"$SALIDA/test.log"
+      false
     else
       # shellcheck disable=SC2086 # cada comando es palabras sueltas a propósito
       ${ORDEN[$i]} >"$SALIDA/${NOMBRES[$i]}.log" 2>&1

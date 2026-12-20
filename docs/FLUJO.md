@@ -65,7 +65,8 @@ tareas terminadas las borra `scripts/flujo/limpiar-tanda.sh` al cerrar la tanda.
 | Cola de integración          | Lo mismo otra vez sobre el commit combinado (`merge_group`)                                                                          |
 
 `scripts/flujo/verificar.sh` corre lint, tipos, `pnpm test` y `bash scripts/mapa.sh --check` en paralelo (más `shellcheck` si la rama
-toca un `.sh`) y guarda el árbol que pasó: con el mismo árbol dice «ya verificado» sin correr nada (`--forzar` lo corre igual). Los e2e
+toca un `.sh`) y guarda el árbol que pasó: con el mismo árbol dice «ya verificado» sin correr nada (`--forzar` lo corre igual). En un carril, después de un
+`pnpm test:e2e`, resetea la base (`pnpm db:reset`) antes de `pnpm test`. Los e2e
 dirigidos: `node scripts/e2e-dirigidos.mjs --rango origin/main...HEAD` dice cuáles y por qué; se corren con `pnpm test:e2e <specs>`.
 
 Lo largo (la verificación, los e2e) se lanza en segundo plano y se espera su aviso: `.claude/hooks/bloquear-esperas.sh` (parte de

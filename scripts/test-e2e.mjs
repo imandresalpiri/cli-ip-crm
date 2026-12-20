@@ -12,6 +12,7 @@
 // `pnpm test:e2e -- e2e/x.spec.ts` filtran igual. Sin argumentos, corre la suite.
 
 import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -41,17 +42,24 @@ if (buildStatus !== 0) {
 
 // Playwright corre con el candado de la base de ESTE stack (scripts/candado.sh): en un carril exporta su `.env.carril` (puertos y
 // project_id) y dos sesiones no corren el e2e sobre la misma base a la vez.
+//
+// En un carril, antes de Playwright y ya con el candado, se deja la marca de base usada en el `.git` del worktree: los e2e dejan filas y
+// sesiones, y `scripts/flujo/verificar.sh` resetea la base antes de `pnpm test`. La quita `pnpm db:reset`.
+const playwright = [bin('playwright'), 'test', ...playwrightArgs]
+const marcado = existsSync(path.join(root, '.env.carril'))
+  ? [
+      'bash',
+      '-c',
+      ': >"$(git rev-parse --git-path base-usada)" && exec "$@"',
+      'marcar',
+      ...playwright,
+    ]
+  : playwright
+
 process.exit(
   run(
     'bash',
-    [
-      path.join(root, 'scripts', 'candado.sh'),
-      'test:e2e',
-      '--',
-      bin('playwright'),
-      'test',
-      ...playwrightArgs,
-    ],
+    [path.join(root, 'scripts', 'candado.sh'), 'test:e2e', '--', ...marcado],
     { E2E_PROD: '1' },
   ),
 )
