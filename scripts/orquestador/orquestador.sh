@@ -744,8 +744,13 @@ bloque_del_carril() {
   local letra antes
   letra=$(letra_del_carril)
   [ -n "$letra" ] || return 0
-  printf '**Tu carril ahora es el %s** (de `.env.carril`). Usa sólo este `project_id` (contenedores `supabase_*_<project_id>`) y estos puertos, no los que tengas anotados:\n\n```\n%s\n```\n' \
-    "$letra" "$(grep -E '^(SUPABASE_PROJECT_ID|[A-Z0-9_]*PORT|PUERTO_APP)=' "$WT/.env.carril")"
+  cat <<FIN
+**Tu carril ahora es el $letra** (de \`.env.carril\`). Usa sólo este \`project_id\` (contenedores \`supabase_*_<project_id>\`) y estos puertos, no los que tengas anotados:
+
+\`\`\`
+$(grep -E '^(SUPABASE_PROJECT_ID|[A-Z0-9_]*PORT|PUERTO_APP)=' "$WT/.env.carril")
+\`\`\`
+FIN
   antes=$(est_get "$ID" carril_anterior)
   if [ -n "$antes" ] && [ "$antes" != "$letra" ]; then
     printf '\n**La letra cambió: esta tarea tuvo el carril %s.** Ése y sus puertos pueden ser ahora de otra tarea: no escribas ahí.\n' "$antes"
