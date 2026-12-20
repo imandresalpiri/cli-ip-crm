@@ -112,7 +112,7 @@ function conRolExplicito(b: Bloque): string {
     : `${inicio} TO public${b.cuerpo.slice(inicio.length)}`
 }
 
-/** Las funciones que hacen un pedido HTTP a una dirección escrita en su cuerpo (no leída del vault). */
+/** Las funciones, con su esquema, que hacen un pedido HTTP a una dirección escrita en su cuerpo (no leída del vault). */
 export function funcionesConUrlFija(bloques: Bloque[]): string[] {
   return bloques
     .filter(
@@ -121,7 +121,7 @@ export function funcionesConUrlFija(bloques: Bloque[]): string[] {
         /\bhttp_(?:post|get|delete|request)\b/.test(b.cuerpo) &&
         /'https?:\/\//.test(b.cuerpo),
     )
-    .map((b) => b.nombre.replace(/\(.*$/, ''))
+    .map((b) => `${b.esquema}.${b.nombre.replace(/\(.*$/, '')}`)
 }
 
 // Un trigger que llama a una de esas funciones saldría a producción desde la base de un carril de la web: queda apagado, con la
@@ -137,10 +137,7 @@ function conTriggerApagado(b: Bloque, funciones: string[]): string {
     )
   }
   const [, trigger = '', tabla = '', funcion = ''] = llamada
-  if (
-    !funciones.includes(funcion.replace(/^public\./, '')) ||
-    b.cuerpo.includes(' DISABLE TRIGGER ')
-  ) {
+  if (!funciones.includes(funcion) || b.cuerpo.includes(' DISABLE TRIGGER ')) {
     return b.cuerpo
   }
   return `${b.cuerpo}\n\nALTER TABLE ${tabla} DISABLE TRIGGER ${trigger};`

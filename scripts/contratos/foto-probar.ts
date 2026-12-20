@@ -2,8 +2,9 @@
 // pila de Supabase recién levantada y los privilegios por defecto más abiertos que da, y comprueba que:
 //   1. entra entera, con el rol postgres y sin un error;
 //   2. volver a sacarle la foto da el mismo texto: nada se perdió ni se abrió al cargarla;
-//   3. `anon` no lee ni escribe ninguna tabla, vista o columna de `public`;
-//   4. cumple las versiones del contrato que el CRM provee.
+//   3. `public` y `web` tienen los mismos objetos y permisos que en la base del carril, leídos del catálogo (`foto-inventario.ts`);
+//   4. `anon` no lee ni escribe ninguna tabla, vista o columna de `public`;
+//   5. cumple las versiones del contrato que el CRM provee.
 // La base temporal se borra siempre, también si algo falla.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,6 +23,7 @@ import {
   bloquesDelVolcado,
   primerasDiferencias,
 } from './foto-texto'
+import { INVENTARIO, compararInventarios } from './foto-inventario'
 import { contratosQueProvee } from './manifiesto'
 import { cargarVersion, probarVersion, versionesAProbar } from './probar'
 
@@ -162,6 +164,19 @@ async function probarFoto(raiz: string): Promise<string> {
         ].join('\n'),
       )
     }
+    const { falta, sobra } = compararInventarios(
+      carril.psql(INVENTARIO, DUENO),
+      prueba.psql(INVENTARIO, DUENO),
+    )
+    if (falta.length || sobra.length) {
+      throw new FotoInvalida(
+        [
+          `La base que deja ${ARCHIVO_DE_LA_FOTO} no es la del carril (− falta ${String(falta.length)}, + sobra ${String(sobra.length)}):`,
+          ...falta.slice(0, 20).map((l) => `− ${l}`),
+          ...sobra.slice(0, 20).map((l) => `+ ${l}`),
+        ].join('\n'),
+      )
+    }
     const caidas = await problemasDelContrato(raiz, prueba)
     if (caidas.length) {
       throw new FotoInvalida(
@@ -174,7 +189,7 @@ async function probarFoto(raiz: string): Promise<string> {
   } finally {
     carril.psql(BORRAR, DUENO)
   }
-  return `✓ ${ARCHIVO_DE_LA_FOTO} carga en una base limpia, da la misma foto, deja a anon sin nada en public y cumple el contrato`
+  return `✓ ${ARCHIVO_DE_LA_FOTO} carga en una base limpia, da la misma foto y los mismos objetos y permisos que el carril, deja a anon sin leer ni escribir en public y cumple el contrato`
 }
 
 void correrComando('foto:probar', probarFoto).then((codigo) => {

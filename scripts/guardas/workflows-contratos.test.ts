@@ -17,7 +17,10 @@ const ROL =
 const GUARDA =
   'CONTRATOS_BASE=$base pnpm exec vitest run scripts/guardas/contratos-publicados.test.ts'
 const BASE_DEL_PR = 'base=FETCH_HEAD'
-const BASE_DE_LA_COLA = 'base=HEAD^1'
+const BASE_DE_LA_COLA =
+  'if [ "$EVENTO" = merge_group ]; then\n            base=HEAD^1\n'
+const EN_PR_Y_COLA =
+  "if: github.event_name == 'pull_request' || github.event_name == 'merge_group'\n"
 const FETCH = 'git fetch --no-tags --depth=1 origin "$BASE_REF"'
 const FOTO_SIN_DIFF =
   'pnpm contrato:foto\n          git diff --exit-code -- contratos/'
@@ -64,7 +67,8 @@ function problemasDelNivel1(bloque: string): string[] {
   return fetch < 0 ||
     base < 0 ||
     paso.indexOf(GUARDA) < base ||
-    !paso.includes(BASE_DE_LA_COLA)
+    !paso.includes(BASE_DE_LA_COLA) ||
+    !paso.includes(EN_PR_Y_COLA)
     ? [
         'nivel-1: no compara las versiones publicadas contra el main recién bajado (HEAD^1 en la cola)',
       ]
@@ -163,8 +167,14 @@ describe('ci.yml › los contratos: las mutaciones caen', () => {
     ],
     [
       'el Nivel 1 de la cola contra su propio commit',
-      `            ${BASE_DE_LA_COLA}\n`,
+      '            base=HEAD^1\n',
       '            base=HEAD\n',
+      /nivel-1: no compara las versiones publicadas/,
+    ],
+    [
+      'el Nivel 1 sin la guarda en la cola',
+      EN_PR_Y_COLA,
+      "if: github.event_name == 'pull_request'\n",
       /nivel-1: no compara las versiones publicadas/,
     ],
   ]

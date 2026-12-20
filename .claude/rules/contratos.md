@@ -89,7 +89,8 @@ repo es público y la foto también. Su cabecera dice qué lleva, qué no, cómo
 - **Un trigger cuya función llama a una dirección fija queda apagado** (hoy `my_notifications`, el push de producción): en un carril de
   la web haría un POST real. Una función nueva con una dirección escrita lo hereda sola; las que la leen del vault quedan igual.
 - `pnpm contrato:foto:probar` la carga en una base temporal (`foto_prueba`) con los privilegios abiertos de fábrica, y exige la misma
-  foto, a `anon` sin lectura ni escritura en `public`, y el contrato cumplido.
+  foto, los mismos objetos y permisos que la base del carril (leídos del catálogo, `foto-inventario.ts`: así se ve lo que un filtro del
+  generador se comiera), a `anon` sin leer ni escribir en `public`, y el contrato cumplido.
 
 ## El consumidor
 

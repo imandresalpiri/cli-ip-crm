@@ -141,17 +141,18 @@ describe('esquemaDeLaFoto', () => {
 })
 
 describe('los triggers que llaman a una dirección fija', () => {
-  const funcion = (nombre: string, cuerpo: string) =>
+  const funcion = (nombre: string, cuerpo: string, esquema = 'public') =>
     objeto(
       `${nombre}()`,
       'FUNCTION',
-      `CREATE FUNCTION public.${nombre}() RETURNS trigger AS $$ ${cuerpo} $$;`,
+      `CREATE FUNCTION ${esquema}.${nombre}() RETURNS trigger AS $$ ${cuerpo} $$;`,
+      { esquema },
     )
-  const trigger = (nombre: string, llama: string) =>
+  const trigger = (nombre: string, llama: string, esquema = 'public') =>
     objeto(
       `avisos ${nombre}`,
       'TRIGGER',
-      `CREATE TRIGGER ${nombre} AFTER INSERT ON public.avisos FOR EACH ROW EXECUTE FUNCTION public.${llama}();`,
+      `CREATE TRIGGER ${nombre} AFTER INSERT ON public.avisos FOR EACH ROW EXECUTE FUNCTION ${esquema}.${llama}();`,
     )
   const texto = esquemaDeLaFoto(
     volcado(
@@ -174,6 +175,25 @@ describe('los triggers que llaman a una dirección fija', () => {
   it('quedan apagados; el que lee la suya del vault y el que no llama a nadie, no', () => {
     expect(texto.match(/DISABLE TRIGGER \w+/g)).toEqual([
       'DISABLE TRIGGER t_empujar',
+    ])
+  })
+
+  it('la función se mira con su esquema: una de web cuenta, y no arrastra a su homónima de public', () => {
+    const conWeb = esquemaDeLaFoto(
+      volcado(
+        funcion(
+          'empujar',
+          `perform net.http_post('https://app.ejemplo.com/x');`,
+          'web',
+        ),
+        funcion('empujar', 'null;'),
+        TABLA,
+        trigger('t_web', 'empujar', 'web'),
+        trigger('t_public', 'empujar'),
+      ),
+    )
+    expect(conWeb.match(/DISABLE TRIGGER \w+/g)).toEqual([
+      'DISABLE TRIGGER t_web',
     ])
   })
 
@@ -354,6 +374,10 @@ describe('contratos/web-base.sql, la foto publicada', () => {
       ...TABLAS_DE_REFERENCIA.map((t) => `public.${t}`),
     ])
     expect(sentencias).not.toMatch(/^COPY /m)
+  })
+
+  it('los documentos de los vehículos siguen en un bucket privado', () => {
+    expect(FOTO).toContain("('vehicle-files', 'vehicle-files', false, ")
   })
 
   it('no lleva metacomandos, cron, vault, realtime ni triggers sobre auth.users', () => {
