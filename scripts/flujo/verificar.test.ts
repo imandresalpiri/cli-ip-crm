@@ -33,7 +33,9 @@ for _ in $(seq 1 100); do
   sleep 0.05
 done
 echo "${nombre} $(ls "$RAIZ/arranques" | wc -l)" >>"$RAIZ/corridas"
+if [ "${nombre}" = db:reset ]; then echo "espera=$CANDADO_ESPERA" >>"$RAIZ/reset"; fi
 case " $FALLA " in *" ${nombre} "*) echo "salida de ${nombre}"; echo "motivo-de-${nombre}" >&2; exit 3 ;; esac
+if [ "${nombre}" = db:reset ]; then rm -f "$(git rev-parse --git-path base-usada)"; fi
 exit 0
 `
 
@@ -107,6 +109,7 @@ function verificar(
   rmSync(join(raiz, 'arranques'), { recursive: true, force: true })
   rmSync(join(raiz, 'corridas'), { force: true })
   rmSync(join(raiz, 'shellcheck-args'), { force: true })
+  rmSync(join(raiz, 'reset'), { force: true })
   // Sin binario, el PATH es sólo los enlaces: si siguiera el PATH real, un shellcheck instalado en /usr/bin (el CI) se encontraría igual.
   const primeros = [join(raiz, 'bin')]
   if (opciones.sinShellcheck) {
@@ -140,7 +143,10 @@ function verificar(
   const shellcheck = existsSync(join(raiz, 'shellcheck-args'))
     ? readFileSync(join(raiz, 'shellcheck-args'), 'utf8').trim().split('\n')
     : []
-  return { codigo: r.status, salida: r.stdout, corridas, shellcheck }
+  const resets = existsSync(join(raiz, 'reset'))
+    ? readFileSync(join(raiz, 'reset'), 'utf8').trim().split('\n')
+    : []
+  return { codigo: r.status, salida: r.stdout, corridas, shellcheck, resets }
 }
 
 function recuerdo(rama = 'main') {
@@ -317,5 +323,54 @@ describe('verificar.sh · shellcheck sobre los .sh tocados', () => {
     expect(r.salida).toContain('✗ shellcheck 1 .sh')
     expect(r.salida).toContain('falta shellcheck (el CI lo corre)')
     expect(recuerdo('feat')).toBeNull()
+  })
+})
+
+describe('verificar.sh · la base que dejaron usada los e2e', () => {
+  const marca = () => join(repo, '.git/base-usada')
+  const carril = () => {
+    writeFileSync(join(repo, '.gitignore'), 'ignorado.txt\n.env.carril\n')
+    writeFileSync(join(repo, '.env.carril'), 'CARRIL=a\n')
+  }
+
+  it('en un carril con la marca resetea una vez, antes de pnpm test, esperando el candado', () => {
+    carril()
+    writeFileSync(marca(), '')
+    const r = verificar()
+    expect(r.codigo).toBe(0)
+    expect(r.resets).toEqual(['espera=900'])
+    expect(r.salida).toContain('pnpm db:reset antes de pnpm test')
+    const orden = r.corridas.map((c) => c.split(' ')[0])
+    expect(orden.indexOf('db:reset')).toBeGreaterThanOrEqual(0)
+    expect(orden.indexOf('db:reset')).toBeLessThan(orden.indexOf('test'))
+    expect(existsSync(marca())).toBe(false)
+    expect(verificar({ args: ['--forzar'] }).resets).toEqual([])
+  })
+
+  it('en un carril sin marca no toca la base', () => {
+    carril()
+    const r = verificar()
+    expect(r.resets).toEqual([])
+    expect(r.salida).not.toContain('db:reset')
+  })
+
+  it('fuera de un carril nunca resetea, aunque haya marca', () => {
+    writeFileSync(marca(), '')
+    const r = verificar()
+    expect(r.codigo).toBe(0)
+    expect(r.resets).toEqual([])
+    expect(r.salida).not.toContain('db:reset')
+  })
+
+  it('si el reset falla cae diciéndolo, sin correr pnpm test, y la marca queda', () => {
+    carril()
+    writeFileSync(marca(), '')
+    const r = verificar({ falla: 'db:reset' })
+    expect(r.codigo).toBe(1)
+    expect(r.salida).toContain('✗ pnpm test')
+    expect(r.salida).toContain('pnpm db:reset falló')
+    expect(r.corridas.filter((c) => c.startsWith('test '))).toEqual([])
+    expect(existsSync(marca())).toBe(true)
+    expect(recuerdo()).toBeNull()
   })
 })

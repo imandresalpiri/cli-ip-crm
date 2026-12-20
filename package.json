@@ -36,7 +36,7 @@
     "verify:customs-tax": "JITI_ALIAS='{\"@\":\"'$PWD'/src\"}' node_modules/.bin/jiti scripts/verify-customs-tax.ts",
     "importar:precios-dealer": "JITI_ALIAS='{\"@\":\"'$PWD'/src\"}' node_modules/.bin/jiti scripts/importar-precios-dealer.ts",
     "verify:document-tasks": "JITI_ALIAS='{\"@\":\"'$PWD'/src\"}' node_modules/.bin/jiti scripts/verify-document-tasks.ts",
-    "db:reset": "bash scripts/worktree/solo-carril.sh db:reset -- bash scripts/candado.sh db:reset -- supabase db reset"
+    "db:reset": "bash scripts/worktree/solo-carril.sh db:reset -- bash scripts/candado.sh db:reset -- bash scripts/worktree/desmarcar.sh supabase db reset"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",
