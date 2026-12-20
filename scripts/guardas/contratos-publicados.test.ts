@@ -107,8 +107,13 @@ describe('las versiones publicadas: el repo', () => {
   it('ninguna versión publicada cambió respecto de lo integrado', () => {
     const base = baseDePublicados()
     const publicados = leerPublicados(base, process.cwd())
-    // Sin la referencia (un clon sin main, un árbol exportado): no hay contra qué comparar.
+    // Sin la referencia (un clon sin main, un árbol exportado): no hay contra qué comparar. Pedida a mano (el CI) tiene que estar: si
+    // no, la guarda pasaría sin mirar nada.
     if (!publicados) {
+      expect(
+        process.env['CONTRATOS_BASE'],
+        'CONTRATOS_BASE nombra una referencia que este clon no tiene',
+      ).toBeFalsy()
       return
     }
     expect(
