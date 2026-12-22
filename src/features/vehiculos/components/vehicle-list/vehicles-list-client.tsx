@@ -20,6 +20,7 @@ export function VehiclesListClient({
   quotesByVehicle,
   exchangeMode = 'both',
   showUsa,
+  now,
 }: {
   list: Vehicle[]
   stateMap: Map<string, VehicleState>
@@ -28,6 +29,8 @@ export function VehiclesListClient({
   exchangeMode?: ExchangeMode | undefined
   /** `web_settings.show_usa`: sin él no se puede decir si publicar un vehículo se ve. */
   showUsa: boolean
+  /** El «ahora» de la vitrina, en epoch ms, fijado por el Server Component (¿cerró la subasta?). */
+  now: number
 }) {
   // La URL del listado (filtros y página): la ficha la recibe como `returnTo` y «Volver» la restaura.
   const returnTo = useCurrentReturnTo()
@@ -57,11 +60,18 @@ export function VehiclesListClient({
                 name: st.name,
                 isPublicListing: st.is_public_listing,
                 isActive: st.is_active,
+                isLogisticsPhase: st.is_logistics_phase,
               }
             : null,
           publicPriceUsd: v.public_price_usd,
           imageCount: vehicleImageUrls(v).length,
           showcaseOn: showUsa,
+          auction: {
+            endAt: v.auction_end_at,
+            endUtc: v.auction_end_utc,
+            date: v.auction_date,
+          },
+          now,
         })
 
         return (

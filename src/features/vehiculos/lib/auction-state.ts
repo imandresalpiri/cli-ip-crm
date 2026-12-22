@@ -1,3 +1,5 @@
+import { boliviaMidnightISO } from '@/lib/dates'
+
 /**
  * ¿El remate de este vehículo ya pasó? `now` se pasa por parámetro para que
  * la función sea pura (y testeable sin timers falsos).
@@ -19,6 +21,50 @@ export function isAuctionOver(
     return false
   }
   return end <= now
+}
+
+const DAY_MS = 86_400_000
+
+/** Hasta cuándo un vehículo de USA sale en el sitio público (ver `usaWebAuctionCutoff`). */
+export type UsaWebAuctionCutoff =
+  | { kind: 'instant'; iso: string; ms: number }
+  | { kind: 'day'; date: string; ms: number }
+
+/**
+ * Hasta cuándo sale en la web un vehículo de USA fuera de una fase de logística.
+ * Espeja el `COALESCE` de `web.vehiculos_usa` (20261222120000):
+ *
+ * ```sql
+ * COALESCE(auction_end_at, auction_end_utc,
+ *          ((auction_date + 1)::timestamp AT TIME ZONE 'America/La_Paz')) > now()
+ * ```
+ *
+ * `auction_end_at` manda; `auction_end_utc` es el respaldo de datos viejos. Con
+ * sólo la fecha cuenta hasta el fin de ese día en Bolivia: su medianoche más 24
+ * horas, exacto porque Bolivia no tiene horario de verano. Sin ninguna fecha (o
+ * con una que no se puede leer) devuelve `null`, y la vista no lo muestra.
+ */
+export function usaWebAuctionCutoff({
+  endAt,
+  endUtc,
+  date,
+}: {
+  endAt: string | null
+  endUtc: string | null
+  date: string | null
+}): UsaWebAuctionCutoff | null {
+  const iso = endAt ?? endUtc
+  if (iso != null) {
+    const ms = new Date(iso).getTime()
+    return Number.isNaN(ms) ? null : { kind: 'instant', iso, ms }
+  }
+  if (date == null) {
+    return null
+  }
+  const midnight = boliviaMidnightISO(date)
+  return midnight == null
+    ? null
+    : { kind: 'day', date, ms: Date.parse(midnight) + DAY_MS }
 }
 
 // No hay un `isSold()` al lado a propósito, y no es un olvido: **hubo uno** y

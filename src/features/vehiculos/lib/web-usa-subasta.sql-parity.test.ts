@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { webUsaSubastaProbe } from '../../../../test/sql-parity/catalog'
-import { WEB_USA_SUBASTA_CASES } from '../../../../test/sql-parity/web-usa-subasta-probe'
+import {
+  WEB_USA_SUBASTA_CASES,
+  type WebUsaSubastaCase,
+} from '../../../../test/sql-parity/web-usa-subasta-probe'
+import { usaWebVisibility } from './web-visibility'
 
 /**
  * La regla «USA sale sólo con la subasta abierta» de `web.vehiculos_usa`
@@ -66,6 +70,55 @@ describe('web.vehiculos_usa: sale sólo con la subasta abierta (como anon)', () 
       expect(observed?.fechaSubastaDays).toBe(dateDays)
     },
   )
+})
+
+/**
+ * El mismo caso armado en TypeScript con un «ahora» fijo: 8 jul 2026, 12:00 PM en
+ * La Paz. La sonda devuelve desplazamientos desde `now()` (segundos) y desde hoy en
+ * La Paz (días); el resultado no depende de la hora del día, porque con fecha sola
+ * hoy siempre cierra después de ahora y ayer siempre antes.
+ */
+const NOW = Date.parse('2026-07-08T16:00:00Z')
+const TODAY_LA_PAZ = Date.UTC(2026, 6, 8)
+
+function tsInput(c: WebUsaSubastaCase) {
+  const instant = (seconds: number | null) =>
+    seconds == null ? null : new Date(NOW + seconds * 1000).toISOString()
+  return {
+    isPublic: c.isPublic,
+    deletedAt: null,
+    state:
+      c.phase === 'ninguna'
+        ? null
+        : {
+            name: c.phase,
+            isPublicListing: true,
+            isActive: true,
+            isLogisticsPhase: c.phase === 'logistica',
+          },
+    publicPriceUsd: 8400,
+    imageCount: 1,
+    showcaseOn: true,
+    auction: {
+      endAt: instant(c.endAtSeconds),
+      endUtc: instant(c.endUtcSeconds),
+      date:
+        c.dateDays == null
+          ? null
+          : new Date(TODAY_LA_PAZ + c.dateDays * 86_400_000)
+              .toISOString()
+              .slice(0, 10),
+    },
+    now: NOW,
+  }
+}
+
+describe('usaWebVisibility (TS) = web.vehiculos_usa (SQL)', () => {
+  it.each(cases)('$note', (c) => {
+    expect(usaWebVisibility(tsInput(c)).visible).toBe(
+      (c.observed?.rowsUsa ?? 0) > 0,
+    )
+  })
 })
 
 describe('el índice de la subasta abierta', () => {
