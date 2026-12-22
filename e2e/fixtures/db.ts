@@ -3569,6 +3569,82 @@ export function trashShowcaseVehicle(table: ShowcaseTable, id: string): void {
   `)
 }
 
+// ── T35: la subasta cerrada saca un USA de la web ─────────────────────────────
+
+export interface ClosedAuctionVehicle {
+  id: string
+  name: string
+}
+
+export interface ClosedAuctionFixture {
+  /** Prefijo de lote común a los tres: buscarlo en `/vehiculos` deja sólo estos. */
+  lotPrefix: string
+  /** Subasta cerrada hace dos horas. */
+  closed: ClosedAuctionVehicle
+  /** Sin ninguna fecha de subasta. */
+  undated: ClosedAuctionVehicle
+  /** Subasta abierta (cierra en siete días): el control que sí se ve. */
+  open: ClosedAuctionVehicle
+}
+
+/**
+ * Tres USA del dueño, publicados y en la fase inicial (vitrina y no de logística en el seed), que sólo
+ * difieren en la fecha de cierre. No toca `vehicle_states` ni `web_settings`, que son compartidos.
+ */
+export function createClosedAuctionFixture(): ClosedAuctionFixture {
+  const tag = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`
+  const lotPrefix = `E2E-SUB-${tag}`
+  const ownerId = psql(
+    `select id from profiles where email = 'owner@importadora.bo'`,
+  )
+  const stateId = psql(`select id from vehicle_states where is_initial limit 1`)
+  const insert = (
+    suffix: string,
+    name: string,
+    endAt: string,
+  ): ClosedAuctionVehicle => {
+    const fullName = `${name} ${tag}`
+    const id = psql(`
+      insert into vehicles (lot, name, current_state_id, created_by, is_public, auction_end_at)
+      values ('${lotPrefix}-${suffix}', '${fullName}', '${stateId}', '${ownerId}', true, ${endAt})
+      returning id
+    `)
+    return { id, name: fullName }
+  }
+  return {
+    lotPrefix,
+    closed: insert(
+      'C',
+      'Vehículo de prueba subasta cerrada',
+      `now() - interval '2 hours'`,
+    ),
+    undated: insert('S', 'Vehículo de prueba sin fecha de subasta', 'null'),
+    open: insert(
+      'A',
+      'Vehículo de prueba subasta abierta',
+      `now() + interval '7 days'`,
+    ),
+  }
+}
+
+export function cleanupClosedAuctionFixture(
+  fixture: ClosedAuctionFixture,
+): void {
+  const ids = [fixture.closed, fixture.undated, fixture.open]
+    .map((v) => `'${v.id}'`)
+    .join(', ')
+  psql(`delete from vehicles where id in (${ids})`)
+}
+
+/** ¿El sitio lo ve? Lee `web.vehiculos_usa`, la vista que consume el sitio público. */
+export function inWebUsa(id: string): boolean {
+  return (
+    psql(
+      `select exists (select 1 from web.vehiculos_usa where id = '${id}')`,
+    ) === 't'
+  )
+}
+
 // ── F1: las reglas de un flujo y el umbral de demora ─────────────────────────
 
 export interface DemoraFixture {
