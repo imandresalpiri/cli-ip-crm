@@ -178,12 +178,13 @@ begin
   -- X3: sin plataforma ni URL, sin fase.
   insert into public.vehicles (lot, name, created_by, deleted_at, deleted_by, trash_batch_id)
   values ('91990003', 'SondaPapelera X3', v_owner, now(), v_owner, v_bo) returning id into v_x3;
-  -- X5: publicado en una fase de vitrina, con una cotización de este lote, otra de otro
-  -- lote, un documento, un pago vivo y uno borrado.
+  -- X5: publicado en una fase de vitrina y con la subasta abierta (fuera de logística,
+  -- web.vehiculos_usa sólo muestra un cierre futuro: 20261222120000), con una cotización
+  -- de este lote, otra de otro lote, un documento, un pago vivo y uno borrado.
   insert into public.vehicles (lot, name, created_by, platform, source_url, is_public, current_state_id,
-                               deleted_at, deleted_by, trash_batch_id)
+                               auction_end_at, deleted_at, deleted_by, trash_batch_id)
   values ('91990005', 'SondaPapelera X5', v_owner, 'copart', 'https://www.copart.com/lot/91990005', true, v_state,
-          now(), v_owner, v_bo) returning id into v_x5;
+          now() + interval '7 days', now(), v_owner, v_bo) returning id into v_x5;
   insert into public.quotes (created_by, import_source, kind, status, vehicle_id, title, deleted_at, trash_batch_id)
   values (v_owner, 'usa', 'preliminary', 'active', v_x5, 'SondaPapelera q1', now(), v_bo),
          (v_owner, 'usa', 'preliminary', 'active', v_x5, 'SondaPapelera q2', now(), v_bq);

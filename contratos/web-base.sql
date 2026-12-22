@@ -4,7 +4,7 @@
 -- GENERADO por `pnpm contrato:foto` (cli-ip-crm) desde una base local recién
 -- reseteada. No se edita: si falta algo, se cambia en el CRM y se regenera.
 --
--- Migraciones: sha256:d0c7e37593e4eeb29d4a795aae722de743e5b4af49f1fd206d844242325a4dd7
+-- Migraciones: sha256:a9636dc6399962978d5787abb615cf4cca37973852658edaabf89d19f7294cb1
 --
 -- QUÉ LLEVA. El esquema de `public` y `web` (RLS, políticas, permisos), los
 -- buckets que usa el sitio con sus políticas, y los datos de referencia de
@@ -36509,7 +36509,7 @@ CREATE VIEW web.vehiculos_usa AS
     v.lot AS lote,
     v.location AS ubicacion,
     v.auction_date AS fecha_subasta,
-    v.auction_end_utc AS fin_subasta_utc,
+    COALESCE(v.auction_end_at, v.auction_end_utc) AS fin_subasta_utc,
     (v.sale_status)::text AS estado_subasta,
     v.sale_flags AS banderas_subasta,
     v.primary_damage AS dano_principal,
@@ -36543,7 +36543,108 @@ CREATE VIEW web.vehiculos_usa AS
             WHEN (_pp.show_price_ranges AND _pp.show_prices_bob AND ((v.public_price_version_id IS NULL) OR (v.public_price_version_id = _pp.version_id)) AND (v.public_price_blue = _pp.quote_blue_dollar) AND (v.public_price_official = _pp.quote_official_dollar)) THEN round((v.public_price_to_usd * v.public_price_blue), 2)
             ELSE NULL::numeric
         END)::numeric(14,2) AS precio_bob_hasta
-   FROM ((public.vehicles v
+   FROM ((( SELECT vd.id,
+            vd.public_slug,
+            vd.name,
+            vd.year,
+            vd.color,
+            vd.mileage,
+            vd.transmission,
+            vd.fuel_type,
+            vd.body_style,
+            vd.drivetrain,
+            vd.engine_type,
+            vd.cylinders,
+            vd.vehicle_type,
+            vd.public_price_usd,
+            vd.public_price_version_id,
+            vd.public_price_blue,
+            vd.public_price_official,
+            vd.public_price_from_usd,
+            vd.public_price_note,
+            vd.estimated_retail_value,
+            vd.public_highlight,
+            vd.lot,
+            vd.location,
+            vd.auction_date,
+            vd.auction_end_at,
+            vd.auction_end_utc,
+            vd.sale_status,
+            vd.sale_flags,
+            vd.primary_damage,
+            vd.secondary_damage,
+            vd.title_code,
+            vd.run_and_drive,
+            vd.has_key,
+            vd.auction_note,
+            vd.vin,
+            vd.image_url,
+            vd.image_url_2,
+            vd.image_url_3,
+            vd.image_url_4,
+            vd.image_url_5,
+            vd.created_at,
+            vd.updated_at,
+            vd.brand,
+            vd.model,
+            vd.public_price_to_usd,
+            vd.current_state_id,
+            vd.is_public,
+            vd.deleted_at
+           FROM public.vehicles vd
+          WHERE (vd.is_public AND (vd.deleted_at IS NULL) AND (COALESCE(vd.auction_end_at, vd.auction_end_utc, (((vd.auction_date + 1))::timestamp without time zone AT TIME ZONE 'America/La_Paz'::text)) > now()))
+        UNION ALL
+         SELECT vl.id,
+            vl.public_slug,
+            vl.name,
+            vl.year,
+            vl.color,
+            vl.mileage,
+            vl.transmission,
+            vl.fuel_type,
+            vl.body_style,
+            vl.drivetrain,
+            vl.engine_type,
+            vl.cylinders,
+            vl.vehicle_type,
+            vl.public_price_usd,
+            vl.public_price_version_id,
+            vl.public_price_blue,
+            vl.public_price_official,
+            vl.public_price_from_usd,
+            vl.public_price_note,
+            vl.estimated_retail_value,
+            vl.public_highlight,
+            vl.lot,
+            vl.location,
+            vl.auction_date,
+            vl.auction_end_at,
+            vl.auction_end_utc,
+            vl.sale_status,
+            vl.sale_flags,
+            vl.primary_damage,
+            vl.secondary_damage,
+            vl.title_code,
+            vl.run_and_drive,
+            vl.has_key,
+            vl.auction_note,
+            vl.vin,
+            vl.image_url,
+            vl.image_url_2,
+            vl.image_url_3,
+            vl.image_url_4,
+            vl.image_url_5,
+            vl.created_at,
+            vl.updated_at,
+            vl.brand,
+            vl.model,
+            vl.public_price_to_usd,
+            vl.current_state_id,
+            vl.is_public,
+            vl.deleted_at
+           FROM (public.vehicles vl
+             JOIN public.vehicle_states ls ON ((ls.id = vl.current_state_id)))
+          WHERE (vl.is_public AND (vl.deleted_at IS NULL) AND ls.is_logistics_phase AND ls.is_public_listing AND ls.is_active AND (NOT COALESCE((COALESCE(vl.auction_end_at, vl.auction_end_utc, (((vl.auction_date + 1))::timestamp without time zone AT TIME ZONE 'America/La_Paz'::text)) > now()), false)))) v
      JOIN public.vehicle_states s ON ((s.id = v.current_state_id)))
      CROSS JOIN _pp)
   WHERE (v.is_public AND (v.deleted_at IS NULL) AND s.is_public_listing AND s.is_active AND _pp.show_usa);
@@ -36555,7 +36656,7 @@ ALTER VIEW web.vehiculos_usa OWNER TO postgres;
 -- Name: VIEW vehiculos_usa; Type: COMMENT; Schema: web; Owner: postgres
 --
 
-COMMENT ON VIEW web.vehiculos_usa IS 'Vehículos de subasta en EE.UU. visibles en la web. Tres condiciones a la vez: el vehículo marcado is_public, su estado actual marcado is_public_listing, y el interruptor global web_settings.show_usa. El VIN sale enmascarado. precio_usd/precio_bob/precio_hasta_usd/precio_bob_hasta: docs/precio-publico.md §5.3-§8 (el sello compara, no calcula). compra_inmediata_usd es NULL fijo sin excepción — no referencia vehicles.buy_now_price en ninguna parte de esta vista (§9, Red 1 de sql-parity).';
+COMMENT ON VIEW web.vehiculos_usa IS 'Vehículos de subasta en EE.UU. visibles en la web. Tres condiciones a la vez: el vehículo marcado is_public, su estado actual marcado is_public_listing, y el interruptor global web_settings.show_usa. El VIN sale enmascarado. precio_usd/precio_bob/precio_hasta_usd/precio_bob_hasta: docs/precio-publico.md §5.3-§8 (el sello compara, no calcula). compra_inmediata_usd es NULL fijo sin excepción — no referencia vehicles.buy_now_price en ninguna parte de esta vista (§9, Red 1 de sql-parity). Desde 20261222120000: fuera de una fase de logística (marcada vitrina y activa) sale sólo con la subasta abierta — cierre = auction_end_at; si falta, auction_end_utc; con sólo auction_date, hasta el fin de ese día en America/La_Paz; sin ninguna fecha no sale; un cierre en este instante ya no sale. fin_subasta_utc = COALESCE(auction_end_at, auction_end_utc), NULL con fecha sola. Nada despublica ni mueve la fase: corregir la fecha lo vuelve a publicar. vehicles entra como UNION ALL de dos ramas disjuntas (subasta abierta, por idx_vehicles_web_cierre; fase de logística vitrina) para que el planificador no recorra los vencidos. Lo prueba la sonda de test/sql-parity/web-usa-subasta-probe.ts.';
 
 --
 -- Name: vehiculos; Type: VIEW; Schema: web; Owner: postgres
@@ -39571,6 +39672,12 @@ Existe tanto para indexar el VIN como para rescatar al otro indice: Postgres no 
 --
 
 CREATE INDEX idx_vehicles_web ON public.vehicles USING btree (is_public, deleted_at, current_state_id);
+
+--
+-- Name: idx_vehicles_web_cierre; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_vehicles_web_cierre ON public.vehicles USING btree (COALESCE(auction_end_at, auction_end_utc, (((auction_date + 1))::timestamp without time zone AT TIME ZONE 'America/La_Paz'::text))) WHERE (is_public AND (deleted_at IS NULL));
 
 --
 -- Name: idx_vfu_active; Type: INDEX; Schema: public; Owner: postgres

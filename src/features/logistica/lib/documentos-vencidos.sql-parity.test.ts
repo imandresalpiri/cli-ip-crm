@@ -204,6 +204,7 @@ describe('la migración', () => {
     // y la última (cerrar-purga-directa.sql-parity.test.ts) sólo cierra el EXECUTE de tres funciones, y la última (catalogo-dealer.sql-parity.test.ts, 20261105120000) sólo agrega las tablas del catálogo dealer, su bucket, una columna de quotes y la RPC de la lista, y la de después (catalog-blocked.sql-parity.test.ts, 20261105130000) sólo suma el bloqueo a las políticas de escritura del catálogo China y Oficina con ALTER POLICY: y la de después (dealer-catalog.sql-parity.test.ts, 20261105135000) sólo suma el parámetro p_type a search_dealer_vehicles (DROP + CREATE de esa RPC INVOKER de sólo lectura) y dos índices parciales de dealer_vehicles, y la de los dos precios (dealer-catalog.sql-parity.test.ts, 20261105136000) sólo suma dos columnas a dealer_vehicles, las rellena desde dealer_price_usd y recrea el trigger de su fecha y search_dealer_vehicles: ninguna toca la papelera ni estas funciones.
     // Y 20261105137000_dealer_quita_precio_viejo.sql sólo borra dealer_vehicles.dealer_price_usd y su CHECK (ni logística ni papelera).
     // Y 20261105138000_dealer_filtros_ficha.sql sólo redefine search_dealer_vehicles (los filtros de ficha), crea dealer_filter_facets y suma índices a dealer_vehicles: INVOKER de sólo lectura (ni logística ni papelera).
+    // Y 20261222120000_web_sin_subastas_cerradas.sql sólo crea un índice parcial de vehicles y redefine la vista web.vehiculos_usa (ni logística ni papelera).
     expect(files.slice(at + 1)).toEqual([
       ...PASO_5,
       AVISO_VENCIDOS,
@@ -237,6 +238,7 @@ describe('la migración', () => {
       '20261106120000_total_dealer_sin_aprox.sql',
       '20261106130000_log_action_invitaciones.sql',
       '20261106131000_alta_por_invitacion.sql',
+      '20261222120000_web_sin_subastas_cerradas.sql',
     ])
     expect(migration.match(/^BEGIN;$/gm)).toHaveLength(1)
     expect(migration.match(/^COMMIT;$/gm)).toHaveLength(1)

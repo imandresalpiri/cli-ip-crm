@@ -1,6 +1,6 @@
 {
   "$comment": "AUTO-GENERADO por `pnpm gen:sql-snapshot` desde el catálogo de Postgres. No editar a mano. Qué entra acá lo decide test/sql-parity/manifest.ts.",
-  "migrationsDigest": "sha256:d0c7e37593e4eeb29d4a795aae722de743e5b4af49f1fd206d844242325a4dd7",
+  "migrationsDigest": "sha256:a9636dc6399962978d5787abb615cf4cca37973852658edaabf89d19f7294cb1",
   "migrationFiles": [
     "20261007120000_esquema.sql",
     "20261007120001_datos_de_referencia.sql",
@@ -43,7 +43,8 @@
     "20261105150000_bloqueo_api_lecturas.sql",
     "20261106120000_total_dealer_sin_aprox.sql",
     "20261106130000_log_action_invitaciones.sql",
-    "20261106131000_alta_por_invitacion.sql"
+    "20261106131000_alta_por_invitacion.sql",
+    "20261222120000_web_sin_subastas_cerradas.sql"
   ],
   "functions": {
     "_accept_team_invitation": {
@@ -5432,11 +5433,19 @@
       },
       {
         "table": "vehicle_states",
+        "column": "is_logistics_phase"
+      },
+      {
+        "table": "vehicle_states",
         "column": "is_public_listing"
       },
       {
         "table": "vehicles",
         "column": "auction_date"
+      },
+      {
+        "table": "vehicles",
+        "column": "auction_end_at"
       },
       {
         "table": "vehicles",
@@ -28817,6 +28826,154 @@
       "onUpdateToCopart": "copart:12345678",
       "explicitKeyOverwritten": "copart:87654321",
       "onUpdateToOtherAuction": null
+    }
+  },
+  "webUsaSubastaProbe": {
+    "acl": {
+      "anonSelect": true,
+      "authenticatedSelect": true
+    },
+    "cases": [
+      {
+        "key": "futuro",
+        "rowsUsa": 1,
+        "hasState": true,
+        "rowsUnion": 1,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": 3600
+      },
+      {
+        "key": "pasado",
+        "rowsUsa": 0,
+        "hasState": true,
+        "rowsUnion": 0,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "ahora",
+        "rowsUsa": 0,
+        "hasState": true,
+        "rowsUnion": 0,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "soloUtcFuturo",
+        "rowsUsa": 1,
+        "hasState": true,
+        "rowsUnion": 1,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": 3600
+      },
+      {
+        "key": "soloUtcPasado",
+        "rowsUsa": 0,
+        "hasState": true,
+        "rowsUnion": 0,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "atFuturoUtcPasado",
+        "rowsUsa": 1,
+        "hasState": true,
+        "rowsUnion": 1,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": 3600
+      },
+      {
+        "key": "atPasadoUtcFuturo",
+        "rowsUsa": 0,
+        "hasState": true,
+        "rowsUnion": 0,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "atPasadoFechaHoy",
+        "rowsUsa": 0,
+        "hasState": true,
+        "rowsUnion": 0,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "soloFechaHoy",
+        "rowsUsa": 1,
+        "hasState": true,
+        "rowsUnion": 1,
+        "fechaSubastaDays": 0,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "soloFechaManana",
+        "rowsUsa": 1,
+        "hasState": true,
+        "rowsUnion": 1,
+        "fechaSubastaDays": 1,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "soloFechaAyer",
+        "rowsUsa": 0,
+        "hasState": true,
+        "rowsUnion": 0,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "sinFechas",
+        "rowsUsa": 0,
+        "hasState": true,
+        "rowsUnion": 0,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "logisticaPasado",
+        "rowsUsa": 1,
+        "hasState": true,
+        "rowsUnion": 1,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": -3600
+      },
+      {
+        "key": "logisticaSinFecha",
+        "rowsUsa": 1,
+        "hasState": true,
+        "rowsUnion": 1,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "logisticaFuturo",
+        "rowsUsa": 1,
+        "hasState": true,
+        "rowsUnion": 1,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": 3600
+      },
+      {
+        "key": "sinFaseFuturo",
+        "rowsUsa": 0,
+        "hasState": false,
+        "rowsUnion": 0,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": null
+      },
+      {
+        "key": "noPublicoFuturo",
+        "rowsUsa": 0,
+        "hasState": true,
+        "rowsUnion": 0,
+        "fechaSubastaDays": null,
+        "finSubastaSeconds": null
+      }
+    ],
+    "index": {
+      "definition": "CREATE INDEX idx_vehicles_web_cierre ON public.vehicles USING btree (COALESCE(auction_end_at, auction_end_utc, (((auction_date + 1))::timestamp without time zone AT TIME ZONE 'America/La_Paz'::text))) WHERE (is_public AND (deleted_at IS NULL))",
+      "viewUsesIndex": true
     }
   },
   "publicPriceBatchProbe": {

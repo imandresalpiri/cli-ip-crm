@@ -33,13 +33,13 @@
 --   miden sobre `supabase db reset` limpio).
 --
 -- CÓMO SE LEE
---   Esperado DESPUÉS: «Bitmap Heap Scan on vehicles» sobre un «BitmapOr» de
---   «Bitmap Index Scan on idx_vehicles_web_cierre» (la rama de la fecha) y un
---   índice por current_state_id (la rama de logística); sin Seq Scan sobre
---   vehicles; «Rows Removed by Filter» ausente o ≈ 0; filas leídas ≈ filas
---   devueltas (~5 % de :filas); y en 3, cero visibles en toda forma vencida o sin
---   fecha. Esperado ANTES: Seq Scan (o un índice que lee todas las publicadas) y
---   ~97 % de las filas sembradas en la vista, vencidas incluidas.
+--   Esperado DESPUÉS: bajo el Append de la vista, dos ramas: «Bitmap Index Scan on
+--   idx_vehicles_web_cierre» (la subasta abierta) y un Nested Loop de las fases de
+--   logística vitrina con «Index Scan using idx_vehicles_state» (la rama que no
+--   mira la fecha); sin Seq Scan sobre vehicles; «Rows Removed by Filter» en
+--   vehicles ausente o 0; filas leídas ≈ filas devueltas (~9 % de :filas); y en 3,
+--   cero visibles en toda forma vencida o sin fecha. Esperado ANTES: Seq Scan sobre
+--   vehicles y ~99 % de las filas sembradas en la vista, vencidas incluidas.
 -- =============================================================================
 
 \set ON_ERROR_STOP on
@@ -71,6 +71,13 @@ select id as fase_subasta from public.vehicle_states
 -- trae ninguna, y es la rama de la vista que no mira la fecha.
 select id as fase_logistica from public.vehicle_states
  where is_logistics_phase and is_active order by sort_order limit 1 \gset
+
+-- Las estadísticas de las fases, como quedan en producción tras la migración
+-- 20261222120000 (que las toma): una base recién reseteada no las tiene, porque el
+-- seed carga las fases después de las migraciones y el autovacuum no analiza una
+-- tabla de once filas. Se toman antes de marcar la fase de logística, como cuando
+-- alguien la marca después de la migración.
+analyze public.vehicle_states;
 
 update public.vehicle_states set is_public_listing = true, is_active = true
  where id in (:'fase_subasta', :'fase_logistica');
