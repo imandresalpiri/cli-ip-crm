@@ -104,6 +104,10 @@ import {
 } from './part-quote-config-probe'
 import { parseSourceKeyProbe, sourceKeyProbeSql } from './source-key-probe'
 import {
+  parseWebUsaSubastaProbe,
+  webUsaSubastaProbeSql,
+} from './web-usa-subasta-probe'
+import {
   parsePublicPriceBatchProbe,
   publicPriceBatchProbeSql,
 } from './public-price-batch-probe'
@@ -923,6 +927,10 @@ export function buildSnapshot(): SchemaSnapshot {
     // `source-key.cases.ts`, el trigger, el índice parcial no único que el lookup puede
     // usar y los permisos de la columna.
     sourceKeyProbe: parseSourceKeyProbe(psql(sourceKeyProbeSql())),
+    // La subasta abierta de `web.vehiculos_usa`: cada caso de `WEB_USA_SUBASTA_CASES`
+    // leído como anon desde la vista y desde `web.vehiculos`, `fin_subasta_utc`, el
+    // índice parcial `idx_vehicles_web_cierre` que la vista puede usar y los permisos.
+    webUsaSubastaProbe: parseWebUsaSubastaProbe(psql(webUsaSubastaProbeSql())),
     // El precio público por lotes (`apply_vehicle_public_prices`): el lote entra entero
     // para quien no creó los vehículos, la papelera no cuenta, una fila inválida
     // rechaza el lote sin escribir, los índices de la página por id y los permisos.

@@ -115,6 +115,8 @@ Lo que un origen no tiene sale `NULL`. `compra_inmediata_usd` es `NULL` siempre.
 
 Reservado o vendido en Oficina sale solo del sitio.
 
+USA, fuera de logística, sale sólo con la subasta abierta; `fin_subasta_utc` = `auction_end_at ?? auction_end_utc`.
+
 ### Ficha técnica de China
 
 - `transmision`, `traccion`, `carroceria` salen con texto en español, por `transmission_type_label()`,

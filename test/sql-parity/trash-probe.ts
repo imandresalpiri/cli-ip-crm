@@ -213,16 +213,19 @@ begin
     raise exception 'La sonda necesita la fila web_settings id = 1.';
   end if;
 
-  -- USA: una fase vitrina y activa (la inicial, marcada así dentro de la transacción).
+  -- USA: una fase vitrina y activa (la inicial, marcada así dentro de la transacción),
+  -- con la subasta abierta: fuera de logística, web.vehiculos_usa sólo muestra un
+  -- vehículo cuyo cierre es futuro (20261222120000).
   select id into v_state from public.vehicle_states order by is_initial desc, sort_order limit 1;
   update public.vehicle_states set is_public_listing = true, is_active = true where id = v_state;
   v_markers := v_markers || jsonb_build_object('usa', 'SondaPapeleraUsa' || v_tag);
   insert into public.vehicles
     (lot, name, brand, model, created_by, updated_by, current_state_id,
-     is_public, public_highlight, public_price_usd, image_url)
+     is_public, public_highlight, public_price_usd, image_url, auction_end_at)
   values
     ('SONDA' || v_tag, v_markers->>'usa', v_markers->>'usa', v_markers->>'usa', v_owner, v_owner, v_state,
-     true, true, 12345, 'https://sonda.invalid/' || (v_markers->>'usa') || '.webp')
+     true, true, 12345, 'https://sonda.invalid/' || (v_markers->>'usa') || '.webp',
+     now() + interval '7 days')
   returning id into v_id;
   v_ids := v_ids || jsonb_build_object('usa', v_id);
 

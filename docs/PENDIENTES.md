@@ -180,6 +180,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 
 - Las solicitudes web sólo vencen cuando alguien llama a `web.solicitar_asesor`: no hay cron (decide la persona)
 - `document_types.is_client_visible_allowed` no tiene pantalla y el seed lo trae en `false`: sin SQL el cliente no ve documentos
+- Al cerrar una subasta nadie escribe y no salta el aviso de revalidación (`catalogo`): el sitio muestra el USA hasta que vence su caché; revisarlo en `cli-ip-web` o un aviso programado (decide la persona)
 
 ## Tests, CI y flujo
 

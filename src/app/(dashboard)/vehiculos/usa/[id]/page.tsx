@@ -167,7 +167,9 @@ export default async function VehicleDetailPage({
   const bodywork = isAdminOrOwner ? await getVehicleBodyworkStatus(id) : null
 
   // Espeja el `WHERE` de `web.vehiculos_usa`: publicar el vehículo y marcar su
-  // fase como vitrina son DOS cosas, y se hacen en dos pantallas distintas.
+  // fase como vitrina son DOS cosas, y se hacen en dos pantallas distintas. Fuera
+  // de logística cuenta además la subasta abierta, con el «ahora» del servidor.
+  const now = new Date().getTime()
   const webVisibility = usaWebVisibility({
     isPublic: vehicle.is_public,
     deletedAt: vehicle.deleted_at,
@@ -176,11 +178,18 @@ export default async function VehicleDetailPage({
           name: currentState.name,
           isPublicListing: currentState.is_public_listing,
           isActive: currentState.is_active,
+          isLogisticsPhase: currentState.is_logistics_phase,
         }
       : null,
     publicPriceUsd: vehicle.public_price_usd,
     imageCount: vehicleImageUrls(vehicle).length,
     showcaseOn: showcase.showUsa,
+    auction: {
+      endAt: vehicle.auction_end_at,
+      endUtc: vehicle.auction_end_utc,
+      date: vehicle.auction_date,
+    },
+    now,
   })
 
   // Por qué un destino no se puede elegir TODAVÍA, antes de confirmar. Dos fuentes: lo que esta

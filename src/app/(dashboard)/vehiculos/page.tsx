@@ -221,6 +221,9 @@ export default async function VehiculosPage({
     getWebShowcaseSwitches(),
     isQuotingReady(),
   ])
+  // El «ahora» de la vitrina (¿cerró la subasta?) se fija en el servidor y baja por prop: así el
+  // HTML del servidor y la hidratación dicen lo mismo.
+  const now = new Date().getTime()
 
   return (
     <section className="section space-y-6">
@@ -255,6 +258,7 @@ export default async function VehiculosPage({
               quotesByVehicle={quotesByVehicle}
               exchangeMode={exchangeMode}
               showUsa={showcase.showUsa}
+              now={now}
             />
             <PaginationBar
               page={page}

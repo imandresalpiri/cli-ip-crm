@@ -28,6 +28,7 @@ import type { PartLeadLinkProbeSnapshot } from './part-lead-link-probe'
 import type { PartQuoteConfigProbeSnapshot } from './part-quote-config-probe'
 import type { VehicleShowcaseProbeSnapshot } from './vehicle-showcase-probe'
 import type { SourceKeyProbeSnapshot } from './source-key-probe'
+import type { WebUsaSubastaProbeSnapshot } from './web-usa-subasta-probe'
 import type { PublicPriceBatchProbeSnapshot } from './public-price-batch-probe'
 import type { VehicleFilterFacetsProbeSnapshot } from './vehicle-filter-facets-probe'
 import type { VehicleTrashLookupProbeSnapshot } from './vehicle-trash-lookup-probe'
@@ -363,6 +364,8 @@ export interface SchemaSnapshot {
   vehicleShowcaseProbe: VehicleShowcaseProbeSnapshot
   /** La clave de origen de los vehículos USA: la función contra la tabla de casos, el trigger, el índice parcial no único y los permisos. */
   sourceKeyProbe: SourceKeyProbeSnapshot
+  /** La subasta abierta de web.vehiculos_usa: cada caso leído como anon, fin_subasta_utc, el índice parcial y los permisos. */
+  webUsaSubastaProbe: WebUsaSubastaProbeSnapshot
   /** El precio público por lotes: el lote entra entero, la papelera no cuenta, una fila inválida lo rechaza sin escribir, índices de la página por id. */
   publicPriceBatchProbe: PublicPriceBatchProbeSnapshot
   /** Las opciones del filtro de /vehiculos: valores distintos de los vivos por saltos de índice, papelera fuera, permisos. */
@@ -794,6 +797,11 @@ export function vehicleShowcaseProbe(): VehicleShowcaseProbeSnapshot {
 /** La clave de origen (`vehicles.source_key`), por comportamiento. */
 export function sourceKeyProbe(): SourceKeyProbeSnapshot {
   return loadSnapshot().sourceKeyProbe
+}
+
+/** La subasta abierta de `web.vehiculos_usa` (20261222120000), por comportamiento. */
+export function webUsaSubastaProbe(): WebUsaSubastaProbeSnapshot {
+  return loadSnapshot().webUsaSubastaProbe
 }
 
 export function publicPriceBatchProbe(): PublicPriceBatchProbeSnapshot {
