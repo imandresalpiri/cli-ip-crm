@@ -172,6 +172,8 @@ tipos con `is_client_visible_allowed` (la factura de subasta revela el costo).
 `web.vehiculos_usa` exige a la vez `vehicles.is_public` (nace en `true`), no estar en la papelera, una fase activa con
 `is_public_listing` y `web_settings.show_usa`. El `JOIN` deja afuera al vehículo sin fase. `lib/web-visibility.ts` lo espeja y
 redacta el motivo del badge.
+Fuera de logística pide además la subasta abierta (`usaWebAuctionCutoff`): motivos «La subasta cerró el …» y «No tiene fecha de cierre
+de subasta»; el «ahora» lo fija el Server Component y baja por la prop `now`.
 
 Publicar, destacar y el override de la **base** del precio van por `set_vehicle_showcase` (`actions/publish-actions.ts`) con la clave
 `vehicles.showcase.write`, no por rol: quien publica un vehículo ajeno no gana editarlo.
