@@ -11,6 +11,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - Contar USA con documentación distinta de 0 y sin `vehicle_type`: al abrir y guardar cambia el total (prod: la persona)
 - Correr `scripts/auditoria-anon-produccion.sql`, incluido el `pg_default_acl` remoto (prod: la persona)
 - Correr `scripts/auditoria-vehiculos-origen.sql`; `source_key` sigue no único hasta que dé 0 repetidos (prod: la persona)
+- Correr `scripts/auditoria-datos-desactualizados.sql`, un bloque por vez, y decidir qué limpiar con los números (prod: la persona)
 - Correr `scripts/medicion-a3-vehicle-transport.sql` antes de desplegar (prod: la persona)
 - Activar los jobs de purga de la papelera tras probar un lote chico (decide la persona) (prod: la persona)
 - El cron de demora USA no está programado en el repo: ver producción y decidir (decide la persona) (prod: la persona)
