@@ -38,15 +38,11 @@ function toast(page: Page, text: string) {
   return page.locator('[data-sonner-toast]').filter({ hasText: text })
 }
 
-/** La pestaña «Vitrina» (China y Oficina) o su sección en la tira de la ficha de USA. */
+/** La sección «Vitrina» en la tira de la ficha (los tres orígenes la comparten). */
 function vitrinaTab(page: Page) {
   return page
-    .getByRole('tab', { name: 'Vitrina' })
-    .or(
-      page
-        .getByRole('navigation', { name: 'Secciones del vehículo' })
-        .getByRole('button', { name: 'Vitrina' }),
-    )
+    .getByRole('navigation', { name: 'Secciones del vehículo' })
+    .getByRole('button', { name: 'Vitrina' })
 }
 
 async function openVitrina(page: Page, path: string) {
@@ -227,10 +223,7 @@ test.describe('sin la clave', () => {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
       await expect(
-        page
-          .getByRole('tablist')
-          .or(page.getByRole('navigation', { name: 'Secciones del vehículo' }))
-          .first(),
+        page.getByRole('navigation', { name: 'Secciones del vehículo' }),
       ).toBeVisible()
       await expect(vitrinaTab(page)).toHaveCount(0)
     }
@@ -250,7 +243,11 @@ test.describe('sin la clave', () => {
     ])
     await page.goto(`/vehiculos/china/${fixture.chinaId}`)
     await page.waitForLoadState('networkidle')
-    await expect(page.getByRole('tab', { name: 'Resumen' })).toBeVisible()
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Secciones del vehículo' })
+        .getByRole('button', { name: 'Resumen' }),
+    ).toBeVisible()
     await expect(vitrinaTab(page)).toHaveCount(0)
   })
 })

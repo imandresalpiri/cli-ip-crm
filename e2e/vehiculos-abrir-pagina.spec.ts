@@ -228,6 +228,7 @@ test('Dealer: volver desde una ficha del segundo lote deja los dos lotes', async
 test('los enlaces viejos abren la página del vehículo en la misma pestaña', async ({
   page,
 }) => {
+  // `fotos` ya no es una sección (las fotos van en la columna 1): el enlace abre la ficha en Resumen, sin error.
   const OLD: Record<Origin, { query: string; vtab: string; tab: RegExp }> = {
     usa: {
       query: `vehiculo=${targets.usa.id}&vtab=cotizaciones`,
@@ -242,7 +243,7 @@ test('los enlaces viejos abren la página del vehículo en la misma pestaña', a
     oficina: {
       query: `origen=oficina&ovid=${targets.oficina.id}&otab=fotos`,
       vtab: 'fotos',
-      tab: /Fotos/,
+      tab: /Resumen/,
     },
     dealer: {
       query: `origen=dealer&dvid=${targets.dealer.id}&dtab=cotizaciones`,
@@ -256,18 +257,11 @@ test('los enlaces viejos abren la página del vehículo en la misma pestaña', a
     await expectFicha(page, origin, targets[origin].id)
     await expectHeading(page, targets[origin].name)
     expect(new URL(page.url()).searchParams.get('vtab')).toBe(vtab)
-    // La ficha de USA marca su sección en la tira (`aria-current`); las otras siguen con pestañas.
-    await (origin === 'usa'
-      ? expect(
-          page
-            .getByRole('navigation', { name: 'Secciones del vehículo' })
-            .getByRole('button', { name: tab }),
-        ).toHaveAttribute('aria-current', 'true')
-      : expect(
-          page
-            .getByRole('main')
-            .getByRole('tab', { name: tab, selected: true }),
-        ).toBeVisible())
+    await expect(
+      page
+        .getByRole('navigation', { name: /^Secciones de/ })
+        .getByRole('button', { name: tab }),
+    ).toHaveAttribute('aria-current', 'true')
   }
 
   // Con filtros, «Volver» va al listado filtrado.
