@@ -54,11 +54,12 @@ function options(select: Locator): Promise<string[]> {
   return select.locator('option').allTextContents()
 }
 
-/** La tarjeta «Transporte» de la ficha USA: el `<details>` y su botón. */
-function transportCard(page: Page): Locator {
-  return page.locator('details', {
-    has: page.locator('summary', { hasText: 'Transporte' }),
-  })
+/** El transporte de la ficha USA: el panel lateral «Ver transporte», abierto. */
+async function openTransportPanel(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: 'Ver transporte' }).click()
+  const panel = page.getByRole('dialog', { name: 'Transporte', exact: true })
+  await expect(panel).toBeVisible()
+  return panel
 }
 
 test('USA: sin oferta dice «Sin restricción»; se elige, se guarda, se nombra y queda auditado', async ({
@@ -94,10 +95,9 @@ test('sin oferta, los selectores de la ficha USA ofrecen todo menos el puerto no
   page,
 }) => {
   await page.goto(`/vehiculos/usa/${fx.vehicles.empty}`)
-  // Sin transporte guardado la tarjeta nace plegada.
-  await expect(transportCard(page)).not.toHaveAttribute('open', /.*/)
-  await transportCard(page).locator('summary').click()
-  await page.getByRole('button', { name: 'Completar transporte' }).click()
+  // Sin transporte guardado el panel ofrece completarlo.
+  const panel = await openTransportPanel(page)
+  await panel.getByRole('button', { name: 'Completar transporte' }).click()
 
   const origin = page.locator('select[name="origin_port_id"]')
   const destination = page.locator('select[name="destination_port_id"]')
@@ -122,10 +122,10 @@ test('con oferta, la ficha ofrece sólo ella; lo guardado fuera de la oferta se 
   await page.getByTestId('offer-carriers').getByLabel(fx.carriers.a).check()
   await saveOffer(page)
 
-  // La ficha del vehículo con transporte guardado fuera de la oferta: abre desplegada.
+  // La ficha del vehículo con transporte guardado fuera de la oferta: su panel lo muestra y se edita.
   await page.goto(`/vehiculos/usa/${fx.vehicles.withData}`)
-  await expect(transportCard(page)).toHaveAttribute('open', /.*/)
-  await transportCard(page).getByRole('button', { name: 'Editar' }).click()
+  const panel = await openTransportPanel(page)
+  await panel.getByRole('button', { name: 'Editar' }).click()
 
   const origin = page.locator('select[name="origin_port_id"]')
   const destination = page.locator('select[name="destination_port_id"]')
@@ -160,15 +160,18 @@ test('con oferta, la ficha ofrece sólo ella; lo guardado fuera de la oferta se 
     })
 })
 
-test('la tarjeta de la ficha USA abre desplegada sólo si tiene datos', async ({
+test('el panel «Ver transporte» de la ficha USA muestra lo guardado, o invita a completarlo', async ({
   page,
 }) => {
   await page.goto(`/vehiculos/usa/${fx.vehicles.withData}`)
-  await expect(transportCard(page)).toHaveAttribute('open', /.*/)
-  await expect(transportCard(page)).toContainText(fx.ports.savannah)
+  const panel = await openTransportPanel(page)
+  await expect(panel).toContainText(fx.ports.savannah)
 
   await page.goto(`/vehiculos/usa/${fx.vehicles.empty}`)
-  await expect(transportCard(page)).not.toHaveAttribute('open', /.*/)
+  const empty = await openTransportPanel(page)
+  await expect(
+    empty.getByRole('button', { name: 'Completar transporte' }),
+  ).toBeVisible()
 })
 
 test('«Repuestos usa la oferta de USA»: se cumple en el drawer del repuesto y sigue a USA cuando cambia', async ({

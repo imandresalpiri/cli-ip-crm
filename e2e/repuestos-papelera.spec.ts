@@ -29,15 +29,12 @@ test.afterAll(() => {
   cleanupB11ByPrefix()
 })
 
-/** «Eliminar» vive en el acordeón «Acciones» de la ficha de USA. */
+/** «Eliminar» vive en el ☰ («Más acciones») de la cabecera de la ficha de USA. */
 async function abrirEliminar(page: Page, vehicleId: string, name: string) {
   await page.goto(`/vehiculos/usa/${vehicleId}`)
   await expect(page.getByRole('heading', { name })).toBeVisible()
-  const acciones = page.locator('details').filter({
-    has: page.locator('summary', { hasText: /^\s*Acciones\s*$/ }),
-  })
-  await acciones.locator('summary').click()
-  await acciones.getByRole('button', { name: 'Eliminar' }).click()
+  await page.getByRole('button', { name: 'Más acciones' }).click()
+  await page.getByRole('menuitem', { name: 'Eliminar' }).click()
   // El `Modal` no es un `role=dialog`: se busca por su contenido.
   await expect(
     page.getByRole('heading', { name: 'Mandar a la papelera' }),

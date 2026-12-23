@@ -58,10 +58,19 @@ for (const ficha of FICHAS) {
     page,
   }, testInfo) => {
     await page.goto(ficha.url())
-    await expect(page.getByRole('tablist').first()).toBeVisible()
-    await expect(
-      page.getByRole('tab', { selected: true }).first(),
-    ).toBeVisible()
+    if (ficha.tablist == null) {
+      // La ficha de USA tiene una tira de secciones (botones con `aria-current`), no pestañas.
+      const tira = page.getByRole('navigation', {
+        name: 'Secciones del vehículo',
+      })
+      await expect(tira).toBeVisible()
+      await expect(tira.locator('[aria-current="true"]')).toBeVisible()
+    } else {
+      await expect(page.getByRole('tablist').first()).toBeVisible()
+      await expect(
+        page.getByRole('tab', { selected: true }).first(),
+      ).toBeVisible()
+    }
     expect(await overflow(page)).toBeLessThanOrEqual(0)
     await page.screenshot({
       path: `${SHOTS}/${testInfo.project.name}-${ficha.nombre.replace(/\W+/g, '-')}.png`,

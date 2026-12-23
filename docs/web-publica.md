@@ -26,7 +26,7 @@ fase nueva nace en `false`. Sin ninguna fase marcada, `web.vehiculos_usa` devuel
 
 | Origen  | Dónde                                      | Qué se edita                                                             |
 | ------- | ------------------------------------------ | ------------------------------------------------------------------------ |
-| USA     | ficha del vehículo → pestaña «Vitrina»     | `is_public`, `public_highlight`, `public_price_usd`, `public_price_note` |
+| USA     | ficha del vehículo → sección «Vitrina»     | `is_public`, `public_highlight`, `public_price_usd`, `public_price_note` |
 | China   | ficha del catálogo China → tab «Vitrina»   | `is_public`, `public_highlight`, `public_price_usd`, `public_price_note` |
 | Oficina | ficha del catálogo Oficina → tab «Vitrina» | `is_public`, `public_highlight`                                          |
 

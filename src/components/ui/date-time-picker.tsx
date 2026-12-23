@@ -45,6 +45,9 @@ export interface DateTimePickerProps {
  *  abrir hacia arriba o hacia abajo del trigger. */
 const PANEL_EST_HEIGHT = 420
 
+/** Ancho estimado del panel para el primer cálculo, antes de que exista en el DOM y se pueda medir. */
+const PANEL_EST_WIDTH = 300
+
 interface PanelPosition {
   left: number
   top?: number
@@ -113,7 +116,8 @@ export function DateTimePicker({
       return
     }
     const rect = btn.getBoundingClientRect()
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - 8))
+    const width = panelRef.current?.offsetWidth ?? PANEL_EST_WIDTH
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))
     const spaceBelow = window.innerHeight - rect.bottom
     const spaceAbove = rect.top
     if (spaceBelow < PANEL_EST_HEIGHT && spaceAbove > spaceBelow) {
@@ -129,6 +133,20 @@ export function DateTimePicker({
     }
     updatePosition()
   }, [open, inline])
+
+  // Con el panel ya montado se mide su ancho real: si el campo está pegado al borde derecho (la
+  // columna de la derecha de un cajón), el panel no puede salirse de la ventana con su flecha de
+  // «mes siguiente» fuera de alcance. Una segunda pasada sólo corre si todavía se sale.
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    if (!open || inline || !position || !panel) {
+      return
+    }
+    const maxLeft = Math.max(8, window.innerWidth - panel.offsetWidth - 8)
+    if (position.left > maxLeft) {
+      setPosition({ ...position, left: maxLeft })
+    }
+  }, [open, inline, position])
 
   // Con scroll (en captura, así que llega el de cualquier contenedor) o resize,
   // reposiciona el panel contra el botón; sólo lo cierra si el botón quedó fuera

@@ -184,8 +184,6 @@ export function PaymentsPanel({
               <thead>
                 <tr className="border-b border-(--color-line) text-left text-xs text-(--color-ink-faint)">
                   <th className="py-2 pr-3 font-medium">Concepto</th>
-                  <th className="py-2 pr-3 font-medium">Fecha</th>
-                  <th className="py-2 pr-3 font-medium">Método</th>
                   <th className="py-2 pr-3 text-right font-medium">USD</th>
                   <th className="py-2 text-right font-medium">BOB</th>
                 </tr>
@@ -226,12 +224,11 @@ export function PaymentsPanel({
                               </span>
                             )}
                           </div>
-                        </td>
-                        <td className="py-2 pr-3 text-(--color-ink-soft)">
-                          {fmtDate(p.payment_date)}
-                        </td>
-                        <td className="py-2 pr-3 text-(--color-ink-soft)">
-                          {paymentMethodLabel[p.payment_method]}
+                          {/* Fecha y método bajo el concepto: la ficha da a Pagos una columna angosta. */}
+                          <p className="text-xs text-(--color-ink-faint)">
+                            {fmtDate(p.payment_date)} ·{' '}
+                            {paymentMethodLabel[p.payment_method]}
+                          </p>
                         </td>
                         <td className="tabular py-2 pr-3 text-right">
                           {p.amount_usd ? (
@@ -267,7 +264,7 @@ export function PaymentsPanel({
                           key={`${p.id}_refund`}
                           className="border-b border-(--color-line)/60"
                         >
-                          <td colSpan={5} className="pb-3 pt-2">
+                          <td colSpan={3} className="pb-3 pt-2">
                             <form
                               action={(fd) => submitRefund(p.id, fd)}
                               className="rounded border border-(--color-line) bg-(--color-surface-2) p-3 space-y-2"
@@ -370,7 +367,7 @@ export function PaymentsPanel({
                           key={`${p.id}_refund_btn`}
                           className="border-b border-(--color-line)/40"
                         >
-                          <td colSpan={5} className="pb-2 pt-0">
+                          <td colSpan={3} className="pb-2 pt-0">
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                               <button
                                 type="button"

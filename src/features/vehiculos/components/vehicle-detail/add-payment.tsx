@@ -33,8 +33,14 @@ export function AddPayment({
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="btn btn-ghost btn-sm">
-        <Plus size={14} /> Registrar pago
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="btn btn-ghost btn-sm"
+        aria-label="Registrar pago"
+        title="Registrar pago"
+      >
+        <Plus size={15} />
       </button>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Registrar pago">

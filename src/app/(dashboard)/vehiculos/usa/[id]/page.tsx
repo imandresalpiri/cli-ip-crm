@@ -3,11 +3,6 @@ import {
   Info,
   FileText,
   MessageSquare,
-  UserRound,
-  Heart,
-  CalendarCheck,
-  Wallet,
-  Settings2,
   Truck,
   Ship,
   Wrench,
@@ -22,26 +17,27 @@ import { RETURN_TO_PARAM, sanitizeReturnTo } from '@/lib/return-to'
 import { BackLink } from '@/components/ui/back-link'
 import { MarkVisited } from '@/components/ui/mark-visited'
 import { OriginTag } from '@/components/ui/origin-tag'
-import { AccordionSection } from '@/components/ui/accordion-section'
 import { PublishedBadge } from '@/components/ui/publish-to-web'
-import { DetailTabs, type DetailTabItem } from '@/components/ui/detail-tabs'
-import { fmtDate, fmtDateTime } from '@/lib/dates'
+import {
+  DetailHeader,
+  DetailShell,
+  SectionLink,
+  SidePanelLink,
+  type DetailSectionItem,
+} from '@/components/detail-page'
 import { StateChanger } from '@/features/vehiculos/components/state-changer'
 import {
-  LeadLinker,
-  DeleteVehicleButton,
-  VehicleInterests,
-  VehicleReservations,
+  LinkedLeadsPanel,
   PaymentsPanel,
-  EditVehicleButton,
+  VehicleActionsMenu,
+  VehiclePhotos,
+  VehiclePriceClosing,
   VehicleQuoteButton,
   VehicleLogisticsReference,
   VehicleWebShowcase,
 } from '@/features/vehiculos/components/vehicle-detail'
 import {
-  VehicleOverviewCard,
-  VehicleSpecsAccordions,
-  VehicleAuctionSummaryCard,
+  VehicleSummarySection,
   CotizacionesTab,
   SeguimientosTab,
 } from '@/features/vehiculos/components/vehicle-detail-sections'
@@ -76,7 +72,6 @@ import { EntityWaitsPanel } from '@/components/ui/entity-waits-panel'
 import { getLogisticsPermissions } from '@/features/logistica/queries/logistics-permissions'
 import { upsertVehicleTransport } from '@/features/logistica/actions/vehicle-transport-actions'
 import { VehicleTransportCardBody } from '@/features/logistica/components'
-import { hasTransportData } from '@/features/logistica/lib/transport-data'
 import { VehiclePartsCardBody } from '@/features/repuestos/components/vehiculo/vehicle-parts-card'
 import { getVehiclePartsCard } from '@/features/repuestos/queries/vehicle-parts-card'
 import { getWebShowcaseSwitches } from '@/features/configuracion/queries/web-showcase'
@@ -222,59 +217,20 @@ export default async function VehicleDetailPage({
   const canManageDelete =
     isOwner || role === 'admin' || profile.id === vehicle.created_by
 
-  const tabs: DetailTabItem[] = [
+  const sections: DetailSectionItem[] = [
     {
       key: 'resumen',
       label: 'Resumen',
       icon: <Info size={15} />,
       content: (
-        <div className="space-y-4">
-          <VehicleOverviewCard
-            vehicle={vehicle}
-            estimate={estimate}
-            exchangeMode={exchangeMode}
-          />
-          <VehicleSpecsAccordions vehicle={vehicle} />
-          <AccordionSection
-            title="Metadatos"
-            icon={<Info size={16} className="text-(--color-copper)" />}
-          >
-            <div className="divide-y divide-(--color-line)">
-              <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                <span className="text-(--color-ink-faint)">Creado por</span>
-                <span className="text-right font-medium">
-                  {creatorName ?? '—'}
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                <span className="text-(--color-ink-faint)">
-                  Fecha de subasta
-                </span>
-                <span className="text-right font-medium">
-                  {fmtDate(vehicle.auction_date)}
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                <span className="text-(--color-ink-faint)">Creado el</span>
-                <span className="text-right font-medium">
-                  {fmtDateTime(vehicle.created_at)}
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                <span className="text-(--color-ink-faint)">Actualizado el</span>
-                <span className="text-right font-medium">
-                  {fmtDateTime(vehicle.updated_at)}
-                </span>
-              </div>
-            </div>
-          </AccordionSection>
-        </div>
+        <VehicleSummarySection vehicle={vehicle} creatorName={creatorName} />
       ),
     },
     {
       key: 'cotizaciones',
       label: 'Cotizaciones',
       icon: <FileText size={15} />,
+      lazy: true,
       content: (
         <CotizacionesTab
           link={{ column: 'vehicle_id', vehicle }}
@@ -293,6 +249,7 @@ export default async function VehicleDetailPage({
       key: 'seguimientos',
       label: 'Seguimientos',
       icon: <MessageSquare size={15} />,
+      lazy: true,
       content: <SeguimientosTab vehicleId={vehicle.id} />,
     },
     ...(canPublish && webVisibility
@@ -318,6 +275,8 @@ export default async function VehicleDetailPage({
       : []),
   ]
 
+  const iconClass = 'shrink-0 text-(--color-copper)'
+
   return (
     <div className="section space-y-6">
       <MarkVisited kind="vehicle" id={id} />
@@ -327,201 +286,165 @@ export default async function VehicleDetailPage({
         direct={returnTo != null}
       />
 
-      {/* Cabecera fija: identidad + acciones principales */}
-      <div className="sticky card top-20 z-20 px-4 py-4 backdrop-blur">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
-            <div className="mb-1.5 flex flex-wrap items-center gap-2">
-              <OriginTag source="usa" />
-              <span className="badge">Lote {vehicle.lot}</span>
-              {canPublish && <PublishedBadge visibility={webVisibility} />}
-            </div>
-            <h1 className="truncate text-2xl font-bold leading-tight sm:text-3xl">
-              {vehicle.name}
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <VehicleQuoteButton vehicle={vehicle} quoteReady={quoteReady} />
-            <StateChanger
-              current={currentState}
-              targets={targets}
-              blockedReasons={stateChangerBlockedReasons}
-              onChange={changeVehicleState.bind(null, id)}
-            />
-            <EditVehicleButton vehicle={vehicle} />
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Columna principal: contenido voluminoso en tabs */}
-        <div className="min-w-0 lg:col-span-2">
-          <DetailTabs
-            tabs={tabs}
-            ariaLabel="Detalle del vehículo"
-            defaultKey="resumen"
-            urlParam="vtab"
+      <DetailShell
+        urlParam="vtab"
+        ariaLabel="Secciones del vehículo"
+        sections={sections}
+        header={
+          <DetailHeader
+            origin={<OriginTag source="usa" />}
+            webStatus={
+              canPublish && webVisibility ? (
+                <SectionLink
+                  sectionKey="vitrina"
+                  label="Ir a la sección Vitrina"
+                >
+                  <PublishedBadge visibility={webVisibility} />
+                </SectionLink>
+              ) : null
+            }
+            title={vehicle.name}
+            identifiers={[`VIN: ${vehicle.vin ?? '—'}`, `Lote: ${vehicle.lot}`]}
+            location={vehicle.location}
+            actions={
+              <>
+                <VehicleQuoteButton vehicle={vehicle} quoteReady={quoteReady} />
+                <StateChanger
+                  variant="pill"
+                  current={currentState}
+                  targets={targets}
+                  blockedReasons={stateChangerBlockedReasons}
+                  onChange={changeVehicleState.bind(null, id)}
+                />
+                <VehicleActionsMenu
+                  vehicle={vehicle}
+                  canDelete={canManageDelete}
+                />
+              </>
+            }
           />
-        </div>
-
-        {/* Columna lateral: ficha resumida */}
-        {/* `min-w-0`: sin él, un ítem de grid no se achica por debajo de su contenido y la tabla de
-            Pagos (que ya tiene su propio scroll horizontal) ensanchaba la página a 375 px. */}
-        <div className="min-w-0 space-y-4">
-          <VehicleAuctionSummaryCard
+        }
+        notices={
+          outOfRule || waitEntries.length > 0 ? (
+            <div className="space-y-3">
+              {outOfRule && (
+                <PhaseOutOfRuleNotice
+                  outOfRule={outOfRule}
+                  docDetails={outOfRule.docDetails}
+                />
+              )}
+              <EntityWaitsPanel entries={waitEntries} />
+            </div>
+          ) : null
+        }
+        media={<VehiclePhotos vehicle={vehicle} />}
+        summary={
+          <VehiclePriceClosing
             vehicle={vehicle}
             estimate={estimate}
             exchangeMode={exchangeMode}
-            currentState={currentState}
+            now={now}
           />
+        }
+        aside={
+          <>
+            {isAdminOrOwner && (
+              <section className="card p-4" aria-label="Pagos">
+                <PaymentsPanel
+                  payments={payments}
+                  leadId={vehicle.current_lead_id}
+                  isAdminOrOwner={isAdminOrOwner}
+                  onAddPayment={addVehiclePayment.bind(null, id)}
+                  onSetRefund={setPaymentRefund.bind(null, id)}
+                  onSetPurpose={setVehiclePaymentPurpose.bind(null, id)}
+                  onConfirmPayment={confirmVehiclePayment.bind(null, id)}
+                  bodyworkLine={bodyworkPaidLine(bodywork)}
+                />
+              </section>
+            )}
 
-          {outOfRule && (
-            <PhaseOutOfRuleNotice
-              outOfRule={outOfRule}
-              docDetails={outOfRule.docDetails}
-            />
-          )}
-
-          <EntityWaitsPanel entries={waitEntries} />
-
-          {/* Referencia logística: visible para TODOS los roles — un asesor
-              tiene que poder ver en qué anda su vehículo. El enlace al detalle
-              logístico completo, en cambio, solo bajo perspectiva admin/owner
-              (la propia página también corta por perspectiva). */}
-          <AccordionSection
-            title="Logística"
-            icon={<Truck size={16} className="text-(--color-copper)" />}
-          >
-            <VehicleLogisticsReference
-              vehicleId={vehicle.id}
-              currentState={currentState}
-              history={history}
-              createdAt={vehicle.created_at}
-              steps={logisticsSteps}
-              reference={logistics}
-              // Los enlaces a /logistica (el detalle, el grupo de embarque, la
-              // declaración) sólo si la sección abre para quien mira (por clave,
-              // H11) y el vehículo está a su alcance: un enlace que no abre es
-              // navegación rota.
-              canOpenLogistics={
-                effectivePermissions.has('logistics.section.read') &&
-                logistics.hasAccess
-              }
-            />
-          </AccordionSection>
-
-          {/* Transporte: igual que Logística, visible para todos los roles —
-              can_access_vehicle_logistics() decide fila a fila, y sin fila de
-              transporte el cuerpo ya muestra su propio estado vacío. Abre
-              desplegada cuando hay datos: es lo que se consulta, no un
-              detalle secundario. */}
-          <AccordionSection
-            title="Transporte"
-            icon={<Ship size={16} className="text-(--color-copper)" />}
-            defaultOpen={hasTransportData(transportCard.transport)}
-          >
-            <VehicleTransportCardBody
-              transport={transportCard.transport}
-              ports={transportCard.ports}
-              carrier={transportCard.carrier}
-              offer={transportCard.offer}
-              phaseLock={transportCard.phaseLock}
-              containerWindow={transportCard.containerWindow}
-              canWrite={permissions.canWriteTransport}
-              onSave={upsertVehicleTransport.bind(null, id)}
-            />
-          </AccordionSection>
-
-          {partsCard && (
-            <AccordionSection
-              title="Repuestos"
-              icon={<Wrench size={16} className="text-(--color-copper)" />}
-            >
-              <VehiclePartsCardBody
-                data={partsCard}
-                vehicle={{
-                  id: vehicle.id,
-                  name: vehicle.name,
-                  lot: vehicle.lot,
-                }}
-              />
-            </AccordionSection>
-          )}
-
-          {isAdminOrOwner && (
-            <AccordionSection
-              title="Cliente"
-              icon={<UserRound size={16} className="text-(--color-copper)" />}
-            >
-              <LeadLinker
-                leads={leads}
-                currentLeadId={vehicle.current_lead_id}
-                onLink={linkVehicleToLead.bind(null, id)}
-                onUnlink={unlinkVehicleFromLead.bind(null, id)}
-                canUnlink={isAdminOrOwner}
-              />
-            </AccordionSection>
-          )}
-
-          <AccordionSection
-            title="Intereses"
-            icon={<Heart size={16} className="text-(--color-copper)" />}
-          >
-            <VehicleInterests
+            <LinkedLeadsPanel
+              leads={leads}
+              currentLeadId={vehicle.current_lead_id}
               interests={interests}
-              leads={leads}
-              onAdd={addVehicleInterest.bind(null, id)}
-              onRemove={removeVehicleInterest.bind(null, id)}
-            />
-          </AccordionSection>
-
-          <AccordionSection
-            title="Reservas"
-            icon={<CalendarCheck size={16} className="text-(--color-copper)" />}
-          >
-            <VehicleReservations
               reservations={reservations}
-              leads={leads}
               isOwner={isOwner}
               isAdminOrOwner={isAdminOrOwner}
               currentUserId={profile.id}
-              canCreate={canCreateReservation}
-              onCreate={createVehicleReservation.bind(null, id)}
-              onConfirm={confirmVehicleReservation.bind(null, id)}
-              onRelease={releaseVehicleReservation.bind(null, id)}
-              onNotifyWin={notifyReservationWin.bind(null, id)}
+              canCreateReservation={canCreateReservation}
+              onLinkClient={linkVehicleToLead.bind(null, id)}
+              onAddInterest={addVehicleInterest.bind(null, id)}
+              onCreateReservation={createVehicleReservation.bind(null, id)}
+              handlers={{
+                onUnlink: unlinkVehicleFromLead.bind(null, id),
+                onRemoveInterest: removeVehicleInterest.bind(null, id),
+                onConfirmReservation: confirmVehicleReservation.bind(null, id),
+                onReleaseReservation: releaseVehicleReservation.bind(null, id),
+                onNotifyWin: notifyReservationWin.bind(null, id),
+              }}
             />
-          </AccordionSection>
 
-          {isAdminOrOwner && (
-            <AccordionSection
-              title="Pagos"
-              icon={<Wallet size={16} className="text-(--color-copper)" />}
-            >
-              <PaymentsPanel
-                payments={payments}
-                leadId={vehicle.current_lead_id}
-                isAdminOrOwner={isAdminOrOwner}
-                onAddPayment={addVehiclePayment.bind(null, id)}
-                onSetRefund={setPaymentRefund.bind(null, id)}
-                onSetPurpose={setVehiclePaymentPurpose.bind(null, id)}
-                onConfirmPayment={confirmVehiclePayment.bind(null, id)}
-                bodyworkLine={bodyworkPaidLine(bodywork)}
-              />
-            </AccordionSection>
-          )}
-
-          {canManageDelete && (
-            <AccordionSection
-              title="Acciones"
-              icon={<Settings2 size={16} className="text-(--color-copper)" />}
-            >
-              <DeleteVehicleButton id={id} />
-            </AccordionSection>
-          )}
-        </div>
-      </div>
+            {/* Logística, transporte y repuestos se consultan (y se editan) en un panel lateral, sin salir de la ficha.
+                Logística y transporte son para todos los roles —un asesor tiene que poder ver en qué anda su vehículo—;
+                Repuestos sólo aparece a quien tiene `parts.project.read`. */}
+            <nav aria-label="Más del vehículo" className="card p-2">
+              <SidePanelLink
+                label="Ver en logística"
+                title="Logística"
+                icon={<Truck size={16} className={iconClass} />}
+              >
+                <VehicleLogisticsReference
+                  vehicleId={vehicle.id}
+                  currentState={currentState}
+                  history={history}
+                  createdAt={vehicle.created_at}
+                  steps={logisticsSteps}
+                  reference={logistics}
+                  // Los enlaces a /logistica (el detalle, el grupo de embarque, la declaración) sólo si la sección abre
+                  // para quien mira (por clave, H11) y el vehículo está a su alcance: un enlace que no abre es
+                  // navegación rota.
+                  canOpenLogistics={
+                    effectivePermissions.has('logistics.section.read') &&
+                    logistics.hasAccess
+                  }
+                />
+              </SidePanelLink>
+              <SidePanelLink
+                label="Ver transporte"
+                title="Transporte"
+                icon={<Ship size={16} className={iconClass} />}
+              >
+                <VehicleTransportCardBody
+                  transport={transportCard.transport}
+                  ports={transportCard.ports}
+                  carrier={transportCard.carrier}
+                  offer={transportCard.offer}
+                  phaseLock={transportCard.phaseLock}
+                  containerWindow={transportCard.containerWindow}
+                  canWrite={permissions.canWriteTransport}
+                  onSave={upsertVehicleTransport.bind(null, id)}
+                />
+              </SidePanelLink>
+              {partsCard && (
+                <SidePanelLink
+                  label="Ver repuestos"
+                  title="Repuestos"
+                  icon={<Wrench size={16} className={iconClass} />}
+                >
+                  <VehiclePartsCardBody
+                    data={partsCard}
+                    vehicle={{
+                      id: vehicle.id,
+                      name: vehicle.name,
+                      lot: vehicle.lot,
+                    }}
+                  />
+                </SidePanelLink>
+              )}
+            </nav>
+          </>
+        }
+      />
     </div>
   )
 }

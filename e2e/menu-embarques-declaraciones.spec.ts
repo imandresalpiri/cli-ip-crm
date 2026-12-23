@@ -36,13 +36,10 @@ function menu(page: Page) {
   return page.locator('aside nav')
 }
 
-/** En la ficha USA, «Logística» es un grupo plegado: sus filas «Embarque» y «Declaración» se ven al abrirlo. */
+/** En la ficha USA, sus filas «Embarque» y «Declaración» se ven en el panel «Ver en logística». */
 async function openLogisticsGroup(page: Page) {
-  await page
-    .locator('summary')
-    .filter({ hasText: /^\s*Logística\s*$/ })
-    .first()
-    .click()
+  await page.getByRole('button', { name: 'Ver en logística' }).click()
+  await expect(page.getByRole('dialog', { name: 'Logística' })).toBeVisible()
 }
 
 test('el menú de Logística ofrece Embarques y Declaraciones', async ({

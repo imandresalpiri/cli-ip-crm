@@ -256,9 +256,18 @@ test('los enlaces viejos abren la página del vehículo en la misma pestaña', a
     await expectFicha(page, origin, targets[origin].id)
     await expectHeading(page, targets[origin].name)
     expect(new URL(page.url()).searchParams.get('vtab')).toBe(vtab)
-    await expect(
-      page.getByRole('main').getByRole('tab', { name: tab, selected: true }),
-    ).toBeVisible()
+    // La ficha de USA marca su sección en la tira (`aria-current`); las otras siguen con pestañas.
+    await (origin === 'usa'
+      ? expect(
+          page
+            .getByRole('navigation', { name: 'Secciones del vehículo' })
+            .getByRole('button', { name: tab }),
+        ).toHaveAttribute('aria-current', 'true')
+      : expect(
+          page
+            .getByRole('main')
+            .getByRole('tab', { name: tab, selected: true }),
+        ).toBeVisible())
   }
 
   // Con filtros, «Volver» va al listado filtrado.

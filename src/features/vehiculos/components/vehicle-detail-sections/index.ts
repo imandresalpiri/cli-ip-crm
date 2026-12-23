@@ -1,6 +1,5 @@
-export { VehicleOverviewCard } from './vehicle-overview-card'
+export { VehicleSummarySection } from './vehicle-summary-section'
 export { VehicleSpecsAccordions } from './vehicle-specs-accordions'
-export { VehicleAuctionSummaryCard } from './vehicle-auction-summary-card'
 export { CotizacionesTab } from './cotizaciones-tab'
 export { SeguimientosTab } from './seguimientos-tab'
 export { VehicleStateHistoryCard } from './vehicle-state-history-card'

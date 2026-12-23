@@ -38,8 +38,15 @@ function toast(page: Page, text: string) {
   return page.locator('[data-sonner-toast]').filter({ hasText: text })
 }
 
+/** La pestaña «Vitrina» (China y Oficina) o su sección en la tira de la ficha de USA. */
 function vitrinaTab(page: Page) {
-  return page.getByRole('tab', { name: 'Vitrina' })
+  return page
+    .getByRole('tab', { name: 'Vitrina' })
+    .or(
+      page
+        .getByRole('navigation', { name: 'Secciones del vehículo' })
+        .getByRole('button', { name: 'Vitrina' }),
+    )
 }
 
 async function openVitrina(page: Page, path: string) {
@@ -219,7 +226,12 @@ test.describe('sin la clave', () => {
     ]) {
       await page.goto(path)
       await page.waitForLoadState('networkidle')
-      await expect(page.getByRole('tablist').first()).toBeVisible()
+      await expect(
+        page
+          .getByRole('tablist')
+          .or(page.getByRole('navigation', { name: 'Secciones del vehículo' }))
+          .first(),
+      ).toBeVisible()
       await expect(vitrinaTab(page)).toHaveCount(0)
     }
   })

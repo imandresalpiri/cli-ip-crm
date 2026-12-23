@@ -29,18 +29,13 @@ const fichaNotice = (page: Page): Locator =>
   page.getByTestId('phase-out-of-rule')
 
 /**
- * Abre «Editar» de la tarjeta «Transporte» de la ficha USA. La tarjeta nace plegada cuando el vehículo
- * no tiene ningún dato de transporte: hay que desplegarla antes.
+ * Abre «Editar» del transporte de la ficha USA: el panel lateral «Ver transporte». Sin ninguna fila de transporte el botón
+ * dice «Completar transporte»; con una, «Editar».
  */
 async function openTransportCard(page: Page): Promise<void> {
-  const card = page.locator('details', {
-    has: page.locator('summary', { hasText: 'Transporte' }),
-  })
-  if (!(await card.evaluate((el) => (el as HTMLDetailsElement).open))) {
-    await card.locator('summary').click()
-  }
-  // Sin ninguna fila de transporte el botón dice «Completar transporte»; con una, «Editar».
-  await card
+  await page.getByRole('button', { name: 'Ver transporte' }).click()
+  await page
+    .getByRole('dialog', { name: 'Transporte', exact: true })
     .getByRole('button', { name: /^(Editar|Completar transporte)$/ })
     .click()
 }

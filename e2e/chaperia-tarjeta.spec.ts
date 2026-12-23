@@ -94,10 +94,7 @@ test.describe('USA: la tarjeta «Chapería» y los pagos marcados', () => {
 
     // ── 3. Marcar como chapería el pago que ya existía ───────────────────
     await page.goto(`/vehiculos/usa/${fixture.vehicleId}`)
-    const pagos = page.locator('details', {
-      has: page.locator('summary', { hasText: 'Pagos' }),
-    })
-    await pagos.locator('summary').click()
+    const pagos = page.getByRole('region', { name: 'Pagos' })
     await expect(pagos.getByTestId('bodywork-paid-line')).toHaveText(
       'Chapería: pagado $0 de $1,000',
     )

@@ -118,7 +118,7 @@ Pestaña «China», igual:
 2. **Cargar los datos en otro lado.** Meté la RAV4 en el embarque MSCU-2026-0431 («Buscar
    vehículo para agregar al embarque…»). Eso le carga la referencia, no la naviera ni los puertos:
    sigue frenada. Cargalos en «Transporte» y queda solo «Bill of Lading».
-3. **Vaciar el dato estando adentro.** Ficha del Kia Sportage (lote 56005617) → «Transporte» →
+3. **Vaciar el dato estando adentro.** Ficha del Kia Sportage (lote 56005617) → «Ver transporte» →
    «Editar»: «Naviera» muestra «Lo pide la fase «Embarcado (naviera)»: no se puede dejar vacío.»
    Elegí «Sin especificar» y «Guardar»:
    > «El vehículo «Kia Sportage» (lote 56005617) está en «Embarcado (naviera)», que pide el dato

@@ -55,11 +55,10 @@ test.describe('USA: la tarjeta «Transporte»', () => {
     page,
   }) => {
     await page.goto(`/vehiculos/usa/${fx.vehicleId}`)
-    const card = page.locator('details', {
-      has: page.locator('summary', { hasText: 'Transporte' }),
-    })
-    await expect(card).toHaveAttribute('open', /.*/)
-    await card.getByRole('button', { name: 'Editar' }).click()
+    await page.getByRole('button', { name: 'Ver transporte' }).click()
+    const panel = page.getByRole('dialog', { name: 'Transporte', exact: true })
+    await expect(panel).toBeVisible()
+    await panel.getByRole('button', { name: 'Editar' }).click()
 
     // El aviso sale de los requisitos de la fase: sólo el campo que pide y que hoy tiene valor.
     const hint = `Lo pide la fase «${fx.phaseName}»: no se puede dejar vacío.`

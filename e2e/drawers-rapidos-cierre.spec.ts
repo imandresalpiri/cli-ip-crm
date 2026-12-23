@@ -187,6 +187,8 @@ test.describe('Cajón «Relaciones» de la página del vehículo', () => {
     const { dialog } = await openRelaciones(page)
     await RELACIONES[0].row(dialog).click()
     await dialog.getByRole('tab', { name: 'Cotizaciones' }).click()
+    // La pestaña escribe `ltab` en la URL con un retraso (nuqs): un clic en el enlace antes de eso lo pisa el `replaceState`.
+    await expect(page).toHaveURL(/[?&]ltab=cotizaciones/)
     await dialog.getByRole('link', { name: 'Nueva cotización' }).click()
     await page.waitForURL(/\/cotizaciones\/nuevo\?.*lead_id=/)
     expect(new URL(page.url()).pathname).toBe('/cotizaciones/nuevo')
@@ -209,6 +211,7 @@ test.describe('Cajón «Relaciones» de la página del vehículo', () => {
     const { dialog } = await openRelaciones(page)
     await RELACIONES[2].row(dialog).click()
     await dialog.getByRole('tab', { name: 'Cotizaciones' }).click()
+    await expect(page).toHaveURL(/[?&]ftab=cotizaciones/)
     await dialog.getByRole('link', { name: 'Nueva cotización' }).click()
     await page.waitForURL(/\/cotizaciones\/nuevo\?/)
     expect(new URL(page.url()).pathname).toBe('/cotizaciones/nuevo')
