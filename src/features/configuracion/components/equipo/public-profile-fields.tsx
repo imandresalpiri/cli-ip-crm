@@ -133,7 +133,7 @@ export function PublicProfileFields({
   return (
     <fieldset
       disabled={disabled}
-      className="min-w-0 space-y-3 border-t border-(--color-line) pt-3"
+      className="min-w-0 space-y-3 border-t border-(--color-line) pt-3 disabled:opacity-60"
     >
       <p className="kicker">Datos públicos</p>
 
