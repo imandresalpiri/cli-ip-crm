@@ -41,7 +41,8 @@ export function DetailSectionStrip({
                 : 'border-transparent text-(--color-ink-faint) hover:text-(--color-ink-soft)',
             )}
           >
-            {s.icon}
+            {/* En tres columnas el medio es angosto: sin ícono caben las cuatro secciones. */}
+            <span className="inline-flex @4xl:hidden">{s.icon}</span>
             {s.label}
           </button>
         )
