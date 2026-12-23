@@ -77,7 +77,7 @@ test('el asesor carga su WhatsApp en /perfil con espacios y en Equipo deja de fa
     dialog.getByRole('checkbox', { name: /Puede firmar guías del blog/ }),
   ).toBeDisabled()
   await expect(
-    dialog.getByText('lo puede cargar el propio asesor'),
+    dialog.getByText('lo puede cargar la propia persona'),
   ).toBeVisible()
 
   // El asesor lo carga como lo escribe la gente.
@@ -102,7 +102,7 @@ test('el asesor carga su WhatsApp en /perfil con espacios y en Equipo deja de fa
   await expect(dialog.getByText('Tiene WhatsApp público')).toBeVisible()
   await expect(dialog.getByText('Falta el WhatsApp público')).toHaveCount(0)
   await expect(
-    dialog.getByText('lo puede cargar el propio asesor'),
+    dialog.getByText('lo puede cargar la propia persona'),
   ).toHaveCount(0)
   await expect(
     dialog.getByRole('checkbox', { name: /Puede firmar guías del blog/ }),
