@@ -19,32 +19,34 @@ const OVERRIDES: readonly QueueOverride[] = ['role', 'in', 'out']
 
 const OWNER_ONLY = 'Sólo el dueño cambia su lugar en la rueda.'
 
+/** Nombre, roles y el estado en la rueda con su porqué: en una sola celda, para que el control quede a la vista. */
 function PersonaCell({ row }: { row: QueuePersonRow }) {
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex min-w-52 items-start gap-3">
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-(--color-surface-2) text-xs font-semibold text-(--color-ink-soft)">
         {initials(row.fullName)}
       </div>
-      <div className="min-w-0">
+      <div className="flex min-w-0 flex-col gap-1.5">
         <p className="m-0 truncate font-medium">{row.fullName}</p>
-        <div className="mt-1 flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1">
           {row.roleTags.map((r) => (
             <RoleBadge key={r.id} role={r} />
           ))}
         </div>
+        <EstadoLine row={row} />
       </div>
     </div>
   )
 }
 
-function EstadoCell({ row }: { row: QueuePersonRow }) {
+function EstadoLine({ row }: { row: QueuePersonRow }) {
   const status = queueStatus(row)
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-1.5">
         <span
           data-testid="cola-web-estado"
-          className={status.tone ? `badge badge-${status.tone}` : 'badge'}
+          className={`whitespace-nowrap ${status.tone ? `badge badge-${status.tone}` : 'badge'}`}
         >
           {status.label}
         </span>
@@ -66,9 +68,9 @@ function EstadoCell({ row }: { row: QueuePersonRow }) {
   )
 }
 
-function tasaLabel(row: QueuePersonRow, measurableSinceISO: string): string {
+function tasaLabel(row: QueuePersonRow): string {
   if (row.tasaContactoPeriodoPct == null) {
-    return `Sin datos desde el ${fmtDate(measurableSinceISO)}`
+    return '—'
   }
   return `${row.tasaContactoPeriodoPct}% (${row.contactedPeriod}/${row.totalPeriod})`
 }
@@ -104,13 +106,8 @@ export function QueuePeopleTable({
   const columns: Column<QueuePersonRow>[] = [
     {
       key: 'persona',
-      header: 'Persona y roles',
+      header: 'Persona y estado',
       cell: (row) => <PersonaCell row={row} />,
-    },
-    {
-      key: 'estado',
-      header: 'Estado',
-      cell: (row) => <EstadoCell row={row} />,
     },
     {
       key: 'en-la-rueda',
@@ -125,7 +122,11 @@ export function QueuePeopleTable({
                 ariaLabel={`${row.fullName} en la rueda`}
                 options={OVERRIDES.map((o) => ({
                   value: o,
-                  label: QUEUE_OVERRIDE_LABEL[o],
+                  label: (
+                    <span className="whitespace-nowrap">
+                      {QUEUE_OVERRIDE_LABEL[o]}
+                    </span>
+                  ),
                 }))}
                 value={row.override}
                 onChange={(v) => {
@@ -172,12 +173,16 @@ export function QueuePeopleTable({
     },
     {
       key: 'tasa',
-      header: 'Tasa de contacto',
-      cell: (row) => (
-        <span className="text-[13px]">
-          {tasaLabel(row, measurableSinceISO)}
+      header: (
+        <span className="flex flex-col">
+          Tasa de contacto
+          <span className="text-[11px] font-normal">
+            desde el {fmtDate(measurableSinceISO)}
+          </span>
         </span>
       ),
+      nowrap: true,
+      cell: (row) => <span className="text-[13px]">{tasaLabel(row)}</span>,
     },
     {
       key: 'vencidas',
@@ -191,6 +196,7 @@ export function QueuePeopleTable({
     {
       key: 'ultimo-turno',
       header: 'Último turno',
+      nowrap: true,
       cell: (row) => (
         <span className="text-[12.5px] text-(--color-ink-soft)">
           {relativeTime(row.lastAssignedAt)}

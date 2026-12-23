@@ -121,7 +121,7 @@ export interface QueueStatusView {
   label: string
   /** Color del badge; `null` = el estado por defecto, sin color. */
   tone: 'pine' | 'copper' | 'rust' | null
-  /** Una segunda línea chica: por qué está dentro una persona en pausa. */
+  /** Una segunda línea chica: por qué está dentro una persona en pausa, o que un bloqueado conserva su excepción. */
   detail: string | null
   /** Está dentro pero el reparto la saltea porque no tiene WhatsApp público. */
   missingWhatsapp: boolean
@@ -138,11 +138,9 @@ export function queueStatus(input: QueueStatusInput): QueueStatusView {
   if (input.isBlocked) {
     const keeps = input.reason === 'manual_in' || input.reason === 'manual_out'
     return {
-      label: keeps
-        ? 'Fuera: cuenta bloqueada · conserva su excepción'
-        : 'Fuera: cuenta bloqueada',
+      label: 'Fuera: cuenta bloqueada',
       tone: 'rust',
-      detail: null,
+      detail: keeps ? 'conserva su excepción' : null,
       missingWhatsapp: false,
     }
   }

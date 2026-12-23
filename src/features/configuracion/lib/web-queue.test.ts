@@ -149,9 +149,9 @@ describe('queueStatus', () => {
     expect(
       queueStatus({ ...DENTRO_POR_ROL, reason: 'manual_in', isBlocked: true }),
     ).toEqual({
-      label: 'Fuera: cuenta bloqueada · conserva su excepción',
+      label: 'Fuera: cuenta bloqueada',
       tone: 'rust',
-      detail: null,
+      detail: 'conserva su excepción',
       missingWhatsapp: false,
     })
     expect(
@@ -160,11 +160,12 @@ describe('queueStatus', () => {
         isMember: false,
         reason: 'manual_out',
         isBlocked: true,
-      }).label,
-    ).toBe('Fuera: cuenta bloqueada · conserva su excepción')
-    expect(queueStatus({ ...DENTRO_POR_ROL, isBlocked: true }).label).toBe(
-      'Fuera: cuenta bloqueada',
-    )
+      }).detail,
+    ).toBe('conserva su excepción')
+    expect(queueStatus({ ...DENTRO_POR_ROL, isBlocked: true })).toMatchObject({
+      label: 'Fuera: cuenta bloqueada',
+      detail: null,
+    })
   })
 })
 
