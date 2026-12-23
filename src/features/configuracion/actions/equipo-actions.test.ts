@@ -84,7 +84,6 @@ const ADVISOR: Target = {
 
 const VALID_INPUT = {
   handle: 'ana',
-  title: 'Asesora',
   whatsapp: '+591 7123-4567',
   specialties: ['SUVs'],
   startedAt: '2021-03-01',
@@ -97,31 +96,30 @@ beforeEach(() => {
 })
 
 describe('updatePublicProfile', () => {
-  it('guarda el payload normalizado, sólo sobre asesores, y revalida el CRM', async () => {
-    const { updates } = fakeSupabase({ target: ADVISOR })
-    const res = await updatePublicProfile('u1', VALID_INPUT)
+  it.each(['advisor', 'admin', 'owner'] as const)(
+    'guarda el payload normalizado para cualquier rol (%s), sin cargo ni filtro de rol, y revalida el CRM',
+    async (role) => {
+      const { updates } = fakeSupabase({ target: { ...ADVISOR, role } })
+      const res = await updatePublicProfile('u1', VALID_INPUT)
 
-    expect(res).toEqual({ ok: true })
-    expect(updates).toHaveLength(1)
-    expect(updates[0]!.payload).toEqual({
-      handle: 'ana',
-      public_title: 'Asesora',
-      public_whatsapp: '+59171234567',
-      // un solo número: el social sigue al público
-      social_wa: '+59171234567',
-      public_specialties: ['SUVs'],
-      public_started_at: '2021-03-01',
-      public_sort_order: 10,
-    })
-    expect(updates[0]!.filters).toEqual([
-      ['id', 'u1'],
-      ['role', 'advisor'],
-    ])
-    // la web se revalida por el trigger de la base, no desde acá
-    expect(vi.mocked(revalidatePath).mock.calls).toEqual([
-      ['/configuracion/equipo'],
-    ])
-  })
+      expect(res).toEqual({ ok: true })
+      expect(updates).toHaveLength(1)
+      expect(updates[0]!.payload).toEqual({
+        handle: 'ana',
+        public_whatsapp: '+59171234567',
+        // un solo número: el social sigue al público
+        social_wa: '+59171234567',
+        public_specialties: ['SUVs'],
+        public_started_at: '2021-03-01',
+        public_sort_order: 10,
+      })
+      expect(updates[0]!.filters).toEqual([['id', 'u1']])
+      // la web se revalida por el trigger de la base, no desde acá
+      expect(vi.mocked(revalidatePath).mock.calls).toEqual([
+        ['/configuracion/equipo'],
+      ])
+    },
+  )
 
   it('vaciar el WhatsApp (asesor apagado) deja null también en social_wa', async () => {
     const { updates } = fakeSupabase({ target: ADVISOR })
@@ -153,7 +151,6 @@ describe('updatePublicProfile', () => {
     const { updates } = fakeSupabase({ target: ADVISOR })
     const res = await updatePublicProfile('u1', {
       handle: 'MAYÚSCULAS',
-      title: 1,
       whatsapp: ['x'],
       specialties: null,
       startedAt: '2999-01-01',
@@ -182,16 +179,36 @@ describe('updatePublicProfile', () => {
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 
-  it.each(['admin', 'owner'] as const)(
-    'rol %s: se rechaza sin escribir',
-    async (role) => {
-      const { updates } = fakeSupabase({ target: { ...ADVISOR, role } })
-      const res = await updatePublicProfile('u1', VALID_INPUT)
+  it('admin: guarda sus datos (ya no son sólo para asesores)', async () => {
+    const { updates } = fakeSupabase({
+      target: { ...ADVISOR, role: 'admin', handle: null },
+    })
+    const res = await updatePublicProfile('u1', VALID_INPUT)
 
-      expect(res.error).toContain('sólo para asesores')
-      expect(updates).toHaveLength(0)
-    },
-  )
+    expect(res).toEqual({ ok: true })
+    expect(updates[0]!.payload).toMatchObject({
+      handle: 'ana',
+      public_whatsapp: '+59171234567',
+    })
+  })
+
+  it('un admin publicado puede quedar sin WhatsApp: firma guías y no aparece', async () => {
+    const { updates } = fakeSupabase({
+      target: {
+        ...ADVISOR,
+        role: 'admin',
+        is_public_profile: true,
+        public_whatsapp: '+59171234567',
+      },
+    })
+    const res = await updatePublicProfile('u1', {
+      ...VALID_INPUT,
+      whatsapp: '',
+    })
+
+    expect(res).toEqual({ ok: true })
+    expect(updates[0]!.payload).toMatchObject({ public_whatsapp: null })
+  })
 
   it('la persona no existe', async () => {
     const { updates } = fakeSupabase({ target: null })
@@ -300,6 +317,32 @@ describe('setPublicProfile', () => {
 
     expect(res).toEqual({ error: 'Sin permisos' })
     expect(updates).toHaveLength(0)
+  })
+
+  it('la RLS rechaza la fila (42501): mensaje de permiso, sin revalidar', async () => {
+    fakeSupabase({
+      target: ADVISOR,
+      updateRow: null,
+      updateError: {
+        code: '42501',
+        message:
+          'new row violates row-level security policy for table "profiles"',
+      },
+    })
+    const res = await setPublicProfile('u1', false)
+
+    expect(res.error).toBe(
+      'No se pudo actualizar: no tenés permiso sobre esta persona.',
+    )
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('admin sobre el dueño (cero filas): mensaje de permiso', async () => {
+    fakeSupabase({ target: { ...ADVISOR, role: 'owner' }, updateRow: null })
+    const res = await setPublicProfile('u1', true)
+
+    expect(res.error).toContain('no tenés permiso')
+    expect(revalidatePath).not.toHaveBeenCalled()
   })
 })
 

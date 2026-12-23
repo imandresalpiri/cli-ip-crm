@@ -84,6 +84,8 @@ export default async function EquipoPage({
 
       <EquipoScreen
         currentUserId={profile.id}
+        // El rol real, no la perspectiva: la RLS de profiles usa get_my_role().
+        currentUserRole={profile.role}
         canManageRoles={canManageRoles}
         canCreateRoles={canCreateRoles}
         // Los admins pueden bloquear/desbloquear, además del dueño.

@@ -3,7 +3,8 @@ import { publicProfileSiteChecks } from '@/features/configuracion/lib/public-pro
 import type { Profile } from '@/types/database'
 
 /**
- * «Aparece en el sitio: sí/no, y por qué no». Presentacional: todo sale de
+ * «Aparece en la página de asesores: sí/no, y por qué no», para cualquier rol
+ * (no menciona el rol: la vista no lo mira). Presentacional: todo sale de
  * `publicProfileSiteChecks`, que repite las condiciones de `web.asesores`.
  */
 export function PublicProfileChecklist({ user }: { user: Profile }) {
