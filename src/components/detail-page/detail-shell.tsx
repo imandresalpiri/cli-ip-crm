@@ -242,7 +242,7 @@ export function DetailShell({
         {/* Fija sólo en pantallas altas: en un teléfono una cabecera de tres líneas fija se come la pantalla. */}
         <div
           ref={headerRef}
-          className="card px-4 py-4 backdrop-blur lg:sticky lg:top-20 lg:z-20"
+          className="card relative z-20 px-4 py-4 backdrop-blur lg:sticky lg:top-20"
         >
           {header}
         </div>
