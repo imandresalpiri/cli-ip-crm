@@ -183,7 +183,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `document_types.is_client_visible_allowed` no tiene pantalla y el seed lo trae en `false`: sin SQL el cliente no ve documentos
 - Al cerrar una subasta nadie escribe y no salta el aviso de revalidación (`catalogo`): el sitio muestra el USA hasta que vence su caché; revisarlo en `cli-ip-web` o un aviso programado (decide la persona)
 - `profiles.public_title` quedó sin uso (el sitio dice siempre «Asesor»): borrar la columna o volver a usarla (decide la persona)
-- La rueda de turnos de `web.solicitar_asesor` (paso 8) sigue sólo con `advisor`: un dueño o admin publicado no recibe turnos, sólo contacto directo (decide la persona)
+- `docs/web-publica.md` pasa el tope de 20 KB de `docs/FLUJO.md`: partirlo (el contrato `web` por un lado, la operación por otro)
 - `web.solicitar_asesor` y `web.portal_snapshot` son DEFINER con `search_path = 'public'`, no `''`: pasarlas exige calificar todo y revisar los triggers de sus INSERT
 
 ## Tests, CI y flujo
