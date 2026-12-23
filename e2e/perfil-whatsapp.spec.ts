@@ -80,11 +80,10 @@ test('el asesor carga su WhatsApp en /perfil con espacios y en Equipo deja de fa
     dialog.getByText('lo puede cargar la propia persona'),
   ).toBeVisible()
 
-  // El asesor lo carga como lo escribe la gente.
+  // El asesor lo carga como lo escribe la gente. Con el perfil público apagado, la pista no
+  // dice que el sitio usa el número: depende del interruptor, no del rol.
   await openPerfil(page)
-  await expect(
-    page.getByText('Es el número que usa el sitio para contactarte.'),
-  ).toBeVisible()
+  await expect(page.getByText('Es el número que usa el sitio')).toHaveCount(0)
   await page.locator('[name=social_wa]').fill('+591 7123 4567')
   await expect(saveBar(page)).toContainText('1 cambio sin guardar · WhatsApp')
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
@@ -122,6 +121,9 @@ test('con el perfil público activo, vaciar el WhatsApp se rechaza en la barra y
 
   await openPerfil(page)
   await expect(page.locator('[name=social_wa]')).toHaveValue('+59171112222')
+  await expect(
+    page.getByText('Es el número que usa el sitio para contactarte.'),
+  ).toBeVisible()
 
   await page.locator('[name=social_wa]').fill('')
   await page.getByRole('button', { name: 'Guardar cambios' }).click()
