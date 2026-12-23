@@ -18,7 +18,7 @@ import { NotificationsProvider } from '@/features/notificaciones/components/noti
 import { ChatProvider } from '@/features/chat/components/chat-provider'
 import { ChatWidgetLauncher } from '@/features/chat/components/widget/chat-widget-launcher'
 import { ProfileProvider } from '@/features/auth/components/profile-provider'
-import { getMyAvailability } from '@/features/perfil/queries/advisor-queue'
+import { getMyQueueStatus } from '@/features/perfil/queries/advisor-queue'
 import { AvailabilityBanner } from '@/features/perfil/components/availability-banner'
 import { cn } from '@/lib/utils'
 
@@ -63,9 +63,11 @@ export default async function AppLayout({
     profile.role === 'admin' || profile.role === 'owner'
 
   // Recordatorio de "me apagué y me olvidé": visible en todo el chrome, no
-  // solo en /perfil, que nadie vuelve a abrir después de apagarse.
+  // solo en /perfil, que nadie vuelve a abrir después de apagarse. Para quien
+  // esté en la rueda web, sea cual sea su rol.
+  const queueStatus = await getMyQueueStatus(profile.id)
   const showAvailabilityBanner =
-    profile.role === 'advisor' && !(await getMyAvailability(profile.id))
+    queueStatus?.inQueue === true && !queueStatus.isAvailable
 
   return (
     <ProfileProvider
