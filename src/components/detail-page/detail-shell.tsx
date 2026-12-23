@@ -10,6 +10,8 @@ import type { DetailSectionItem } from './types'
 /** Cuánto tiempo, tras un clic o una carga con `?vtab=`, se re-alinea la sección si el contenido de arriba crece. */
 const PIN_MS = 1500
 const URL_SYNC_MS = 400
+/** Tras un clic en un enlace, la URL no se reescribe: la reescritura pisaría la navegación que apenas empieza. */
+const LEAVING_MS = 3000
 
 const sectionDomId = (key: string) => `detail-section-${key}`
 
@@ -58,6 +60,7 @@ export function DetailShell({
   const headerRef = useRef<HTMLDivElement>(null)
   const stripRef = useRef<HTMLElement>(null)
   const pinRef = useRef<{ key: string; until: number } | null>(null)
+  const leavingUntil = useRef(0)
 
   const firstKey = sections[0]?.key
   const keys = useMemo(() => sections.map((s) => s.key), [sections])
@@ -206,10 +209,28 @@ export function DetailShell({
     if (wanted === urlRef.current) {
       return
     }
-    // Con retraso: si lo que se tocó fue un enlace, la navegación desmonta la ficha antes y su URL no se pisa.
-    const timer = setTimeout(() => setUrlKey(wanted), URL_SYNC_MS)
+    // Con retraso, y no si entre tanto se tocó un enlace: reescribir la URL en plena navegación la deja en la ficha.
+    const timer = setTimeout(() => {
+      if (performance.now() < leavingUntil.current) {
+        return
+      }
+      setUrlKey(wanted)
+    }, URL_SYNC_MS)
     return () => clearTimeout(timer)
   }, [seen, firstKey, setUrlKey])
+
+  // Un clic en un enlace (también los de un panel lateral, que se dibuja fuera de la ficha) marca que se está saliendo.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const target = e.target
+      if (target instanceof Element && target.closest('a[href]')) {
+        leavingUntil.current = performance.now() + LEAVING_MS
+      }
+    }
+    document.addEventListener('click', onClick, { capture: true })
+    return () =>
+      document.removeEventListener('click', onClick, { capture: true })
+  }, [])
 
   return (
     <DetailSectionsContext.Provider value={api}>

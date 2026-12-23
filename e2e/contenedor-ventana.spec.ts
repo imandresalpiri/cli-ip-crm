@@ -68,14 +68,13 @@ test.describe('USA: del interruptor de la fase a la ficha del vehículo', () => 
   })
   test.afterEach(() => cleanupContenedorVentanaUsa())
 
-  /** Abre «Editar» de la tarjeta «Transporte» de la ficha USA (el vehículo ya tiene transporte). */
+  /** Abre «Editar» del transporte de la ficha USA (el panel «Ver transporte») (el vehículo ya tiene transporte). */
   async function openTransportForm(page: Page): Promise<void> {
     await page.goto(`/vehiculos/usa/${fx.vehicleId}`)
-    const card = page.locator('details', {
-      has: page.locator('summary', { hasText: 'Transporte' }),
-    })
-    await expect(card).toHaveAttribute('open', /.*/)
-    await card.getByRole('button', { name: 'Editar' }).click()
+    await page.getByRole('button', { name: 'Ver transporte' }).click()
+    const panel = page.getByRole('dialog', { name: 'Transporte', exact: true })
+    await expect(panel).toBeVisible()
+    await panel.getByRole('button', { name: 'Editar' }).click()
     await expect(page.locator('input[name="container_number"]')).toBeVisible()
   }
 
