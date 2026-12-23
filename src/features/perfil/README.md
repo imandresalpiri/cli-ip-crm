@@ -197,6 +197,8 @@ Cobertura: `actions/password-actions.test.ts`, `lib/password.test.ts` y `e2e/aut
 - **`my-tags-manager.tsx` (`MyTagsManager`)** — CRUD completo de etiquetas
   (crear/editar/eliminar con modales), usa `ColorPicker`/`TagPill` de
   `@/components/ui`. Sin cambios.
+- **`availability-card.tsx` y `availability-banner.tsx`** — la disponibilidad en la rueda web: salen a quien esté en ella, sea
+  cual sea su rol (`getMyQueueStatus`, `web_queue_membership()`; si falla, no salen). `updateAvailability` escribe sólo `is_available`.
 
 ## Dependencias
 

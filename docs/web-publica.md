@@ -50,9 +50,8 @@ cualquier rol: tiene el interruptor `is_public_profile`, la lista de condiciones
 Aparece quien tenga el interruptor, la cuenta activa y sin bloquear, handle y WhatsApp público, sea cual sea su rol, y el sitio
 lo muestra siempre como «Asesor» (`cargo` es fijo; `public_title` quedó sin uso). A un asesor no se le puede prender el
 interruptor sin handle y WhatsApp; a otro rol sí: firma guías y no aparece hasta tenerlos (apagar nunca se bloquea). Nadie se
-prende ni se apaga a sí mismo salvo el dueño y el admin («profiles: editar propio»). Sin `public_whatsapp` el asesor no entra en
-la cola de turnos, y la cola es sólo de asesores: un dueño o admin publicado recibe contacto directo desde su página, no turnos.
-El interruptor también habilita firmar guías.
+prende ni se apaga a sí mismo salvo el dueño y el admin («profiles: editar propio»). El interruptor no mete a nadie en la rueda
+de turnos (eso se decide en `/configuracion/cola-web`) y también habilita firmar guías.
 
 ### 4. Llenar `web_settings` (fila única)
 
@@ -183,16 +182,26 @@ Las filas `unassigned` son visitantes que casi se pierden: es la métrica princi
 
 ## El reparto de turnos
 
-`web_advisor_queue` tiene una fila por asesor. Entran los que están `is_enabled` e `is_available`, activos, no bloqueados, rol
-asesor y con `public_whatsapp`. El orden:
+Quién está en la rueda lo decide el dueño o un admin en `/configuracion/cola-web`. La regla es una sola,
+`public.web_queue_membership()`, y la usan el turno y «vuelve con el mismo asesor» de `web.solicitar_asesor` y
+`web_expire_stale_requests`:
+
+1. si la persona tiene excepción (`web_advisor_queue.is_enabled`), manda: `true` «Siempre dentro», `false` «Siempre fuera»;
+2. si no (`NULL`, «Según su rol»), está dentro cuando alguno de sus roles, base o adicional, está en `public.web_queue_roles`.
+
+Se resuelve en cada turno: quien recibe un rol marcado entra solo y sale al perderlo. Todo perfil tiene su fila en
+`web_advisor_queue`. Para **recibir** un turno hace falta, además, cuenta activa y sin bloquear, `public_whatsapp` e
+`is_available`; no hace falta perfil público. Marcas y excepciones se escriben sólo por `set_web_queue_role` y
+`set_web_queue_person` (dueño o admin, `PT409`, bitácora; un admin no cambia la del dueño). Sacar a alguien no le quita sus
+contactos abiertos; con la rueda vacía, todo va a `whatsapp_fallback`. El orden:
 
 1. primero los que tienen cupo (`max_open_requests`, o el valor por defecto);
 2. entre ésos, el de menos solicitudes abiertas;
 3. después, turno circular (`last_assigned_at`), `sort_order`, id.
 
 Si todos están al tope, gana el menos cargado. `last_assigned_at` avanza **al asignar**, no al confirmar, y la asignación se
-serializa con `pg_advisory_xact_lock`: dos visitantes a la vez no caen en la misma persona. Cada asesor se declara no disponible
-en `/perfil`.
+serializa con `pg_advisory_xact_lock`: dos visitantes a la vez no caen en la misma persona. Cada persona de la rueda se declara
+no disponible en `/perfil`: es lo único de su fila que escribe ella misma.
 
 ### Confirmación del contacto — sin API de WhatsApp
 
@@ -206,7 +215,7 @@ Vencido `contact_ttl_minutes`, `web_expire_stale_requests()` marca la solicitud 
 cadena (hasta 3 intentos), y avisa al que la dejó pasar. **Corre sólo al principio de cada `web.solicitar_asesor`** (20 filas):
 no tiene job de `pg_cron`, así que sin tráfico nada vence.
 
-El dueño y el admin ven el reparto en `/configuracion/cola-web` (vista `public.web_queue_status`).
+`/configuracion/cola-web` muestra el reparto con el porqué de cada uno (vista `public.web_queue_status`).
 
 ### Retención y anonimización
 

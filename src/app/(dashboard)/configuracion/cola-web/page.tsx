@@ -6,7 +6,7 @@ import { getColaWebDashboardData } from '@/features/configuracion/queries/cola-w
 export const dynamic = 'force-dynamic'
 
 export default async function ColaWebPage() {
-  await requireRole('admin', 'owner')
+  const profile = await requireRole('admin', 'owner')
 
   const data = await getColaWebDashboardData()
 
@@ -14,7 +14,7 @@ export default async function ColaWebPage() {
     <div className="section space-y-8">
       <BackLink href="/configuracion" label="Configuración" />
 
-      <ColaWebScreen data={data} />
+      <ColaWebScreen data={data} viewerRole={profile.role} />
     </div>
   )
 }

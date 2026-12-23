@@ -66,8 +66,8 @@ anteriores. No reordenar sin revisar las dependencias de FK.
 - **No se siembra** lo operativo ni lo personal: `lead_tags` (son etiquetas de
   usuarios de prod), `share_templates`, `web_articles` (era un artículo de prueba),
   `pipelines`/`pipeline_stages` (los crea `trg_seed_pipeline_on_profile` para cada
-  usuario de prueba) ni `web_advisor_queue` (cola por asesor, la arma el trigger
-  de perfil).
+  usuario de prueba) ni `web_advisor_queue` (una fila por persona, la arma el
+  trigger de perfil).
 
 ## Qué se trunca y por qué
 
@@ -83,6 +83,8 @@ por la que el seed duplica datos de migraciones.
 No trunca `public.permissions`: es idéntica a la de prod (30 claves) y sin ella el
 primer `INSERT INTO auth.users` aborta, porque `rbac_sync_user_primary_role()`
 busca el rol por `key`. Los roles sí se reinsertan antes de los usuarios.
+`web_queue_roles` (los roles marcados para la rueda web) cae con el `TRUNCATE` de
+`roles` y se repone a mano: sólo Asesor, como prod al aplicar `20261223121000`.
 
 **Si cambiás esas filas en una migración, el seed ya no las espeja**: manda lo de
 prod. Un cambio de configuración en prod se refleja volviendo a tomarlo.

@@ -6,8 +6,8 @@ import { Switch } from '@/components/ui/switch'
 import { updateAvailability } from '@/features/perfil/actions/queue-actions'
 
 /**
- * Switch de `web_advisor_queue.is_available`, solo para `role === 'advisor'`
- * (ver `PerfilScreen`). El control dice qué pasa al apagarse en vez de ser un
+ * Switch de `web_advisor_queue.is_available`, para quien esté en la rueda web,
+ * sea cual sea su rol (ver `PerfilScreen`). El control dice qué pasa al apagarse en vez de ser un
  * interruptor mudo: que las solicitudes abiertas siguen siendo del asesor
  * hasta que venzan, y qué le toca al visitante si nadie más queda disponible.
  */

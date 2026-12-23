@@ -143,6 +143,11 @@ INSERT INTO public.role_permissions (role_id, permission_key, granted_by, grante
   ('d343b8f9-a97f-4533-87dd-d477bf5e2a3e', 'logistics.section.read', NULL, '2026-10-06 03:47:12.110336+00'),
   ('8622a3bb-6ba6-4d20-af65-206cd19b78d1', 'logistics.section.read', NULL, '2026-10-06 03:47:12.110336+00');
 
+-- Los roles marcados para la rueda de contactos web: el TRUNCATE de roles se lleva los que sembró
+-- 20261223121000_rueda_web_por_rol_y_persona.sql. Como prod al aplicarla: sólo Asesor.
+INSERT INTO public.web_queue_roles (role_id) VALUES
+  ('8871affa-bf56-4ff5-9a4f-dce4a89e7e59');
+
 -- -----------------------------------------------------------------------------
 -- 2. AJUSTES (prod): cotizador, fórmulas versionadas, plantillas de tarjeta,
 --    sitio público y contenido fijo de la web.

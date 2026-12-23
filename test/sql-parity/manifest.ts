@@ -35,6 +35,11 @@ export const MANIFEST_FUNCTIONS = [
   'web_anonymize_stale_contact_requests',
   'web_expire_stale_requests',
   'trash_storage_gc_dispatch',
+  // rueda-web.sql-parity.test.ts y configuracion/lib/web-queue.sql-parity.test.ts (20261223121000): la regla de la rueda de
+  // contactos web y las dos RPC que la escriben (el comportamiento lo mide la sonda; acá se lee el cuerpo).
+  'web_queue_membership',
+  'set_web_queue_role',
+  'set_web_queue_person',
   // bloqueo-api-lecturas.sql-parity.test.ts (20261105150000): las trece DEFINER de lectura con la guarda del bloqueo
   // (las otras ocho ya estaban por otros tests) y `set_user_blocked`, que al bloquear cierra las sesiones.
   'get_lead_phone',
@@ -1003,6 +1008,10 @@ export const MANIFEST_TABLE_POLICIES = [
   // otro nombre. Una política de DELETE o una `FOR ALL` nueva, con cualquier nombre, le devolvería al
   // admin el borrado que el dueño se reservó.
   'vehicle_payments',
+  // T40 (rueda-web.sql-parity.test.ts): la cola y los roles marcados se escriben sólo por RPC. La cola tiene leer y «su
+  // disponibilidad»; los roles marcados, sólo leer. Una política de escritura nueva, con cualquier nombre, las reabriría.
+  'web_advisor_queue',
+  'web_queue_roles',
 ] as const
 
 /**
@@ -1330,6 +1339,9 @@ export const MANIFEST_COLUMN_UPDATE_GRANTS = [
   // S1: de una nota sólo se edita el cuerpo y el borrado suave; ni autor, ni vehículo, ni cambio
   // de fase (los sellan los triggers y change_vehicle_state).
   'vehicle_notes',
+  // T40 (rueda-web.sql-parity.test.ts): de su fila en la cola cada uno escribe sólo `is_available`; la excepción
+  // (`is_enabled`) es de set_web_queue_person() y el cupo y los contadores, de las funciones del reparto.
+  'web_advisor_queue',
 ] as const
 
 /**

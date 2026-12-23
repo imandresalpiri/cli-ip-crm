@@ -8974,3 +8974,45 @@ export function setDetalleUsaAuction(
     `update vehicles set auction_end_at = ${endAtSql ?? 'null'}, auction_end_utc = null, auction_date = null where id = '${vehicleId}'`,
   )
 }
+
+// ── La rueda de contactos web (cola-web-rueda.spec.ts) ────────────────────────
+
+/** Los roles marcados y la excepción y la pausa de cada persona, para devolverlos tal cual al terminar. */
+export function snapshotWebQueue(): string {
+  return psql(`
+    select jsonb_build_object(
+      'roles', coalesce((select jsonb_agg(role_id) from web_queue_roles), '[]'::jsonb),
+      'queue', coalesce((select jsonb_agg(jsonb_build_object(
+                 'id', advisor_id, 'is_enabled', is_enabled, 'is_available', is_available))
+                 from web_advisor_queue), '[]'::jsonb))`)
+}
+
+export function restoreWebQueue(snapshot: string): void {
+  psql(`
+    begin;
+    delete from web_queue_roles;
+    insert into web_queue_roles (role_id)
+      select r::uuid from jsonb_array_elements_text($snapshot$${snapshot}$snapshot$::jsonb -> 'roles') r;
+    update web_advisor_queue q
+       set is_enabled = (s ->> 'is_enabled')::boolean,
+           is_available = (s ->> 'is_available')::boolean
+      from jsonb_array_elements($snapshot$${snapshot}$snapshot$::jsonb -> 'queue') s
+     where q.advisor_id = (s ->> 'id')::uuid;
+    commit;`)
+}
+
+/** La pertenencia según la regla de la base, como la sonda: 'dentro|fuera:<reason>:<rol o ->'. */
+export function webQueueMembership(email: string): string {
+  return psql(`
+    select case when m.is_member then 'dentro' else 'fuera' end || ':' || m.reason || ':' ||
+           coalesce(m.via_role_name, '-')
+      from profiles p, web_queue_membership(p.id) m
+     where p.email = '${email}'`)
+}
+
+/** Cuántas veces quedó `action` en la bitácora (`web_queue_role_changed` / `web_queue_person_changed`). */
+export function webQueueAuditCount(action: string): number {
+  return Number(
+    psql(`select count(*) from audit_logs where action = '${action}'`),
+  )
+}

@@ -151,7 +151,8 @@ Decisiones en [`DECISIONES.md`](../../../docs/DECISIONES.md) › «Sitio públic
 - Imágenes: buckets `web-articles` y `web-testimonials`, siempre comprimidas; antes de borrar un objeto, la action cuenta las
   filas que lo referencian (el nombre es por hash y puede compartirse). Ver
   [`imagenes.md`](../../../.claude/rules/imagenes.md).
-- `cola-web`: tablero de sólo lectura; la tasa de contacto se cuenta desde `CONTACT_RATE_MEASURABLE_SINCE`, no con los
+- `cola-web`: decide quién está en la rueda web (roles marcados y excepción por persona; regla en `lib/web-queue.ts`, espejo de
+  `web_queue_membership()`) y muestra el reparto; la tasa de contacto se cuenta desde `CONTACT_RATE_MEASURABLE_SINCE`, no con los
   contadores de por vida.
 
 ## Tipo de cambio
