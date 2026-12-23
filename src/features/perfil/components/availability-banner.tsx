@@ -6,7 +6,8 @@ import { updateAvailability } from '@/features/perfil/actions/queue-actions'
 
 /**
  * Recordatorio del apagado en `web_advisor_queue.is_available`, visible en
- * todo el chrome de `(dashboard)` (montado desde `AppLayout`) mientras dure —
+ * todo el chrome de `(dashboard)` (montado desde `AppLayout`, para quien esté
+ * en la rueda web sea cual sea su rol) mientras dure —
  * no solo en `/perfil`, que nadie vuelve a abrir después de apagarse. Resuelve
  * el modo de falla real: alguien se apaga un viernes y se olvida de
  * reactivarse el lunes.

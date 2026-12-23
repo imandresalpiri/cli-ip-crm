@@ -33,6 +33,9 @@ const CONFLICT_RPCS = [
   'change_part_item_state',
   // La pareja 20/40 de Compra dealer USA: el token es quotes.updated_at.
   'update_dealer_quote_pair',
+  // La rueda de contactos web (20261223121000): el valor esperado es la marca del rol o la excepción de la persona.
+  'set_web_queue_role',
+  'set_web_queue_person',
 ] as const
 
 describe('ninguna función de public levanta 40001 a mano', () => {

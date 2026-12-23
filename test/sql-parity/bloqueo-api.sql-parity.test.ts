@@ -59,9 +59,39 @@ const SECTIONS: Section[] = [
  * invariantes (cada tabla con RLS lleva el suyo, un bloqueado no lee nada); sólo se las excluye de la comparación celda
  * por celda. Una tabla nueva de una migración posterior a `20261105140000` se agrega acá.
  */
-const CREATED_AFTER_PRE: readonly string[] = ['team_invitations']
+const CREATED_AFTER_PRE: readonly string[] = [
+  'team_invitations',
+  'web_queue_roles',
+]
 const isAfterPre = (key: string): boolean =>
   CREATED_AFTER_PRE.some((t) => key.split('/').includes(t))
+
+/**
+ * Celdas de un actor activo que una migración posterior cambió A PROPÓSITO, con el valor de antes (el de `pre.json`, que no
+ * se regenera) y el de ahora, exactos. Cualquier otro valor en esas celdas, o cualquier otra celda de un activo que cambie,
+ * sigue fallando. Cada entrada cita su migración.
+ */
+const CHANGED_ON_PURPOSE: Readonly<
+  Record<string, { before: string; now: string; why: string }>
+> = {
+  'rls/owner/web_advisor_queue': {
+    before: 'rows|allow|rows|rows',
+    now: 'rows|nogrant|nogrant|nogrant',
+    why: '20261223121000: la cola se escribe por set_web_queue_person(); el dueño pierde la escritura directa',
+  },
+  'rls/admin/web_advisor_queue': {
+    before: 'rows|allow|rows|rows',
+    now: 'rows|nogrant|nogrant|nogrant',
+    why: '20261223121000: ídem, para el admin',
+  },
+  'rls/advisor/web_advisor_queue': {
+    before: 'rows|deny|rows|none',
+    now: 'rows|nogrant|nogrant|nogrant',
+    why: '20261223121000: de su fila sólo escribe is_available (GRANT de columna); la sonda edita is_enabled',
+  },
+}
+const isChangedOnPurpose = (section: Section, key: string): boolean =>
+  `${section}/${key}` in CHANGED_ON_PURPOSE
 
 const probe = bloqueoApiProbe()
 const pre = JSON.parse(
@@ -87,9 +117,9 @@ const READ_OPEN_TABLES: readonly string[] = BLOQUEO_READ_EXCEPTION_TABLES
 const READ_OPEN_BUCKETS: readonly string[] = BLOQUEO_READ_EXCEPTION_BUCKETS
 
 describe('la sonda recorre todo el inventario', () => {
-  it('las 135 tablas de public, los nueve buckets y las diez RPC, para cada uno de los ocho actores', () => {
-    expect(probe.coverage.tables).toBe(135)
-    expect(Object.keys(probe.rls)).toHaveLength(135 * BLOQUEO_ACTORS.length)
+  it('las 136 tablas de public, los nueve buckets y las diez RPC, para cada uno de los ocho actores', () => {
+    expect(probe.coverage.tables).toBe(136)
+    expect(Object.keys(probe.rls)).toHaveLength(136 * BLOQUEO_ACTORS.length)
     expect(Object.keys(probe.storage)).toHaveLength(
       BLOQUEO_BUCKETS.length * BLOQUEO_ACTORS.length,
     )
@@ -127,11 +157,25 @@ describe('los activos y anon no cambian en nada (celda por celda contra pre.json
           (BLOQUEO_UNCHANGED_ACTORS as readonly string[]).includes(actor) ||
           actor === 'update' ||
           actor === 'rpc'
-        if (unchanged && now[key] !== before[key]) {
+        if (
+          unchanged &&
+          now[key] !== before[key] &&
+          !isChangedOnPurpose(section, key)
+        ) {
           changed.push(`${key}: ${String(before[key])} → ${String(now[key])}`)
         }
       }
       expect(changed, changed.join('\n')).toEqual([])
+    },
+  )
+
+  it.each(Object.entries(CHANGED_ON_PURPOSE))(
+    '%s cambió a propósito, de su valor exacto al nuevo',
+    (full, { before, now }) => {
+      const [section, ...rest] = full.split('/') as [Section, ...string[]]
+      const key = rest.join('/')
+      expect((pre[section] as Record<string, unknown>)[key]).toBe(before)
+      expect((probe[section] as Record<string, unknown>)[key]).toBe(now)
     },
   )
 
@@ -332,7 +376,7 @@ describe('la diferencia contra la base de antes: sólo cambian celdas de un bloq
       const now = probe[section] as Record<string, unknown>
       const before = pre[section] as Record<string, unknown>
       for (const key of Object.keys(before)) {
-        if (now[key] === before[key]) {
+        if (now[key] === before[key] || isChangedOnPurpose(section, key)) {
           continue
         }
         const actor = actorOf(section, key)
@@ -369,7 +413,7 @@ describe('la red: toda puerta abierta tiene su candado (también la de mañana)'
   })
 
   it('cada candado es RESTRICTIVE, TO authenticated y pide que caller_is_blocked() sea falso', () => {
-    expect(lockEntries.length).toBe(171)
+    expect(lockEntries.length).toBe(172)
     for (const [name, p] of lockEntries) {
       expect(p, name).toMatchObject({
         permissive: 'RESTRICTIVE',
@@ -385,7 +429,7 @@ describe('la red: toda puerta abierta tiene su candado (también la de mañana)'
       n.startsWith('storage.objects.'),
     )
     expect(inStorage).toHaveLength(4)
-    expect(lockEntries.length - inStorage.length).toBe(167)
+    expect(lockEntries.length - inStorage.length).toBe(168)
   })
 
   it('los candados de lectura de storage dejan pasar sólo los tres buckets del catálogo de venta', () => {

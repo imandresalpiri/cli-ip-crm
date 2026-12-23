@@ -112,7 +112,7 @@ describe('la migración', () => {
     expect(sinComentarios).not.toContain('public_title')
   })
 
-  it('la rueda de turnos sigue pidiendo advisor: queda un solo filtro de rol', () => {
+  it('en esta migración la rueda de turnos seguía pidiendo advisor: un solo filtro de rol (lo quitó 20261223121000)', () => {
     expect(code.match(/'advisor'::public\.user_role/g)).toHaveLength(1)
   })
 })

@@ -163,6 +163,7 @@ import {
   parsePerfilPublicoProbe,
   perfilPublicoProbeSql,
 } from './perfil-publico-probe'
+import { parseRuedaWebProbe, ruedaWebProbeSql } from './rueda-web-probe'
 import { parsePartQuotesProbe, partQuotesProbeSql } from './part-quotes-probe'
 import {
   parsePartLeadLinkProbe,
@@ -1021,6 +1022,9 @@ export function buildSnapshot(): SchemaSnapshot {
     // Cualquier rol aparece como asesor en la web y nadie se publica solo (DECISIONES 2026-12-22): web.asesores, el contacto
     // directo y el portal con dueño, admin y asesor, y la RLS de `is_public_profile` por actor.
     perfilPublicoProbe: parsePerfilPublicoProbe(psql(perfilPublicoProbeSql())),
+    // Quién entra en la rueda de contactos web (DECISIONES 2026-12-22): rol marcado, excepciones, rol adicional, bloqueado,
+    // el turno como `anon`, la reasignación de un vencido, la pegajosidad, las dos RPC y los permisos de la cola.
+    ruedaWebProbe: parseRuedaWebProbe(psql(ruedaWebProbeSql())),
     storageColumns: raw.storageColumns,
     storageBuckets: sortKeys(raw.storageBuckets),
   }

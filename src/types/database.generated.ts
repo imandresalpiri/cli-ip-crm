@@ -9193,7 +9193,7 @@ export type Database = {
           created_at: string
           expired_total: number
           is_available: boolean
-          is_enabled: boolean
+          is_enabled: boolean | null
           last_assigned_at: string | null
           max_open_requests: number | null
           sort_order: number
@@ -9206,7 +9206,7 @@ export type Database = {
           created_at?: string
           expired_total?: number
           is_available?: boolean
-          is_enabled?: boolean
+          is_enabled?: boolean | null
           last_assigned_at?: string | null
           max_open_requests?: number | null
           sort_order?: number
@@ -9219,7 +9219,7 @@ export type Database = {
           created_at?: string
           expired_total?: number
           is_available?: boolean
-          is_enabled?: boolean
+          is_enabled?: boolean | null
           last_assigned_at?: string | null
           max_open_requests?: number | null
           sort_order?: number
@@ -9578,6 +9578,29 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      web_queue_roles: {
+        Row: {
+          created_at: string
+          role_id: string
+        }
+        Insert: {
+          created_at?: string
+          role_id: string
+        }
+        Update: {
+          created_at?: string
+          role_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'web_queue_roles_role_id_fkey'
+            columns: ['role_id']
+            isOneToOne: true
+            referencedRelation: 'roles'
+            referencedColumns: ['id']
+          },
+        ]
       }
       web_settings: {
         Row: {
@@ -10230,12 +10253,17 @@ export type Database = {
           avatar_url: string | null
           contacted_total: number | null
           cupo: number | null
+          en_rueda: boolean | null
           expired_total: number | null
           full_name: string | null
           is_available: boolean | null
+          is_blocked: boolean | null
           is_enabled: boolean | null
           is_public_profile: boolean | null
           last_assigned_at: string | null
+          motivo: string | null
+          puede_recibir: boolean | null
+          rol_rueda: string | null
           tasa_contacto_pct: number | null
           tiene_whatsapp_publico: boolean | null
         }
@@ -12239,6 +12267,22 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_web_queue_person: {
+        Args: {
+          p_expected_is_enabled: boolean
+          p_is_enabled: boolean
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      set_web_queue_role: {
+        Args: {
+          p_expected_in_queue: boolean
+          p_in_queue: boolean
+          p_role_id: string
+        }
+        Returns: undefined
+      }
       share_lead: {
         Args: { p_advisor_id: string; p_lead_id: string }
         Returns: undefined
@@ -12582,6 +12626,17 @@ export type Database = {
         }[]
       }
       web_purge_old_events: { Args: never; Returns: number }
+      web_queue_membership: {
+        Args: { p_user_id?: string }
+        Returns: {
+          is_available: boolean
+          is_member: boolean
+          reason: string
+          user_id: string
+          via_role_id: string
+          via_role_name: string
+        }[]
+      }
       web_slugify: { Args: { p_text: string }; Returns: string }
       web_unique_slug: {
         Args: { p_base: string; p_table: string }
@@ -12712,6 +12767,8 @@ export type Database = {
         | 'team_invitation_resent'
         | 'team_invitation_revoked'
         | 'team_invitation_accepted'
+        | 'web_queue_role_changed'
+        | 'web_queue_person_changed'
       notification_type:
         | 'auction_ended'
         | 'auction_ending_soon'
@@ -13000,6 +13057,8 @@ export const Constants = {
         'team_invitation_resent',
         'team_invitation_revoked',
         'team_invitation_accepted',
+        'web_queue_role_changed',
+        'web_queue_person_changed',
       ],
       notification_type: [
         'auction_ended',

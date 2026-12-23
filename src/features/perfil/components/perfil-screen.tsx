@@ -66,7 +66,7 @@ export function PerfilScreen({
   siteUrl: string
   updateProfile: ActionFn
   updateSocial: ActionFn
-  /** `web_advisor_queue.is_available`; `null` fuera de `role === 'advisor'`. */
+  /** `web_advisor_queue.is_available`; `null` si no está en la rueda web (o no se pudo leer). */
   isAvailable: boolean | null
 }) {
   const [resetToken, setResetToken] = useState(0)

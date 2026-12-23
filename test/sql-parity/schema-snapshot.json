@@ -1,6 +1,6 @@
 {
   "$comment": "AUTO-GENERADO por `pnpm gen:sql-snapshot` desde el catálogo de Postgres. No editar a mano. Qué entra acá lo decide test/sql-parity/manifest.ts.",
-  "migrationsDigest": "sha256:e12086e71788dca7df50a0ba212d7fd4addc3dc415a9eb7eb944031438b49088",
+  "migrationsDigest": "sha256:fcf7f3e07699fef5810d68b2a2f5104b060fa8bb6a708a99588eb9fde89c07f3",
   "migrationFiles": [
     "20261007120000_esquema.sql",
     "20261007120001_datos_de_referencia.sql",
@@ -45,7 +45,9 @@
     "20261106130000_log_action_invitaciones.sql",
     "20261106131000_alta_por_invitacion.sql",
     "20261222120000_web_sin_subastas_cerradas.sql",
-    "20261222130000_perfil_publico_cualquier_rol.sql"
+    "20261222130000_perfil_publico_cualquier_rol.sql",
+    "20261223120000_log_action_rueda_web.sql",
+    "20261223121000_rueda_web_por_rol_y_persona.sql"
   ],
   "functions": {
     "_accept_team_invitation": {
@@ -1578,6 +1580,18 @@
       "config": ["search_path=public"],
       "securityDefiner": true
     },
+    "set_web_queue_person": {
+      "src": "\ndeclare\n  v_my_role public.user_role;\n  v_target  public.profiles%rowtype;\n  v_current boolean;\nbegin\n  perform public.assert_authenticated();\n  perform public.assert_not_blocked();\n\n  v_my_role := public.get_my_role();\n  if v_my_role not in ('admin'::public.user_role, 'owner'::public.user_role) then\n    raise exception 'Sólo el dueño o un admin deciden quién está en la rueda de contactos web.' using errcode = '42501';\n  end if;\n\n  if p_user_id is null then\n    raise exception 'Falta la persona.' using errcode = '22023';\n  end if;\n\n  select * into v_target from public.profiles p where p.id = p_user_id;\n  if not found then\n    raise exception 'Esa persona ya no está en el equipo. Recargá la pantalla.' using errcode = '23503';\n  end if;\n\n  -- El espejo de «profiles: admin editar»: un admin no toca al dueño.\n  if v_my_role = 'admin'::public.user_role and v_target.role = 'owner'::public.user_role then\n    raise exception 'Sólo el dueño cambia su lugar en la rueda.' using errcode = '42501';\n  end if;\n\n  insert into public.web_advisor_queue (advisor_id) values (p_user_id)\n  on conflict (advisor_id) do nothing;\n\n  select q.is_enabled into v_current\n    from public.web_advisor_queue q\n   where q.advisor_id = p_user_id\n     for update;\n\n  -- Ya está como se pide: nada que escribir ni que anotar.\n  if v_current is not distinct from p_is_enabled then\n    return;\n  end if;\n\n  if v_current is distinct from p_expected_is_enabled then\n    raise exception 'La rueda cambió en otra pestaña o por otra persona mientras la editabas. Recargá la pantalla para ver cómo quedó.'\n      using errcode = 'PT409';\n  end if;\n\n  update public.web_advisor_queue q set is_enabled = p_is_enabled where q.advisor_id = p_user_id;\n\n  insert into public.audit_logs (action, actor_id, target_table, target_id, old_data, new_data)\n  values ('web_queue_person_changed', auth.uid(), 'profiles', p_user_id,\n          jsonb_build_object('full_name', v_target.full_name, 'is_enabled', v_current),\n          jsonb_build_object('full_name', v_target.full_name, 'is_enabled', p_is_enabled));\nend;\n",
+      "args": "p_user_id uuid, p_is_enabled boolean, p_expected_is_enabled boolean",
+      "config": ["search_path=\"\""],
+      "securityDefiner": true
+    },
+    "set_web_queue_role": {
+      "src": "\ndeclare\n  v_role    public.roles%rowtype;\n  v_current boolean;\nbegin\n  perform public.assert_authenticated();\n  perform public.assert_not_blocked();\n\n  if public.get_my_role() not in ('admin'::public.user_role, 'owner'::public.user_role) then\n    raise exception 'Sólo el dueño o un admin deciden quién está en la rueda de contactos web.' using errcode = '42501';\n  end if;\n\n  if p_role_id is null or p_in_queue is null then\n    raise exception 'Falta el rol o si entra en la rueda.' using errcode = '22023';\n  end if;\n\n  -- Dos pestañas sobre el mismo rol se ordenan acá: la segunda ve lo que dejó la primera.\n  perform pg_advisory_xact_lock(hashtext('web_queue_roles'));\n\n  select * into v_role from public.roles r where r.id = p_role_id;\n  if not found then\n    raise exception 'Ese rol ya no existe (lo borraron). Recargá la pantalla.' using errcode = '23503';\n  end if;\n\n  v_current := exists (select 1 from public.web_queue_roles w where w.role_id = p_role_id);\n\n  -- Ya está como se pide: nada que escribir ni que anotar.\n  if v_current = p_in_queue then\n    return;\n  end if;\n\n  if v_current is distinct from p_expected_in_queue then\n    raise exception 'La rueda cambió en otra pestaña o por otra persona mientras la editabas. Recargá la pantalla para ver cómo quedó.'\n      using errcode = 'PT409';\n  end if;\n\n  if p_in_queue then\n    insert into public.web_queue_roles (role_id) values (p_role_id);\n  else\n    delete from public.web_queue_roles w where w.role_id = p_role_id;\n  end if;\n\n  insert into public.audit_logs (action, actor_id, target_table, target_id, old_data, new_data)\n  values ('web_queue_role_changed', auth.uid(), 'roles', p_role_id,\n          jsonb_build_object('name', v_role.name, 'key', v_role.key, 'in_queue', v_current),\n          jsonb_build_object('name', v_role.name, 'key', v_role.key, 'in_queue', p_in_queue));\nend;\n",
+      "args": "p_role_id uuid, p_in_queue boolean, p_expected_in_queue boolean",
+      "config": ["search_path=\"\""],
+      "securityDefiner": true
+    },
     "share_lead": {
       "src": "\ndeclare\n  v_caller      uuid      := auth.uid();\nbegin\n  perform public.assert_authenticated();\n  perform public.assert_not_blocked();\n\n  -- Solo el dueño real del lead (access_type='owner' vigente). Ni admin ni\n  -- owner del sistema tienen bypass acá: compartir es del dueño del lead.\n  if not public.is_lead_owner(p_lead_id) then\n    raise exception 'Solo el dueño del lead puede compartirlo';\n  end if;\n\n  if p_advisor_id = v_caller then\n    raise exception 'No puedes compartirte el lead a ti mismo';\n  end if;\n\n  insert into public.lead_advisors (lead_id, advisor_id, access_type, shared_by)\n  values (p_lead_id, p_advisor_id, 'shared', v_caller)\n  on conflict (lead_id, advisor_id) do update\n    set revoked_at = null, access_type = 'shared', shared_by = v_caller;\n\n  insert into public.audit_logs (action, actor_id, target_table, target_id, new_data)\n  values ('lead_shared', v_caller, 'leads', p_lead_id,\n          jsonb_build_object('shared_with', p_advisor_id));\nend;\n",
       "args": "p_lead_id uuid, p_advisor_id uuid",
@@ -1915,7 +1929,7 @@
       "securityDefiner": true
     },
     "web_expire_stale_requests": {
-      "src": "\ndeclare\n  v_settings public.web_settings%rowtype;\n  v_r        public.web_contact_requests%rowtype;\n  v_next     uuid;\n  v_ref      text;\n  v_new_id   uuid;\n  v_n        integer := 0;\nbegin\n  PERFORM public.assert_not_blocked();\n  select * into v_settings from public.web_settings where id = 1;\n\n  for v_r in\n    select * from public.web_contact_requests\n     where status = 'assigned'\n       and not is_direct\n       and expires_at is not null\n       and expires_at < now()\n     order by expires_at\n     limit greatest(p_limit, 1)\n  loop\n    update public.web_contact_requests\n       set status = 'expired'\n     where id = v_r.id;\n\n    update public.web_advisor_queue\n       set expired_total = expired_total + 1\n     where advisor_id = v_r.advisor_id;\n\n    insert into public.audit_logs (\"action\", \"target_table\", \"target_id\", \"new_data\")\n    values ('web_contact_expired', 'web_contact_requests', v_r.id,\n            jsonb_build_object('ref_code', v_r.ref_code, 'advisor_id', v_r.advisor_id, 'attempt', v_r.attempt));\n\n    -- Al asesor que la dejó vencer se le avisa. No es un reto: es la única\n    -- forma de que se entere de que perdió un cliente y ajuste su ritmo.\n    if v_r.advisor_id is not null then\n      insert into public.notifications (\"recipient_id\", \"type\", \"title\", \"body\", \"ref_table\", \"ref_id\")\n      values (v_r.advisor_id, 'web_contact_lost',\n              'Contacto web vencido · ' || v_r.ref_code,\n              'Pasó el tiempo sin confirmar el contacto y la solicitud se reasignó a otro asesor.',\n              'web_contact_requests', v_r.id);\n    end if;\n\n    -- Reasignar al siguiente que tenga cupo, salteando a todos los que ya\n    -- pasaron por esta misma cadena (si no, rebota al mismo).\n    if v_r.attempt < 3 then\n      perform pg_advisory_xact_lock(hashtext('web_advisor_queue'));\n\n      with recursive cadena as (\n        select v_r.id as id, v_r.previous_request_id as prev, v_r.advisor_id as advisor_id\n        union all\n        select r.id, r.previous_request_id, r.advisor_id\n          from public.web_contact_requests r\n          join cadena c on r.id = c.prev\n      ),\n      candidatos as (\n        select q.advisor_id,\n               (select count(*) from public.web_contact_requests r2\n                 where r2.advisor_id = q.advisor_id and r2.status = 'assigned' and not r2.is_direct) as abiertas,\n               coalesce(q.max_open_requests, v_settings.max_open_requests_default) as cupo,\n               q.last_assigned_at,\n               q.sort_order\n          from public.web_advisor_queue q\n          join public.profiles p on p.id = q.advisor_id\n         where q.is_enabled and q.is_available\n           and p.is_active and not p.is_blocked\n           and p.role = 'advisor'::public.user_role\n           and p.public_whatsapp is not null\n           and q.advisor_id not in (select c.advisor_id from cadena c where c.advisor_id is not null)\n      )\n      select c.advisor_id into v_next\n        from candidatos c\n       order by (c.abiertas >= c.cupo), c.abiertas, c.last_assigned_at asc nulls first, c.sort_order, c.advisor_id\n       limit 1;\n\n      if v_next is not null then\n        v_ref := public.web_new_ref_code();\n\n        insert into public.web_contact_requests\n          (\"ref_code\", \"visitor_token\", \"advisor_id\", \"status\", \"is_direct\",\n           \"source\", \"source_path\", \"vehicle_id\", \"catalog_vehicle_id\", \"office_vehicle_id\",\n           \"utm\", \"attempt\", \"previous_request_id\", \"expires_at\")\n        values (v_ref, v_r.visitor_token, v_next, 'assigned', false,\n                v_r.source, v_r.source_path, v_r.vehicle_id, v_r.catalog_vehicle_id, v_r.office_vehicle_id,\n                v_r.utm, v_r.attempt + 1, v_r.id,\n                now() + make_interval(mins => v_settings.contact_ttl_minutes))\n        returning id into v_new_id;\n\n        update public.web_advisor_queue\n           set last_assigned_at = now(), assigned_total = assigned_total + 1\n         where advisor_id = v_next;\n\n        insert into public.notifications (\"recipient_id\", \"type\", \"title\", \"body\", \"ref_table\", \"ref_id\")\n        values (v_next, 'web_contact_assigned',\n                'Contacto web reasignado · ' || v_ref,\n                'Un visitante quedó sin atender y te tocó a vos. Tenés ' || v_settings.contact_ttl_minutes || ' minutos para confirmar.',\n                'web_contact_requests', v_new_id);\n      end if;\n    end if;\n\n    v_n := v_n + 1;\n  end loop;\n\n  return v_n;\nend;\n",
+      "src": "\ndeclare\n  v_settings public.web_settings%rowtype;\n  v_r        public.web_contact_requests%rowtype;\n  v_next     uuid;\n  v_ref      text;\n  v_new_id   uuid;\n  v_n        integer := 0;\nbegin\n  PERFORM public.assert_not_blocked();\n  select * into v_settings from public.web_settings where id = 1;\n\n  for v_r in\n    select * from public.web_contact_requests\n     where status = 'assigned'\n       and not is_direct\n       and expires_at is not null\n       and expires_at < now()\n     order by expires_at\n     limit greatest(p_limit, 1)\n  loop\n    update public.web_contact_requests\n       set status = 'expired'\n     where id = v_r.id;\n\n    update public.web_advisor_queue\n       set expired_total = expired_total + 1\n     where advisor_id = v_r.advisor_id;\n\n    insert into public.audit_logs (\"action\", \"target_table\", \"target_id\", \"new_data\")\n    values ('web_contact_expired', 'web_contact_requests', v_r.id,\n            jsonb_build_object('ref_code', v_r.ref_code, 'advisor_id', v_r.advisor_id, 'attempt', v_r.attempt));\n\n    -- Al asesor que la dejó vencer se le avisa. No es un reto: es la única\n    -- forma de que se entere de que perdió un cliente y ajuste su ritmo.\n    if v_r.advisor_id is not null then\n      insert into public.notifications (\"recipient_id\", \"type\", \"title\", \"body\", \"ref_table\", \"ref_id\")\n      values (v_r.advisor_id, 'web_contact_lost',\n              'Contacto web vencido · ' || v_r.ref_code,\n              'Pasó el tiempo sin confirmar el contacto y la solicitud se reasignó a otro asesor.',\n              'web_contact_requests', v_r.id);\n    end if;\n\n    -- Reasignar al siguiente que tenga cupo, salteando a todos los que ya\n    -- pasaron por esta misma cadena (si no, rebota al mismo).\n    if v_r.attempt < 3 then\n      perform pg_advisory_xact_lock(hashtext('web_advisor_queue'));\n\n      with recursive cadena as (\n        select v_r.id as id, v_r.previous_request_id as prev, v_r.advisor_id as advisor_id\n        union all\n        select r.id, r.previous_request_id, r.advisor_id\n          from public.web_contact_requests r\n          join cadena c on r.id = c.prev\n      ),\n      candidatos as (\n        select q.advisor_id,\n               (select count(*) from public.web_contact_requests r2\n                 where r2.advisor_id = q.advisor_id and r2.status = 'assigned' and not r2.is_direct) as abiertas,\n               coalesce(q.max_open_requests, v_settings.max_open_requests_default) as cupo,\n               q.last_assigned_at,\n               q.sort_order\n          from public.web_advisor_queue q\n          join public.profiles p on p.id = q.advisor_id\n          join public.web_queue_membership() m on m.user_id = q.advisor_id and m.is_member\n         where q.is_available\n           and p.is_active and not p.is_blocked\n           and p.public_whatsapp is not null\n           and q.advisor_id not in (select c.advisor_id from cadena c where c.advisor_id is not null)\n      )\n      select c.advisor_id into v_next\n        from candidatos c\n       order by (c.abiertas >= c.cupo), c.abiertas, c.last_assigned_at asc nulls first, c.sort_order, c.advisor_id\n       limit 1;\n\n      if v_next is not null then\n        v_ref := public.web_new_ref_code();\n\n        insert into public.web_contact_requests\n          (\"ref_code\", \"visitor_token\", \"advisor_id\", \"status\", \"is_direct\",\n           \"source\", \"source_path\", \"vehicle_id\", \"catalog_vehicle_id\", \"office_vehicle_id\",\n           \"utm\", \"attempt\", \"previous_request_id\", \"expires_at\")\n        values (v_ref, v_r.visitor_token, v_next, 'assigned', false,\n                v_r.source, v_r.source_path, v_r.vehicle_id, v_r.catalog_vehicle_id, v_r.office_vehicle_id,\n                v_r.utm, v_r.attempt + 1, v_r.id,\n                now() + make_interval(mins => v_settings.contact_ttl_minutes))\n        returning id into v_new_id;\n\n        update public.web_advisor_queue\n           set last_assigned_at = now(), assigned_total = assigned_total + 1\n         where advisor_id = v_next;\n\n        insert into public.notifications (\"recipient_id\", \"type\", \"title\", \"body\", \"ref_table\", \"ref_id\")\n        values (v_next, 'web_contact_assigned',\n                'Contacto web reasignado · ' || v_ref,\n                'Un visitante quedó sin atender y te tocó a vos. Tenés ' || v_settings.contact_ttl_minutes || ' minutos para confirmar.',\n                'web_contact_requests', v_new_id);\n      end if;\n    end if;\n\n    v_n := v_n + 1;\n  end loop;\n\n  return v_n;\nend;\n",
       "args": "p_limit integer",
       "config": ["search_path=public"],
       "securityDefiner": true
@@ -1924,6 +1938,12 @@
       "src": "\ndeclare\n  v_n integer;\nbegin\n  PERFORM public.assert_not_blocked();\n  with borrados as (\n    delete from public.web_events\n     where created_at < now() - interval '12 months'\n    returning 1\n  )\n  select count(*) into v_n from borrados;\n  return v_n;\nend;\n",
       "args": "",
       "config": ["search_path=public"],
+      "securityDefiner": true
+    },
+    "web_queue_membership": {
+      "src": "\nbegin\n  perform public.assert_not_blocked();\n\n  return query\n  with roles_de as (\n    -- Los roles base y adicionales de user_roles…\n    select ur.user_id as uid, ur.role_id as rid, ur.is_primary as primario\n      from public.user_roles ur\n    union\n    -- …y el rol de sistema de profiles.role, que cuenta aunque le faltara su fila en user_roles.\n    select p.id, r.id, true\n      from public.profiles p\n      join public.roles r on r.key = p.role::text and r.is_system\n  ),\n  por_rol as (\n    -- Un rol marcado por persona, para decir «dentro por su rol X»: primero el base, después el de mayor sort_order.\n    select distinct on (rd.uid) rd.uid, r.id as rid, r.name as rname\n      from roles_de rd\n      join public.web_queue_roles w on w.role_id = rd.rid\n      join public.roles r on r.id = rd.rid\n     order by rd.uid, rd.primario desc, r.sort_order desc, r.name, r.id\n  )\n  select p.id,\n         coalesce(q.is_enabled, pr.uid is not null),\n         case when q.is_enabled then 'manual_in'\n              when not q.is_enabled then 'manual_out'\n              when pr.uid is not null then 'role'\n              else 'no_role' end,\n         pr.rid,\n         pr.rname,\n         coalesce(q.is_available, true)\n    from public.profiles p\n    left join public.web_advisor_queue q on q.advisor_id = p.id\n    left join por_rol pr on pr.uid = p.id\n   where p_user_id is null or p.id = p_user_id;\nend;\n",
+      "args": "p_user_id uuid",
+      "config": ["search_path=\"\""],
       "securityDefiner": true
     }
   },
@@ -3430,7 +3450,8 @@
       "vin",
       "yard_time_zone",
       "year"
-    ]
+    ],
+    "web_advisor_queue": ["is_available"]
   },
   "columnInsertGrants": {
     "vehicle_note_documents": ["document_id", "note_id"],
@@ -6508,6 +6529,35 @@
       },
       {
         "name": "vehicle_state_transition_allowed_roles: no bloqueado (leer)",
+        "command": "SELECT",
+        "permissive": "RESTRICTIVE"
+      }
+    ],
+    "web_advisor_queue": [
+      {
+        "name": "web_advisor_queue: asesor cambia su disponibilidad",
+        "command": "UPDATE",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "name": "web_advisor_queue: leer autenticado",
+        "command": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "name": "web_advisor_queue: no bloqueado",
+        "command": "ALL",
+        "permissive": "RESTRICTIVE"
+      }
+    ],
+    "web_queue_roles": [
+      {
+        "name": "web_queue_roles: leer autenticado",
+        "command": "SELECT",
+        "permissive": "PERMISSIVE"
+      },
+      {
+        "name": "web_queue_roles: no bloqueado (leer)",
         "command": "SELECT",
         "permissive": "RESTRICTIVE"
       }
@@ -27305,31 +27355,31 @@
       "none": {
         "hits": [],
         "errors": [],
-        "checked": 154,
+        "checked": 155,
         "skipped": 1
       },
       "admin": {
         "hits": [],
         "errors": [],
-        "checked": 154,
+        "checked": 155,
         "skipped": 1
       },
       "owner": {
         "hits": ["public.part_project_payments", "public.part_purchases"],
         "errors": [],
-        "checked": 154,
+        "checked": 155,
         "skipped": 1
       },
       "reader": {
         "hits": ["public.part_project_payments", "public.part_purchases"],
         "errors": [],
-        "checked": 154,
+        "checked": 155,
         "skipped": 1
       },
       "writer": {
         "hits": [],
         "errors": [],
-        "checked": 154,
+        "checked": 155,
         "skipped": 1
       }
     },
@@ -37586,6 +37636,7 @@
       "anon/quote_revisions": "nogrant|nogrant|nogrant|nogrant",
       "anon/share_templates": "nogrant|nogrant|nogrant|nogrant",
       "anon/transport_rates": "nogrant|nogrant|nogrant|nogrant",
+      "anon/web_queue_roles": "nogrant|nogrant|nogrant|nogrant",
       "noProfile/audit_logs": "none|deny|none|none",
       "noProfile/follow_ups": "none|deny|none|none",
       "noProfile/help_links": "none|deny|none|none",
@@ -37610,6 +37661,7 @@
       "admin/quote_revisions": "rows|deny|none|none",
       "admin/share_templates": "none|allow|none|none",
       "admin/transport_rates": "rows|allow|rows|rows",
+      "admin/web_queue_roles": "rows|nogrant|nogrant|nogrant",
       "adminBlocked/profiles": "rows|deny|none|none",
       "adminBlocked/vehicles": "none|deny|none|none",
       "adminBlocked/web_faqs": "none|deny|none|none",
@@ -37654,6 +37706,7 @@
       "owner/quote_revisions": "rows|deny|none|none",
       "owner/share_templates": "rows|allow|rows|rows",
       "owner/transport_rates": "rows|allow|rows|rows",
+      "owner/web_queue_roles": "rows|nogrant|nogrant|nogrant",
       "ownerBlocked/profiles": "rows|deny|none|none",
       "ownerBlocked/vehicles": "none|deny|none|none",
       "ownerBlocked/web_faqs": "none|deny|none|none",
@@ -37722,7 +37775,7 @@
       "admin/vehicle_documents": "rows|allow|rows|rows",
       "admin/vehicle_interests": "rows|deny|rows|rows",
       "admin/vehicle_transport": "rows|allow|rows|rows",
-      "admin/web_advisor_queue": "rows|allow|rows|rows",
+      "admin/web_advisor_queue": "rows|nogrant|nogrant|nogrant",
       "adminBlocked/audit_logs": "none|deny|none|none",
       "adminBlocked/follow_ups": "none|deny|none|none",
       "adminBlocked/help_links": "none|deny|none|none",
@@ -37739,6 +37792,7 @@
       "advisor/quote_revisions": "rows|deny|none|none",
       "advisor/share_templates": "rows|allow|rows|rows",
       "advisor/transport_rates": "rows|deny|none|none",
+      "advisor/web_queue_roles": "rows|nogrant|nogrant|nogrant",
       "advisorBlocked/profiles": "rows|deny|none|none",
       "advisorBlocked/vehicles": "none|deny|none|none",
       "advisorBlocked/web_faqs": "none|deny|none|none",
@@ -37769,7 +37823,7 @@
       "owner/vehicle_documents": "rows|allow|rows|rows",
       "owner/vehicle_interests": "rows|deny|rows|rows",
       "owner/vehicle_transport": "rows|allow|rows|rows",
-      "owner/web_advisor_queue": "rows|allow|rows|rows",
+      "owner/web_advisor_queue": "rows|nogrant|nogrant|nogrant",
       "ownerBlocked/audit_logs": "none|deny|none|none",
       "ownerBlocked/follow_ups": "none|deny|none|none",
       "ownerBlocked/help_links": "none|deny|none|none",
@@ -37849,7 +37903,7 @@
       "advisor/vehicle_documents": "rows|deny|none|none",
       "advisor/vehicle_interests": "rows|deny|rows|rows",
       "advisor/vehicle_transport": "rows|deny|none|none",
-      "advisor/web_advisor_queue": "rows|deny|rows|none",
+      "advisor/web_advisor_queue": "rows|nogrant|nogrant|nogrant",
       "advisorBlocked/audit_logs": "none|deny|none|none",
       "advisorBlocked/follow_ups": "none|deny|none|none",
       "advisorBlocked/help_links": "none|deny|none|none",
@@ -37876,6 +37930,7 @@
       "noProfile/quote_revisions": "none|deny|none|none",
       "noProfile/share_templates": "none|deny|none|none",
       "noProfile/transport_rates": "none|deny|none|none",
+      "noProfile/web_queue_roles": "none|nogrant|nogrant|nogrant",
       "owner/lead_strikethroughs": "rows|allow|none|rows",
       "owner/part_document_types": "rows|allow|rows|rows",
       "owner/part_item_documents": "none|nogrant|nogrant|nogrant",
@@ -37997,7 +38052,7 @@
       "noProfile/vehicle_documents": "none|deny|none|none",
       "noProfile/vehicle_interests": "none|deny|none|none",
       "noProfile/vehicle_transport": "none|deny|none|none",
-      "noProfile/web_advisor_queue": "none|deny|none|none",
+      "noProfile/web_advisor_queue": "none|nogrant|nogrant|nogrant",
       "owner/catalog_vehicle_files": "none|allow|none|none",
       "owner/dealer_vehicle_images": "none|allow|none|none",
       "owner/office_vehicle_images": "none|allow|none|none",
@@ -38027,6 +38082,7 @@
       "adminBlocked/quote_revisions": "none|deny|none|none",
       "adminBlocked/share_templates": "none|deny|none|none",
       "adminBlocked/transport_rates": "none|deny|none|none",
+      "adminBlocked/web_queue_roles": "none|nogrant|nogrant|nogrant",
       "advisor/china_document_types": "none|deny|none|none",
       "advisor/china_unit_documents": "none|nogrant|nogrant|nogrant",
       "advisor/china_unit_transport": "none|deny|none|nogrant",
@@ -38074,6 +38130,7 @@
       "ownerBlocked/quote_revisions": "none|deny|none|none",
       "ownerBlocked/share_templates": "none|deny|none|none",
       "ownerBlocked/transport_rates": "none|deny|none|none",
+      "ownerBlocked/web_queue_roles": "none|nogrant|nogrant|nogrant",
       "admin/flow_transport_carriers": "rows|nogrant|nogrant|nogrant",
       "admin/part_item_state_history": "none|nogrant|nogrant|nogrant",
       "admin/part_logistics_brackets": "rows|nogrant|rows|rows",
@@ -38142,7 +38199,7 @@
       "adminBlocked/vehicle_documents": "none|deny|none|none",
       "adminBlocked/vehicle_interests": "none|deny|none|none",
       "adminBlocked/vehicle_transport": "none|deny|none|none",
-      "adminBlocked/web_advisor_queue": "none|deny|none|none",
+      "adminBlocked/web_advisor_queue": "none|nogrant|nogrant|nogrant",
       "advisor/catalog_vehicle_images": "none|deny|none|none",
       "advisor/china_commission_rates": "rows|deny|none|none",
       "advisor/part_state_transitions": "rows|deny|nogrant|none",
@@ -38158,6 +38215,7 @@
       "advisorBlocked/quote_revisions": "none|deny|none|none",
       "advisorBlocked/share_templates": "none|deny|none|none",
       "advisorBlocked/transport_rates": "none|deny|none|none",
+      "advisorBlocked/web_queue_roles": "none|nogrant|nogrant|nogrant",
       "anon/chat_conversation_members": "nogrant|nogrant|nogrant|nogrant",
       "anon/contact_person_categories": "nogrant|nogrant|nogrant|nogrant",
       "anon/opportunity_state_history": "nogrant|nogrant|nogrant|nogrant",
@@ -38183,7 +38241,7 @@
       "ownerBlocked/vehicle_documents": "none|deny|none|none",
       "ownerBlocked/vehicle_interests": "none|deny|none|none",
       "ownerBlocked/vehicle_transport": "none|deny|none|none",
-      "ownerBlocked/web_advisor_queue": "none|deny|none|none",
+      "ownerBlocked/web_advisor_queue": "none|nogrant|nogrant|nogrant",
       "admin/chat_conversation_members": "none|deny|nogrant|none",
       "admin/contact_person_categories": "none|deny|none|none",
       "admin/opportunity_state_history": "rows|deny|none|none",
@@ -38252,7 +38310,7 @@
       "advisorBlocked/vehicle_documents": "none|deny|none|none",
       "advisorBlocked/vehicle_interests": "none|deny|none|none",
       "advisorBlocked/vehicle_transport": "none|deny|none|none",
-      "advisorBlocked/web_advisor_queue": "none|deny|none|none",
+      "advisorBlocked/web_advisor_queue": "none|nogrant|nogrant|nogrant",
       "anon/vehicle_state_allowed_roles": "nogrant|nogrant|nogrant|nogrant",
       "noProfile/catalog_vehicle_images": "none|deny|none|none",
       "noProfile/china_commission_rates": "none|deny|none|none",
@@ -39241,6 +39299,13 @@
           "withCheck": "((( SELECT caller_is_blocked() AS caller_is_blocked))::integer <> 1)",
           "permissive": "RESTRICTIVE"
         },
+        "public.web_queue_roles.web_queue_roles: no bloqueado (leer)": {
+          "cmd": "SELECT",
+          "roles": ["authenticated"],
+          "using": "((( SELECT caller_is_blocked() AS caller_is_blocked))::integer <> 1)",
+          "withCheck": null,
+          "permissive": "RESTRICTIVE"
+        },
         "public.part_document_types.part_document_types: no bloqueado": {
           "cmd": "ALL",
           "roles": ["authenticated"],
@@ -40036,7 +40101,7 @@
       "advisorBlocked/web-testimonials": "none|deny|none|none"
     },
     "coverage": {
-      "tables": 135,
+      "tables": 136,
       "emptyTables": [
         "catalog_vehicle_files",
         "catalog_vehicle_images",
@@ -40217,6 +40282,90 @@
       "rls/asesor-edita-su-bio": "ok",
       "vista/falta/not_blocked": "no sale",
       "vista/falta/is_public_profile": "no sale"
+    }
+  },
+  "ruedaWebProbe": {
+    "cells": {
+      "seed/admin": "fuera:no_role:-",
+      "seed/dueno": "fuera:no_role:-",
+      "seed/turno": "asesor",
+      "seed/asesor": "dentro:role:Asesor",
+      "seed/bloqueado": "dentro:role:Asesor",
+      "bloqueado/turno": "respaldo",
+      "bloqueado/vista": "t|manual_in|f",
+      "pegajoso/vuelve": "asesor2",
+      "reasigna/a-otro": "asesor2",
+      "borrar-rol/marcas": "0",
+      "marca-admin/admin": "dentro:role:Admin",
+      "marca-admin/dueno": "fuera:no_role:-",
+      "marca-admin/turno": "admin",
+      "no-puede/en-pausa": "respaldo",
+      "pegajoso/rotacion": "asesor",
+      "marca-admin/admin2": "dentro:role:Admin",
+      "rpc/anon-marca-rol": "err:42501",
+      "rpc/dueno-sobre-si": "ok",
+      "rpc/rol-args-nulos": "err:22023",
+      "tabla/asesor-borra": "err:42501",
+      "reasigna/otro-fuera": "nadie",
+      "rol-adicional/turno": "admin2",
+      "rpc/admin-bloqueado": "err:42501",
+      "rpc/admin-marca-rol": "ok",
+      "rpc/rol-inexistente": "err:23503",
+      "seed/roles-marcados": "advisor",
+      "siempre-fuera/turno": "respaldo",
+      "reasigna/rol-marcado": "admin",
+      "rol-adicional/admin2": "dentro:role:Vendedor sonda",
+      "rpc/asesor-marca-rol": "err:42501",
+      "rpc/persona-bitacora": "1|t|profiles|null|false",
+      "rpc/persona-sin-fila": "ok",
+      "siempre-dentro/dueno": "dentro:manual_in:-",
+      "siempre-dentro/turno": "dueno",
+      "siempre-fuera/asesor": "fuera:manual_out:Asesor",
+      "tabla/asesor-inserta": "err:42501",
+      "bloqueado/pertenencia": "dentro:manual_in:Asesor",
+      "desmarca-asesor/turno": "respaldo",
+      "no-puede/sin-whatsapp": "respaldo",
+      "rpc/admin-saca-asesor": "ok",
+      "rpc/admin-sobre-dueno": "err:42501",
+      "rpc/persona-bloqueada": "ok",
+      "sin-marca-admin/turno": "respaldo",
+      "desmarca-asesor/asesor": "fuera:no_role:-",
+      "rpc/persona-sin-cambio": "ok",
+      "rpc/rol-bitacora-final": "1",
+      "rpc/rol-esperado-viejo": "err:PT409",
+      "tabla/admin-is-enabled": "err:42501",
+      "tabla/anon-pertenencia": "err:42501",
+      "filas/perfiles-sin-fila": "0",
+      "rol-adicional/lo-pierde": "fuera:no_role:-",
+      "rpc/persona-inexistente": "err:23503",
+      "pegajoso/su-asesor-salio": "asesor",
+      "rpc/sin-permiso-bitacora": "0",
+      "rpc/admin-vuelve-a-su-rol": "ok",
+      "rpc/asesor-cambia-persona": "err:42501",
+      "rpc/persona-bitacora-final": "1",
+      "rpc/persona-esperado-viejo": "err:PT409",
+      "tabla/asesor-su-is-enabled": "err:42501",
+      "reasigna/otro-fuera-vencido": "expired",
+      "tabla/asesor-su-pertenencia": "true",
+      "tabla/bloqueado-pertenencia": "err:42501",
+      "rpc/admin-marca-rol-bitacora": "1|t|roles|false|true",
+      "rpc/admin-marca-rol-otra-vez": "ok",
+      "rol-adicional/lo-pierde-turno": "respaldo",
+      "tabla/admin-marca-rol-directo": "err:42501",
+      "tabla/anon-lee-roles-marcados": "err:42501",
+      "no-puede/en-pausa-sigue-dentro": "dentro:role:Asesor",
+      "rol-adicional/los-dos-marcados": "dentro:role:Admin",
+      "rpc/dueno-sobre-si-pertenencia": "dentro:manual_in:-",
+      "tabla/asesor-su-disponibilidad": "ok",
+      "rpc/admin-marca-rol-pertenencia": "dentro:role:Admin",
+      "tabla/asesor-lee-roles-marcados": "1",
+      "rpc/persona-sin-fila-pertenencia": "dentro:manual_in:-",
+      "rpc/admin-saca-asesor-pertenencia": "fuera:manual_out:Asesor",
+      "rpc/persona-bloqueada-pertenencia": "fuera:manual_out:Asesor",
+      "tabla/admin-disponibilidad-de-otro": "null",
+      "tabla/bloqueado-lee-roles-marcados": "0",
+      "tabla/asesor-disponibilidad-de-otro": "null",
+      "rpc/admin-vuelve-a-su-rol-pertenencia": "dentro:role:Asesor"
     }
   },
   "storageColumns": [

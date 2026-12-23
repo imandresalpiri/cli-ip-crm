@@ -5,14 +5,16 @@ import { createClient } from '@/lib/supabase/server'
 import { getSessionUser } from '@/lib/supabase/claims'
 
 /**
- * Switch de disponibilidad en la cola de asesores web (`/perfil`). La policy
- * `web_advisor_queue: asesor cambia su disponibilidad` ya acota el `UPDATE` a
- * `advisor_id = auth.uid()` — acá alcanza con no aceptar otro id por parámetro.
+ * Switch de disponibilidad en la rueda de contactos web (`/perfil` y el aviso de
+ * pausa), para quien esté en ella sea cual sea su rol. La policy
+ * `web_advisor_queue: asesor cambia su disponibilidad` acota el `UPDATE` a
+ * `advisor_id = auth.uid()` y el permiso de columna a `is_available` — acá
+ * alcanza con no aceptar otro id por parámetro.
  *
- * Si el `UPDATE` no afecta ninguna fila (el asesor no tiene fila en
+ * Si el `UPDATE` no afecta ninguna fila (la persona no tiene fila en
  * `web_advisor_queue` — no debería pasar, `web_advisor_queue_sync()` la crea
- * sola, pero no es un caso a esconder) se devuelve error en vez de mentir que
- * se guardó.
+ * sola para todo perfil, pero no es un caso a esconder) se devuelve error en
+ * vez de mentir que se guardó.
  */
 export async function updateAvailability(isAvailable: boolean) {
   const supabase = await createClient()
@@ -33,7 +35,7 @@ export async function updateAvailability(isAvailable: boolean) {
   if (!data || data.length === 0) {
     return {
       error:
-        'No tenés una fila en la cola de asesores web. Pedile a un admin que te dé de alta.',
+        'No tenés lugar en la rueda de contactos web. Pedile a un admin que te sume.',
     }
   }
 

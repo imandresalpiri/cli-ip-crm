@@ -6,7 +6,7 @@ import { ProfileHeader } from '@/features/perfil/components/profile-header'
 import { PerfilScreen } from '@/features/perfil/components/perfil-screen'
 import { updateProfile, updateSocial } from '@/features/perfil/actions/actions'
 import { getMyTags } from '@/features/perfil/queries/tags'
-import { getMyAvailability } from '@/features/perfil/queries/advisor-queue'
+import { getMyQueueStatus } from '@/features/perfil/queries/advisor-queue'
 import { MyTagsManager } from '@/features/perfil/components/my-tags-manager'
 import { ClearVisited } from '@/features/perfil/components/clear-visited'
 
@@ -15,8 +15,9 @@ export const dynamic = 'force-dynamic'
 export default async function PerfilPage() {
   const profile = await requireProfile()
   const myTags = await getMyTags()
-  const isAvailable =
-    profile.role === 'advisor' ? await getMyAvailability(profile.id) : null
+  // La tarjeta de disponibilidad, para quien esté en la rueda web (sea cual sea su rol).
+  const queueStatus = await getMyQueueStatus(profile.id)
+  const isAvailable = queueStatus?.inQueue ? queueStatus.isAvailable : null
 
   // Todos los roles asignados, en píldoras: el rol base primero y después los
   // aditivos. Hoy cada persona tiene exactamente uno, así que se ve igual que
