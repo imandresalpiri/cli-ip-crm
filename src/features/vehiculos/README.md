@@ -10,7 +10,7 @@ La tabla es `vehicles`. Lo transversal a muchos vehículos (embarques, aduana, t
 | Ruta                       | Qué es                                                                        |
 | -------------------------- | ----------------------------------------------------------------------------- |
 | `/vehiculos`               | Listado USA (la página la comparte con `catalogo`, por `?origen=`)            |
-| `/vehiculos/usa/[id]`      | Ficha comercial: Resumen, Cotizaciones, Seguimientos, Vitrina y el lateral    |
+| `/vehiculos/usa/[id]`      | Ficha comercial en tres columnas (ver «Ficha y ficha logística»)              |
 | `/logistica/vehiculo/[id]` | Ficha logística (`VehicleLogisticsDetail`): fase, documentos, plata, bitácora |
 | `/vehiculos/papelera`      | Lotes de la papelera y candidatos a borrar (los tres orígenes)                |
 
@@ -107,8 +107,11 @@ parsean. El modo fixture es sólo del e2e y exige `APIBARA_FIXTURE=1` **y** `E2E
 
 ## Ficha y ficha logística
 
-La ficha USA muestra la logística **de lectura** (`getVehicleLogisticsReference`) más transporte, repuestos, cliente, intereses,
-reservas, pagos (admin y owner) y acciones. Documentos, gastos, margen, notas y bitácora viven en la ficha logística, que da 404
+La ficha USA va en tres columnas, armada con `DetailShell` (`@/components/detail-page`, sin importar features): cabecera fija
+(origen, estado en la web, Cotizar, estado, ☰ con Editar/Eliminar), fotos, tira de secciones (Resumen · Cotizaciones · Seguimientos ·
+Vitrina; `?vtab=` la sigue) y, a la derecha, precio y cierre de subasta (`lib/auction-countdown.ts`), Pagos (admin y owner) y
+Vinculados (`lib/linked-leads.ts`: cliente, intereses y reservas en una tarjeta por lead). La logística **de lectura**
+(`getVehicleLogisticsReference`), el transporte y los repuestos abren en un panel lateral. Documentos, gastos, margen, notas y bitácora viven en la ficha logística, que da 404
 sin acceso al vehículo. Ambas tienen el `StateChanger`. Las dos avisan:
 
 - **Fuera de regla** (`PhaseOutOfRuleNotice`): está en una fase sin cumplir algo bloqueante; no se lo frena ni se lo saca. Un
