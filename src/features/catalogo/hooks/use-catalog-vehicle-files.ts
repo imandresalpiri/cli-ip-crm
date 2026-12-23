@@ -11,7 +11,7 @@ import {
 /**
  * Subida y borrado de archivos de ficha técnica de un vehículo del catálogo
  * China. Las queries (storage + tabla) viven en
- * `queries/catalog-vehicle-files.client`; la presentación en `FichaTecnicaTab`.
+ * `queries/catalog-vehicle-files.client`; la presentación en `FichaTecnicaSection`.
  */
 export function useCatalogVehicleFiles(
   catalogVehicleId: string,
