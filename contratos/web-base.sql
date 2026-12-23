@@ -4,7 +4,7 @@
 -- GENERADO por `pnpm contrato:foto` (cli-ip-crm) desde una base local recién
 -- reseteada. No se edita: si falta algo, se cambia en el CRM y se regenera.
 --
--- Migraciones: sha256:7a43030229fcc6d4a9aef662a8652bf68a30ce945e8e637c8966c3921175aa38
+-- Migraciones: sha256:fcf7f3e07699fef5810d68b2a2f5104b060fa8bb6a708a99588eb9fde89c07f3
 --
 -- QUÉ LLEVA. El esquema de `public` y `web` (RLS, políticas, permisos), los
 -- buckets que usa el sitio con sus políticas, y los datos de referencia de

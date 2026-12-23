@@ -34,8 +34,9 @@
 --      la excepción del dueño.
 --   8. `web_advisor_queue`: se borra «admin/owner gestionar» (lo demás se escribe sólo por las RPC); `authenticated` lee y
 --      escribe SÓLO `is_available` de su propia fila; se cierra el MAINTAIN que `anon` traía del aplastado.
---   9. Comprueba que la rueda de antes y la de después sean la misma, en los dos sentidos. Si difieren, RAISE: la migración
---      entera se deshace y no queda nada aplicado.
+--   9. Quien la regla nueva metería y la vieja no (una fila de `user_roles` desalineada de `profiles.role`) queda «Siempre
+--      fuera». Después comprueba que la rueda de antes y la de después sean la misma, en los dos sentidos. Si difieren, RAISE:
+--      la migración entera se deshace y no queda nada aplicado.
 --
 -- Qué NO toca: el contrato `web@1` (firma y retorno de `solicitar_asesor`), `idx_web_advisor_queue_turno` (sigue sirviendo
 -- igual: la tabla es el equipo), los contactos ya asignados (sacar a alguien no le quita los suyos) ni el `search_path` de las
@@ -737,6 +738,18 @@ COMMENT ON TABLE public.web_advisor_queue IS 'Una fila por persona del equipo: s
 COMMENT ON COLUMN public.web_advisor_queue.is_available IS 'Lo decide la propia persona (el interruptor de /perfil, que ve quien está en la rueda): para irse a almorzar sin que nadie más tenga que tocar nada. Es lo único de la fila que authenticated puede escribir (GRANT de columna).';
 
 -- ── 9. Al aplicar no cambia nadie ──────────────────────────────────────────────────────────────────────────────────────────
+-- La regla vieja pedía `profiles.role = 'advisor'`; la nueva lee también `user_roles`. Al aplicar sólo Asesor está marcado y el
+-- trigger de `user_roles` no deja a Asesor como rol adicional, así que nadie debería entrar por eso. Si aun así una fila de
+-- `user_roles` quedó desalineada de `profiles.role` (cargada antes del trigger, o con él apagado), esa persona queda «Siempre
+-- fuera»: sigue fuera, y el dueño o un admin la suma desde cola-web si corresponde. La comprobación de abajo vigila el resto.
+UPDATE public.web_advisor_queue q
+   SET is_enabled = false
+  FROM public.web_queue_membership() m, _rueda_antes a
+ WHERE m.user_id = q.advisor_id
+   AND a.user_id = q.advisor_id
+   AND m.is_member
+   AND NOT a.dentro;
+
 DO $comprobacion$
 declare
   v_entran text;

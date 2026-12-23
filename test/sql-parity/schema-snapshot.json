@@ -1,6 +1,6 @@
 {
   "$comment": "AUTO-GENERADO por `pnpm gen:sql-snapshot` desde el catálogo de Postgres. No editar a mano. Qué entra acá lo decide test/sql-parity/manifest.ts.",
-  "migrationsDigest": "sha256:7a43030229fcc6d4a9aef662a8652bf68a30ce945e8e637c8966c3921175aa38",
+  "migrationsDigest": "sha256:fcf7f3e07699fef5810d68b2a2f5104b060fa8bb6a708a99588eb9fde89c07f3",
   "migrationFiles": [
     "20261007120000_esquema.sql",
     "20261007120001_datos_de_referencia.sql",
