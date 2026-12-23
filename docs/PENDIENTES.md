@@ -18,6 +18,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `notify_stalled_logistics_vehicles` no está agendada en ninguna migración vigente (decide la persona)
 - Policies de Storage duplicadas (`catalog_*`, `quote_files_*`): quitar una es un `DROP` (decide la persona) (prod: la persona)
 - Confirmar `vehicles.port_id` cargado: `/vehiculos` lo filtra y ninguna pantalla lo escribe (decide la persona) (prod: la persona)
+- Aplicar `20261222130000_perfil_publico_cualquier_rol` ANTES de desplegar el código (con la vista vieja, Equipo diría que aparece quien el sitio no lista), tras correr la consulta del PR de quién empieza a aparecer: un dueño o admin ya publicado con handle y WhatsApp sale en el sitio (prod: la persona)
 
 ## Base, RLS y permisos
 
@@ -181,6 +182,9 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - Las solicitudes web sólo vencen cuando alguien llama a `web.solicitar_asesor`: no hay cron (decide la persona)
 - `document_types.is_client_visible_allowed` no tiene pantalla y el seed lo trae en `false`: sin SQL el cliente no ve documentos
 - Al cerrar una subasta nadie escribe y no salta el aviso de revalidación (`catalogo`): el sitio muestra el USA hasta que vence su caché; revisarlo en `cli-ip-web` o un aviso programado (decide la persona)
+- `profiles.public_title` quedó sin uso (el sitio dice siempre «Asesor»): borrar la columna o volver a usarla (decide la persona)
+- La rueda de turnos de `web.solicitar_asesor` (paso 8) sigue sólo con `advisor`: un dueño o admin publicado no recibe turnos, sólo contacto directo (decide la persona)
+- `web.solicitar_asesor` y `web.portal_snapshot` son DEFINER con `search_path = 'public'`, no `''`: pasarlas exige calificar todo y revisar los triggers de sus INSERT
 
 ## Tests, CI y flujo
 

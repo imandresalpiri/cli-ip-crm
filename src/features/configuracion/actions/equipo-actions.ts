@@ -132,20 +132,21 @@ const NO_PERMISSION_ON_PERSON =
 
 /**
  * Prende/apaga `profiles.is_public_profile` — el toggle "Perfil público del
- * sitio" de `PersonDrawer`. Escritura directa contra la tabla, sin RPC: las
- * policies "profiles: admin editar" / "profiles: owner editar" ya dejan que
- * admin/owner editen cualquier columna de otra fila (menos `role`/
- * `is_blocked`/`is_active`, que esas sí tienen su propio candado), mismo
- * criterio que `setImporterProfile()` acá abajo escribiendo `app_settings`
- * directo. Ver `docs/DECISIONES.md` (2026-09-15, "Firmar una guía vs.
- * aparecer como asesor: un solo permiso, no dos") para qué implica prender
- * este flag y por qué no se dividió en dos.
+ * sitio" de `PersonDrawer`, para cualquier rol. Escritura directa contra la
+ * tabla, sin RPC: las policies "profiles: admin editar" / "profiles: owner
+ * editar" dejan que admin/owner editen otra fila, y el admin sobre sí mismo
+ * pasa por "profiles: editar propio", que fija `is_public_profile` para todos
+ * menos dueño y admin (20261222130000): nadie se publica solo, y un rechazo es
+ * `42501`. Mismo criterio que `setImporterProfile()` acá abajo escribiendo
+ * `app_settings` directo. Ver `docs/DECISIONES.md` («Firmar una guía y
+ * aparecer como asesor») para qué implica prender este flag y por qué no se
+ * dividió en dos.
  *
  * **Apagar nunca se bloquea. Prender, para un asesor, exige que ya tenga
- * handle y WhatsApp público cargados** (`publishBlockReason`): sin ellos el
- * perfil simplemente no aparecería en el sitio. Lo decide el servidor leyendo
- * la fila, no lo que el cliente crea que hay. Los otros roles prenden igual:
- * para ellos el flag sólo habilita firmar guías.
+ * handle y WhatsApp público cargados** (`publishBlockReason`). Lo decide el
+ * servidor leyendo la fila, no lo que el cliente crea que hay. Los otros roles
+ * prenden igual: firman guías y no aparecen en la página de asesores hasta
+ * cargarlos.
  */
 export async function setPublicProfile(
   userId: string,
@@ -183,7 +184,10 @@ export async function setPublicProfile(
     .select('id')
     .maybeSingle()
   if (error) {
-    return { error: error.message }
+    // 42501: la RLS rechazó la fila nueva ("profiles: editar propio").
+    return {
+      error: error.code === '42501' ? NO_PERMISSION_ON_PERSON : error.message,
+    }
   }
   if (!data) {
     // La policy "profiles: admin editar" excluye filas `role = 'owner'`: un
@@ -201,19 +205,20 @@ export async function setPublicProfile(
 }
 
 /**
- * Carga los datos públicos de un **asesor** (usuario, cargo, WhatsApp,
- * especialidades, «desde», orden) desde el drawer del equipo, sin SQL.
+ * Carga los datos públicos de una persona de **cualquier rol** (usuario,
+ * WhatsApp, especialidades, «desde», orden) desde el drawer del equipo, sin
+ * SQL. El cargo no se carga: el sitio dice siempre «Asesor».
  *
  * Todo se decide acá, no en el cliente: `validatePublicProfileInput` es la
  * misma función que usa el formulario para avisar en vivo, pero el servidor la
  * corre de nuevo sobre lo que le llegó. Además:
  *  - sólo admin/dueño (`checkAdminOrOwner`, y por debajo las policies
- *    "profiles: admin/owner editar", que son quienes devuelven cero filas si
- *    el admin apunta al dueño o a sí mismo);
- *  - sólo sobre `role = 'advisor'` (el `UPDATE` también filtra por rol, así que
- *    un cambio de rol entre la lectura y la escritura no se cuela);
+ *    "profiles: admin/owner editar" y, para la fila propia, "editar propio";
+ *    un admin que apunta al dueño toca cero filas);
  *  - un asesor con el perfil activo no puede quedar sin handle ni WhatsApp
- *    (`saveBlockReason`);
+ *    (`saveBlockReason`); otro rol sí: firma guías y no aparece hasta
+ *    cargarlos (la vista exige los dos, así que un cambio de rol entre la
+ *    lectura y la escritura no publica a nadie incompleto);
  *  - un handle repetido (`profiles_handle_key`, 23505) vuelve como mensaje
  *    claro, no como el texto de Postgres.
  *  - el WhatsApp público se escribe también en `social_wa`: es un solo número
@@ -248,12 +253,6 @@ export async function updatePublicProfile(
   if (!target) {
     return { error: 'No se encontró a la persona.' }
   }
-  if (target.role !== 'advisor') {
-    return {
-      error:
-        'Los datos del perfil público se cargan sólo para asesores: la página de asesores del sitio no lista a otros roles.',
-    }
-  }
   const blocked = saveBlockReason(target, result.data)
   if (blocked) {
     return { error: blocked }
@@ -264,7 +263,6 @@ export async function updatePublicProfile(
     // Un solo número: `social_wa` sigue a `public_whatsapp` (ver `updateSocial`).
     .update({ ...result.data, social_wa: result.data.public_whatsapp })
     .eq('id', userId)
-    .eq('role', 'advisor')
     .select('id')
     .maybeSingle()
   if (error) {

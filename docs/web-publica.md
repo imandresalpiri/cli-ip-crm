@@ -35,21 +35,24 @@ Pide el permiso `vehicles.showcase.write` y escribe por la RPC `set_vehicle_show
 
 ### 3. Publicar a los asesores
 
-`/configuracion/equipo` → la persona → «Perfil público del sitio» (admin o dueño). Tiene el interruptor `is_public_profile`, la
-lista de condiciones para aparecer y, para asesores, sus datos:
+`/configuracion/equipo` → la persona → «Perfil público del sitio» (admin o dueño; un admin no cambia el del dueño). Es para
+cualquier rol: tiene el interruptor `is_public_profile`, la lista de condiciones para aparecer y sus datos:
 
 | Campo                   | Columna de `profiles` | Regla                                             |
 | ----------------------- | --------------------- | ------------------------------------------------- |
 | Usuario (handle)        | `handle`              | `^[a-z0-9_-]{3,50}$`, único                       |
-| Cargo                   | `public_title`        | hasta 80 caracteres                               |
 | WhatsApp público        | `public_whatsapp`     | `^\+?[0-9]{8,15}$` (se normaliza antes); uno solo |
 | Especialidades          | `public_specialties`  | hasta 10, de hasta 40 caracteres, sin repetidas   |
 | En la importadora desde | `public_started_at`   | fecha real, no futura, desde 1950                 |
 | Orden en el sitio       | `public_sort_order`   | entero; el menor primero                          |
 
 `bio`, `social_fb`, `social_tiktok` y el avatar los edita cada uno en `/perfil`; `social_wa` es siempre igual a `public_whatsapp`.
-A un asesor no se le puede prender el interruptor sin handle y WhatsApp (apagar nunca se bloquea). Sin `public_whatsapp` el
-asesor no entra en la cola de turnos. El interruptor también habilita firmar guías.
+Aparece quien tenga el interruptor, la cuenta activa y sin bloquear, handle y WhatsApp público, sea cual sea su rol, y el sitio
+lo muestra siempre como «Asesor» (`cargo` es fijo; `public_title` quedó sin uso). A un asesor no se le puede prender el
+interruptor sin handle y WhatsApp; a otro rol sí: firma guías y no aparece hasta tenerlos (apagar nunca se bloquea). Nadie se
+prende ni se apaga a sí mismo salvo el dueño y el admin («profiles: editar propio»). Sin `public_whatsapp` el asesor no entra en
+la cola de turnos, y la cola es sólo de asesores: un dueño o admin publicado recibe contacto directo desde su página, no turnos.
+El interruptor también habilita firmar guías.
 
 ### 4. Llenar `web_settings` (fila única)
 
@@ -79,13 +82,13 @@ select vault.create_secret('<REVALIDATE_SECRET del sitio>', 'web_revalidate_secr
 
 Todas con `SELECT` para `anon` y `authenticated`.
 
-| Vista             | Columnas                                                                                                                                                                                              | Qué filas salen                                                                                             |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `web.ajustes`     | `nombre`, `lema`, `whatsapp`, `direccion`, `ciudad`, `horario`, `facebook`, `tiktok`, `mostrar_bob`, `razon_social`, `nit`                                                                            | la fila de `web_settings`; la política de cola no sale                                                      |
-| `web.asesores`    | `id`, `handle`, `nombre`, `avatar`, `cargo`, `bio`, `whatsapp`, `especialidades`, `desde`, `facebook`, `tiktok`, `orden`                                                                              | `is_public_profile`, `is_active`, no bloqueado, con `handle` y `role = 'advisor'`. Nunca `email` ni `phone` |
-| `web.faqs`        | `pregunta`, `respuesta`, `categoria`, `orden`                                                                                                                                                         | `is_published` (nace en `false`)                                                                            |
-| `web.guias`       | `slug`, `titulo`, `resumen`, `cuerpo_html`, `portada`, `categoria`, `categoria_etiqueta`, `minutos`, `seo_title`, `seo_description`, `publicado_en`, `orden`, `autor`, `autor_avatar`, `autor_handle` | `is_published`                                                                                              |
-| `web.testimonios` | `cliente`, `ciudad`, `texto`, `vehiculo`, `foto`, `orden`                                                                                                                                             | publicado, con consentimiento completo y no retirado                                                        |
+| Vista             | Columnas                                                                                                                                                                                              | Qué filas salen                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web.ajustes`     | `nombre`, `lema`, `whatsapp`, `direccion`, `ciudad`, `horario`, `facebook`, `tiktok`, `mostrar_bob`, `razon_social`, `nit`                                                                            | la fila de `web_settings`; la política de cola no sale                                                                                                   |
+| `web.asesores`    | `id`, `handle`, `nombre`, `avatar`, `cargo`, `bio`, `whatsapp`, `especialidades`, `desde`, `facebook`, `tiktok`, `orden`                                                                              | `is_public_profile`, `is_active`, no bloqueado, con `handle` y `public_whatsapp`, de cualquier rol; `cargo` siempre `'Asesor'`. Nunca `email` ni `phone` |
+| `web.faqs`        | `pregunta`, `respuesta`, `categoria`, `orden`                                                                                                                                                         | `is_published` (nace en `false`)                                                                                                                         |
+| `web.guias`       | `slug`, `titulo`, `resumen`, `cuerpo_html`, `portada`, `categoria`, `categoria_etiqueta`, `minutos`, `seo_title`, `seo_description`, `publicado_en`, `orden`, `autor`, `autor_avatar`, `autor_handle` | `is_published`                                                                                                                                           |
+| `web.testimonios` | `cliente`, `ciudad`, `texto`, `vehiculo`, `foto`, `orden`                                                                                                                                             | publicado, con consentimiento completo y no retirado                                                                                                     |
 
 - `cuerpo_html` es HTML sanitizado en el CRM al guardar; el sitio no lo renderiza desde Markdown.
 - `categoria` es el slug y `categoria_etiqueta` el texto que se muestra, del catálogo `web_article_categories` (se administra en
@@ -161,15 +164,15 @@ El botón «Contactar asesor». Parámetros: `p_visitor_token` (obligatorio, `^[
 
 Devuelve una fila: `ref`, `asesor_id`, `asesor_handle`, `asesor_nombre`, `avatar`, `cargo`, `whatsapp`, `mensaje`, `expira_en`,
 `es_directo`, `es_respaldo`. No arma la URL `wa.me`: el front codifica `whatsapp` y `mensaje`. El vehículo se nombra en el
-mensaje sólo si `web.vehiculos` lo muestra.
+mensaje sólo si `web.vehiculos` lo muestra. `cargo` es siempre `'Asesor'` (también en el bloque `asesor` de `web.portal_snapshot`).
 
-| Situación                                    | Qué devuelve                               | Consume turno |
-| -------------------------------------------- | ------------------------------------------ | ------------- |
-| El visitante ya tiene una solicitud abierta  | la misma, con el reloj en cero             | no            |
-| Volvió dentro de `sticky_days`               | el asesor de la vez pasada                 | sí            |
-| Vino con `p_asesor_handle`                   | ese asesor, sin vencimiento (`es_directo`) | no            |
-| Nadie disponible                             | `whatsapp_fallback`, fila `unassigned`     | no            |
-| Más de 12 asignaciones en una hora por token | `whatsapp_fallback`, sin `ref` y sin fila  | no            |
+| Situación                                    | Qué devuelve                                                  | Consume turno |
+| -------------------------------------------- | ------------------------------------------------------------- | ------------- |
+| El visitante ya tiene una solicitud abierta  | la misma, con el reloj en cero                                | no            |
+| Volvió dentro de `sticky_days`               | el asesor de la vez pasada                                    | sí            |
+| Vino con `p_asesor_handle`                   | esa persona, de cualquier rol, sin vencimiento (`es_directo`) | no            |
+| Nadie disponible                             | `whatsapp_fallback`, fila `unassigned`                        | no            |
+| Más de 12 asignaciones en una hora por token | `whatsapp_fallback`, sin `ref` y sin fila                     | no            |
 
 Las filas `unassigned` son visitantes que casi se pierden: es la métrica principal de la cola.
 

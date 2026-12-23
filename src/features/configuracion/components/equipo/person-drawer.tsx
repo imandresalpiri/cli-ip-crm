@@ -34,6 +34,7 @@ export function PersonDrawer({
   user,
   onClose,
   currentUserId,
+  currentUserRole,
   canManageRoles,
   canCreateRoles,
   canBlock,
@@ -55,6 +56,8 @@ export function PersonDrawer({
   user: Profile | null
   onClose: () => void
   currentUserId: string
+  /** El rol real de quien mira (no la perspectiva): la RLS de `profiles` decide por `get_my_role()`. */
+  currentUserRole: Profile['role']
   canManageRoles: boolean
   /** El usuario posee `rbac.role.write` — puede crear un rol aditivo nuevo. */
   canCreateRoles: boolean
@@ -208,6 +211,7 @@ export function PersonDrawer({
           {canManagePublicProfile && (
             <PublicProfileCard
               user={user}
+              viewerRole={currentUserRole}
               onSetPublicProfile={onSetPublicProfile}
               onUpdatePublicProfile={onUpdatePublicProfile}
             />

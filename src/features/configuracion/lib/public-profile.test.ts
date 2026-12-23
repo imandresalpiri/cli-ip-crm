@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { readMigration } from '../../../../test/sql-parity/catalog'
+import { perfilPublicoProbe } from '../../../../test/sql-parity/catalog'
 import {
+  missingToAppear,
   missingToPublish,
   normalizePublicWhatsapp,
   parseSpecialties,
+  publicProfileEditLock,
   publicProfileSiteChecks,
   publishBlockReason,
   saveBlockReason,
@@ -77,7 +79,6 @@ describe('validatePublicWhatsapp', () => {
 
 const VALID = {
   handle: 'ana',
-  title: 'Asesora de importación',
   whatsapp: '+591 7123-4567',
   specialties: ['SUVs', ' Pickups '],
   startedAt: '2021-03-01',
@@ -91,7 +92,6 @@ describe('validatePublicProfileInput', () => {
       ok: true,
       data: {
         handle: 'ana',
-        public_title: 'Asesora de importación',
         public_whatsapp: '+59171234567',
         public_specialties: ['SUVs', 'Pickups'],
         public_started_at: '2021-03-01',
@@ -104,7 +104,6 @@ describe('validatePublicProfileInput', () => {
     const r = validatePublicProfileInput(
       {
         handle: '',
-        title: '  ',
         whatsapp: '',
         specialties: [],
         startedAt: '',
@@ -116,7 +115,6 @@ describe('validatePublicProfileInput', () => {
       ok: true,
       data: {
         handle: null,
-        public_title: null,
         public_whatsapp: null,
         public_specialties: [],
         public_started_at: null,
@@ -149,7 +147,6 @@ describe('validatePublicProfileInput', () => {
     ['handle con espacio', { handle: 'ana b' }, 'handle'],
     ['handle de 2 caracteres', { handle: 'an' }, 'handle'],
     ['handle de 51 caracteres', { handle: 'a'.repeat(51) }, 'handle'],
-    ['cargo largo', { title: 'x'.repeat(81) }, 'title'],
     [
       'demasiadas especialidades',
       { specialties: Array.from({ length: 11 }, (_, i) => `e${i}`) },
@@ -186,7 +183,6 @@ describe('validatePublicProfileInput', () => {
     const r = validatePublicProfileInput(
       {
         handle: 42,
-        title: { x: 1 },
         whatsapp: null,
         specialties: 'SUVs',
         startedAt: undefined,
@@ -198,7 +194,6 @@ describe('validatePublicProfileInput', () => {
       ok: true,
       data: {
         handle: null,
-        public_title: null,
         public_whatsapp: null,
         public_specialties: [],
         public_started_at: null,
@@ -216,7 +211,6 @@ function subject(
     is_active: true,
     is_blocked: false,
     handle: 'ana',
-    role: 'advisor',
     public_whatsapp: '+59171234567',
     ...over,
   }
@@ -235,8 +229,6 @@ describe('publicProfileSiteChecks', () => {
     ['is_active', { is_active: false }],
     ['not_blocked', { is_blocked: true }],
     ['handle', { handle: null }],
-    ['role', { role: 'admin' as const }],
-    ['role', { role: 'owner' as const }],
     ['whatsapp', { public_whatsapp: null }],
   ])('falla sola la condición %s', (key, patch) => {
     const r = publicProfileSiteChecks(subject(patch))
@@ -270,30 +262,40 @@ describe('publicProfileSiteChecks', () => {
     expect(publicProfileSiteChecks(subject({ handle: '' })).appears).toBe(true)
   })
 
-  it('las cinco condiciones de `origin: view` son las del WHERE de web.asesores', () => {
-    const sql = readMigration('20261007120000_esquema.sql')
-    const view = /CREATE VIEW web\.asesores AS[\s\S]*?;\n/.exec(sql)?.[0]
-    expect(view).toBeDefined()
-    const where = /WHERE \((.*)\);/.exec(view!)?.[1]
-    expect(where).toBe(
-      "is_public_profile AND is_active AND (NOT is_blocked) AND (handle IS NOT NULL) AND (role = 'advisor'::public.user_role)",
-    )
-    const viewChecks = publicProfileSiteChecks(subject()).checks.filter(
-      (c) => c.origin === 'view',
-    )
-    expect(viewChecks.map((c) => c.key)).toEqual([
-      'is_public_profile',
-      'is_active',
-      'not_blocked',
-      'handle',
-      'role',
+  it.each(['owner', 'admin', 'advisor'] as const)(
+    'no mira el rol: %s completo aparece, como en la sonda',
+    (role) => {
+      const person = { ...subject(), role }
+      expect(publicProfileSiteChecks(person).appears).toBe(true)
+      expect(perfilPublicoProbe().cells[`vista/${role}`]).toBe('sale:Asesor')
+    },
+  )
+
+  it('cada condición es una de la vista: negarla en la base saca a la persona (sonda)', () => {
+    const cells = perfilPublicoProbe().cells
+    const keys = publicProfileSiteChecks(subject()).checks.map((c) => c.key)
+    const probed = Object.keys(cells)
+      .filter((k) => k.startsWith('vista/falta/'))
+      .map((k) => k.slice('vista/falta/'.length))
+    expect([...keys].sort()).toEqual([...probed].sort())
+    for (const key of keys) {
+      expect(cells[`vista/falta/${key}`]).toBe('no sale')
+    }
+  })
+})
+
+describe('missingToAppear', () => {
+  it('pide usuario y WhatsApp sin mirar el rol', () => {
+    expect(missingToAppear({ handle: null, public_whatsapp: null })).toEqual([
+      'el usuario (handle)',
+      'el WhatsApp público',
     ])
-    // y la que exige el sitio sin que la vista la filtre
-    expect(where).not.toContain('public_whatsapp')
     expect(
-      publicProfileSiteChecks(subject()).checks.find((c) => c.origin === 'site')
-        ?.key,
-    ).toBe('whatsapp')
+      missingToAppear({ handle: 'ana', public_whatsapp: '+59171234567' }),
+    ).toEqual([])
+    expect(missingToAppear({ handle: 'ana', public_whatsapp: null })).toEqual([
+      'el WhatsApp público',
+    ])
   })
 })
 
@@ -367,5 +369,28 @@ describe('saveBlockReason', () => {
         { handle: null, public_whatsapp: null },
       ),
     ).toBeNull()
+  })
+})
+
+describe('publicProfileEditLock (el espejo de la RLS de profiles)', () => {
+  const cells = perfilPublicoProbe().cells
+
+  it('un admin no cambia el del dueño: la RLS no toca ninguna fila', () => {
+    expect(cells['rls/admin-sobre-dueno']).toBe('null')
+    expect(publicProfileEditLock('admin', 'owner')).toBe(
+      'El perfil público del dueño lo cambia sólo el dueño.',
+    )
+  })
+
+  it('un admin cambia el suyo y el de los demás; el dueño, el de todos', () => {
+    expect(cells['rls/admin-se-prende']).toBe('ok')
+    expect(cells['rls/admin-prende-asesor']).toBe('ok')
+    expect(cells['rls/dueno-se-prende']).toBe('ok')
+    expect(cells['rls/dueno-prende-admin']).toBe('ok')
+    expect(publicProfileEditLock('admin', 'admin')).toBeNull()
+    expect(publicProfileEditLock('admin', 'advisor')).toBeNull()
+    for (const target of ['owner', 'admin', 'advisor'] as const) {
+      expect(publicProfileEditLock('owner', target)).toBeNull()
+    }
   })
 })

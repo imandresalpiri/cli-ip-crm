@@ -17,9 +17,12 @@ export function whatsappFieldValue(
 const FORMAT_HINT =
   'Con código de país, de 8 a 15 dígitos (ej. +59171234567). Los espacios y guiones se limpian solos.'
 
-/** La pista bajo el campo; al asesor además le dice para qué lo usa el sitio. */
-export function whatsappHint(role: Profile['role']): string {
-  return role === 'advisor'
+/**
+ * La pista bajo el campo; a quien tiene el perfil público prendido (de
+ * cualquier rol) además le dice para qué lo usa el sitio.
+ */
+export function whatsappHint(isPublicProfile: boolean): string {
+  return isPublicProfile
     ? `${FORMAT_HINT} Es el número que usa el sitio para contactarte.`
     : FORMAT_HINT
 }

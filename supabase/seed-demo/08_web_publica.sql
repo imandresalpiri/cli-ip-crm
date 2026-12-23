@@ -24,21 +24,21 @@ BEGIN;
 -- 1. ASESORES PUBLICADOS
 --
 -- web.asesores exige is_public_profile AND is_active AND NOT is_blocked AND
--- handle IS NOT NULL AND role = 'advisor'. De los 9 perfiles solo 4 califican
--- (Pedro está bloqueado, Valeria inactiva, y owner/admin no son asesores).
--- Se publican los 4: tres con WhatsApp (sofia-ramos, ricardo-suarez,
--- diego-vargas) y Miguel Torrez SIN WhatsApp (public_whatsapp NULL). Es el
--- fixture «asesor publicado sin WhatsApp» que pide
+-- handle IS NOT NULL AND public_whatsapp IS NOT NULL, para cualquier rol, y
+-- dice siempre «Asesor» (desde 20261222130000; public_title, el «cargo» de
+-- abajo, ya no se lee). Se prende el perfil de 4 asesores: tres con WhatsApp
+-- (sofia-ramos, ricardo-suarez, diego-vargas), que salen en la web, y Miguel
+-- Torrez SIN WhatsApp (public_whatsapp NULL), que firma guías pero no sale.
+-- Es el fixture «asesor publicado sin WhatsApp» que pide
 -- ../elimportador-web/docs/PENDIENTES-CRM.md.
 --
--- El caso «existe en el CRM pero no sale en la web» lo siguen cubriendo
--- pedro-bloqueo (bloqueado), valeria-ortiz (inactiva), owner y admin (no son
--- asesores): ninguno de ellos tiene is_public_profile que cambie eso.
+-- El caso «existe en el CRM pero no sale en la web» lo cubren pedro-bloqueo
+-- (bloqueado), valeria-ortiz (inactiva), miguel-torrez (sin WhatsApp) y owner
+-- y admin, que no tienen el perfil público prendido.
 --
--- public_whatsapp NO es decorativo: web.solicitar_asesor lo exige
--- (`and p.public_whatsapp is not null`) para meter a alguien en la rueda. Un
--- asesor publicado sin número aparece en /asesores y nunca recibe un turno
--- (por eso miguel-torrez queda fuera de la rueda a propósito).
+-- public_whatsapp NO es decorativo: sin él no se aparece en /asesores, no hay
+-- contacto directo y web.solicitar_asesor no mete a nadie en la rueda
+-- (`and p.public_whatsapp is not null`).
 --
 -- Formato del número: el CHECK profiles_public_whatsapp_chk es
 -- '^\+?[0-9]{8,15}$' — sin espacios ni guiones. Distinto de profiles.phone,
