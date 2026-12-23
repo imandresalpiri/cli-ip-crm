@@ -91,8 +91,10 @@ async function render(props: {
 }
 
 function button(label: string): HTMLButtonElement {
-  const el = [...document.body.querySelectorAll('button')].find((b) =>
-    b.textContent?.includes(label),
+  // «Registrar pago» es un botón con ícono: su nombre está en `aria-label`.
+  const el = [...document.body.querySelectorAll('button')].find(
+    (b) =>
+      b.textContent?.includes(label) || b.getAttribute('aria-label') === label,
   )
   if (!el) {
     throw new Error(`no hay botón «${label}»`)
