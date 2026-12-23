@@ -27,6 +27,7 @@ import { PendingInvitations } from './pending-invitations'
 
 export function EquipoScreen({
   currentUserId,
+  currentUserRole,
   canManageRoles,
   canCreateRoles,
   canBlock,
@@ -53,6 +54,8 @@ export function EquipoScreen({
   onUpdatePublicProfile,
 }: {
   currentUserId: string
+  /** El rol real de quien mira (no la perspectiva), para el perfil público. */
+  currentUserRole: Profile['role']
   canManageRoles: boolean
   /** El usuario posee `rbac.role.write` — puede crear un rol aditivo nuevo. */
   canCreateRoles: boolean
@@ -245,6 +248,7 @@ export function EquipoScreen({
         user={selectedUser}
         onClose={() => setSelectedUserId(null)}
         currentUserId={currentUserId}
+        currentUserRole={currentUserRole}
         canManageRoles={canManageRoles}
         canCreateRoles={canCreateRoles}
         canBlock={canBlock}

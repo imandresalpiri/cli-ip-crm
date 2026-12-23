@@ -159,6 +159,10 @@ import {
   invitacionesProbeSql,
   parseInvitacionesProbe,
 } from './invitaciones-probe'
+import {
+  parsePerfilPublicoProbe,
+  perfilPublicoProbeSql,
+} from './perfil-publico-probe'
 import { parsePartQuotesProbe, partQuotesProbeSql } from './part-quotes-probe'
 import {
   parsePartLeadLinkProbe,
@@ -1014,6 +1018,9 @@ export function buildSnapshot(): SchemaSnapshot {
     invitacionesProbe: parseInvitacionesProbe(
       psqlAdmin(invitacionesProbeSql()),
     ),
+    // Cualquier rol aparece como asesor en la web y nadie se publica solo (DECISIONES 2026-12-22): web.asesores, el contacto
+    // directo y el portal con dueño, admin y asesor, y la RLS de `is_public_profile` por actor.
+    perfilPublicoProbe: parsePerfilPublicoProbe(psql(perfilPublicoProbeSql())),
     storageColumns: raw.storageColumns,
     storageBuckets: sortKeys(raw.storageBuckets),
   }

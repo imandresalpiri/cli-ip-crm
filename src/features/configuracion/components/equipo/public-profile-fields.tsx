@@ -19,7 +19,6 @@ import type { Profile } from '@/types/database'
 
 interface Draft {
   handle: string
-  title: string
   whatsapp: string
   specialties: string
   startedAt: string
@@ -29,7 +28,6 @@ interface Draft {
 function draftFromProfile(user: Profile): Draft {
   return {
     handle: user.handle ?? '',
-    title: user.public_title ?? '',
     whatsapp: user.public_whatsapp ?? '',
     specialties: user.public_specialties.join(', '),
     startedAt: user.public_started_at ?? '',
@@ -41,7 +39,6 @@ function draftFromProfile(user: Profile): Draft {
 function draftFromPayload(d: PublicProfilePayload): Draft {
   return {
     handle: d.handle ?? '',
-    title: d.public_title ?? '',
     whatsapp: d.public_whatsapp ?? '',
     specialties: d.public_specialties.join(', '),
     startedAt: d.public_started_at ?? '',
@@ -52,7 +49,6 @@ function draftFromPayload(d: PublicProfilePayload): Draft {
 function inputFromDraft(d: Draft): PublicProfileInput {
   return {
     handle: d.handle,
-    title: d.title,
     whatsapp: d.whatsapp,
     specialties: parseSpecialties(d.specialties),
     startedAt: d.startedAt,
@@ -69,20 +65,24 @@ function FieldError({ message }: { message: string | undefined }) {
 }
 
 /**
- * Formulario de los datos públicos de un asesor. Valida con la misma función
- * pura que el servidor (`validatePublicProfileInput`), así que lo que acá se ve
- * en rojo es exactamente lo que la acción rechazaría. El borrador es local; el
- * padre lo monta con `key` por persona.
+ * Formulario de los datos públicos de una persona, de cualquier rol. Valida con
+ * la misma función pura que el servidor (`validatePublicProfileInput`), así que
+ * lo que acá se ve en rojo es exactamente lo que la acción rechazaría. El
+ * borrador es local; el padre lo monta con `key` por persona. `disabled`: quien
+ * mira no puede cambiar a esta persona (`publicProfileEditLock`); el padre dice
+ * por qué.
  */
 export function PublicProfileFields({
   user,
   onSave,
+  disabled = false,
 }: {
   user: Profile
   onSave: (
     userId: string,
     input: PublicProfileInput,
   ) => Promise<EquipoActionResult>
+  disabled?: boolean
 }) {
   const [draft, setDraft] = useState<Draft>(() => draftFromProfile(user))
   const [saving, setSaving] = useState(false)
@@ -131,7 +131,10 @@ export function PublicProfileFields({
     draft.handle.trim() !== user.handle
 
   return (
-    <div className="space-y-3 border-t border-(--color-line) pt-3">
+    <fieldset
+      disabled={disabled}
+      className="min-w-0 space-y-3 border-t border-(--color-line) pt-3 disabled:opacity-60"
+    >
       <p className="kicker">Datos públicos</p>
 
       <Field label="Usuario (handle)">
@@ -158,16 +161,6 @@ export function PublicProfileFields({
             página deja de funcionar.
           </p>
         )}
-      </Field>
-
-      <Field label="Cargo">
-        <input
-          className="input"
-          value={draft.title}
-          onChange={(e) => set('title', e.target.value)}
-          placeholder="Asesor de importación"
-        />
-        <FieldError message={errors.title} />
       </Field>
 
       <Field label="WhatsApp público">
@@ -241,7 +234,7 @@ export function PublicProfileFields({
           type="button"
           className="btn btn-sm"
           onClick={save}
-          disabled={saving || !dirty || !validation.ok}
+          disabled={disabled || saving || !dirty || !validation.ok}
         >
           {saving && <Loader2 size={13} className="animate-spin" />}
           Guardar datos públicos
@@ -257,6 +250,6 @@ export function PublicProfileFields({
           {serverError}
         </p>
       )}
-    </div>
+    </fieldset>
   )
 }

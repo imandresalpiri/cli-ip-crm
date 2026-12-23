@@ -7014,7 +7014,10 @@ export function addVehicleToDeclaration(
 
 // ── /perfil: la barra de guardado (perfil-guardado.spec.ts) ───────────────────
 
-/** Las columnas de `profiles` que escriben `updateProfile` y `updateSocial`, más `updated_at`. */
+/**
+ * Las columnas de `profiles` que escriben `updateProfile`, `updateSocial` y los datos públicos de
+ * Equipo (`updatePublicProfile`, `setPublicProfile`), más `updated_at`.
+ */
 const PROFILE_FORM_COLUMNS = [
   'full_name',
   'phone',
@@ -7031,6 +7034,9 @@ const PROFILE_FORM_COLUMNS = [
   'social_tiktok',
   'public_whatsapp',
   'is_public_profile',
+  'public_specialties',
+  'public_started_at',
+  'public_sort_order',
   'updated_at',
 ] as const
 
@@ -7106,6 +7112,29 @@ export function setProfileWhatsapp(
            social_wa = ${literal(state.socialWa)},
            is_public_profile = ${state.isPublicProfile}
      where email = '${email}'`)
+}
+
+export interface WebAsesorFacts {
+  cargo: string
+  handle: string
+  whatsapp: string
+}
+
+/**
+ * Lo que el sitio lee de esa persona en `web.asesores`, como postgres, o `null` si no aparece
+ * (equipo-perfil-publico.spec.ts).
+ */
+export function webAsesorOf(email: string): WebAsesorFacts | null {
+  return JSON.parse(
+    psql(`
+      select coalesce(
+               (select json_build_object('cargo', a.cargo, 'handle', a.handle,
+                                         'whatsapp', a.whatsapp)
+                  from web.asesores a
+                  join profiles p on p.id = a.id
+                 where p.email = '${email}'),
+               'null'::json)`),
+  ) as WebAsesorFacts | null
 }
 
 // ── Fotos y características de las cotizaciones China y Oficina ──────────────

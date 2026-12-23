@@ -4,7 +4,7 @@
 -- GENERADO por `pnpm contrato:foto` (cli-ip-crm) desde una base local recién
 -- reseteada. No se edita: si falta algo, se cambia en el CRM y se regenera.
 --
--- Migraciones: sha256:a9636dc6399962978d5787abb615cf4cca37973852658edaabf89d19f7294cb1
+-- Migraciones: sha256:e12086e71788dca7df50a0ba212d7fd4addc3dc415a9eb7eb944031438b49088
 --
 -- QUÉ LLEVA. El esquema de `public` y `web` (RLS, políticas, permisos), los
 -- buckets que usa el sitio con sus políticas, y los datos de referencia de
@@ -29500,7 +29500,7 @@ CREATE FUNCTION web.portal_snapshot(p_lead_id uuid) RETURNS jsonb
     ),
     'asesor', (
       select jsonb_build_object(
-               'nombre', p.full_name, 'avatar', p.avatar_url, 'cargo', p.public_title,
+               'nombre', p.full_name, 'avatar', p.avatar_url, 'cargo', 'Asesor'::text,
                'whatsapp', p.public_whatsapp, 'handle', p.handle)
         from public.lead_advisors la
         join public.profiles p on p.id = la.advisor_id
@@ -29730,7 +29730,6 @@ begin
       from public.profiles p
      where p.handle = lower(p_asesor_handle)
        and p.is_public_profile and p.is_active and not p.is_blocked
-       and p.role = 'advisor'::public.user_role
        and p.public_whatsapp is not null;
     v_direct := v_advisor is not null;
   end if;
@@ -29777,7 +29776,7 @@ begin
     end if;
 
     return query
-      select v_open.ref_code, p.id, p.handle, p.full_name, p.avatar_url, p.public_title,
+      select v_open.ref_code, p.id, p.handle, p.full_name, p.avatar_url, 'Asesor'::text,
              p.public_whatsapp,
              case when v_label is not null
                   then 'Hola ' || split_part(p.full_name, ' ', 1) || ', vi el ' || v_label || ' en la web de ' || v_settings.site_name || ' y quiero más información. (Ref: ' || v_open.ref_code || ')'
@@ -29915,7 +29914,7 @@ begin
                              'is_direct', v_direct, 'source', v_source));
 
   return query
-    select v_ref, p.id, p.handle, p.full_name, p.avatar_url, p.public_title,
+    select v_ref, p.id, p.handle, p.full_name, p.avatar_url, 'Asesor'::text,
            p.public_whatsapp, v_msg || ' (Ref: ' || v_ref || ')',
            v_expires, v_direct, false
       from public.profiles p
@@ -30990,7 +30989,13 @@ COMMENT ON TABLE public.profiles IS 'Perfiles de usuarios internos (asesores, ad
 -- Name: COLUMN profiles.is_public_profile; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON COLUMN public.profiles.is_public_profile IS 'Default false: nadie aparece en la web hasta que lo decide. Para salir publicado hace falta ADEMÁS handle no nulo, is_active, no is_blocked y role = advisor (ver web.asesores).';
+COMMENT ON COLUMN public.profiles.is_public_profile IS 'Default false: nadie aparece en la web hasta que lo decide. Lo cambian sólo dueño y admin (RLS «profiles: editar propio»), para cualquier rol. Habilita firmar guías; para salir en la página de asesores hace falta ADEMÁS handle y public_whatsapp no nulos, is_active y no is_blocked (ver web.asesores).';
+
+--
+-- Name: COLUMN profiles.public_title; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN public.profiles.public_title IS 'Sin uso desde 20261222130000: el sitio dice siempre «Asesor» (web.asesores, web.solicitar_asesor y web.portal_snapshot).';
 
 --
 -- Name: COLUMN profiles.public_whatsapp; Type: COMMENT; Schema: public; Owner: postgres
@@ -36145,7 +36150,7 @@ CREATE VIEW web.asesores AS
     handle,
     full_name AS nombre,
     avatar_url AS avatar,
-    public_title AS cargo,
+    'Asesor'::text AS cargo,
     bio,
     public_whatsapp AS whatsapp,
     public_specialties AS especialidades,
@@ -36154,7 +36159,7 @@ CREATE VIEW web.asesores AS
     social_tiktok AS tiktok,
     public_sort_order AS orden
    FROM public.profiles p
-  WHERE (is_public_profile AND is_active AND (NOT is_blocked) AND (handle IS NOT NULL) AND (role = 'advisor'::public.user_role));
+  WHERE (is_public_profile AND is_active AND (NOT is_blocked) AND (handle IS NOT NULL) AND (public_whatsapp IS NOT NULL));
 
 
 ALTER VIEW web.asesores OWNER TO postgres;
@@ -36163,7 +36168,7 @@ ALTER VIEW web.asesores OWNER TO postgres;
 -- Name: VIEW asesores; Type: COMMENT; Schema: web; Owner: postgres
 --
 
-COMMENT ON VIEW web.asesores IS 'Asesores con ficha pública. Cinco condiciones: opt-in explícito, activo, no bloqueado, con handle (la URL /a/<handle>) y rol advisor. Un dueño o admin NO aparece acá aunque prenda is_public_profile: la web publica a quien vende. Nunca sale email ni profiles.phone.';
+COMMENT ON VIEW web.asesores IS 'Personas con ficha pública, de cualquier rol. Cinco condiciones: opt-in explícito (is_public_profile, que sólo cambian dueño y admin), activa, no bloqueada, con handle (la URL /a/<handle>) y con public_whatsapp. El cargo es siempre «Asesor», sea cual sea el rol (public_title no se lee desde 20261222130000). profiles es el equipo: decenas de filas, acotada por diseño. Nunca sale email ni profiles.phone.';
 
 --
 -- Name: faqs; Type: VIEW; Schema: web; Owner: postgres
@@ -46862,13 +46867,15 @@ CREATE POLICY "profiles: editar propio" ON public.profiles FOR UPDATE TO authent
    FROM public.profiles p
   WHERE (p.id = auth.uid()))) AND (is_active = ( SELECT p.is_active
    FROM public.profiles p
-  WHERE (p.id = auth.uid())))));
+  WHERE (p.id = auth.uid()))) AND ((is_public_profile = ( SELECT p.is_public_profile
+   FROM public.profiles p
+  WHERE (p.id = auth.uid()))) OR (public.get_my_role() = ANY (ARRAY['admin'::public.user_role, 'owner'::public.user_role])))));
 
 --
 -- Name: POLICY "profiles: editar propio" ON profiles; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON POLICY "profiles: editar propio" ON public.profiles IS 'Cada usuario edita sus propios datos de perfil. role, is_blocked e is_active quedan fijados a su valor actual: se cambian solo por set_user_role() / set_user_blocked(), que son SECURITY DEFINER. Ver 20260803140000.';
+COMMENT ON POLICY "profiles: editar propio" ON public.profiles IS 'Cada usuario edita sus propios datos de perfil. role, is_blocked e is_active quedan fijados a su valor actual: se cambian solo por set_user_role() / set_user_blocked(), que son SECURITY DEFINER. Ver 20260803140000. is_public_profile también queda fijado, salvo para dueño y admin (get_my_role(), DEFINER): nadie se publica solo en la web, y el admin que se cambia a sí mismo pasa sólo por esta política porque «admin editar» excluye su propia fila. Un rechazo es 42501. Ver 20261222130000.';
 
 --
 -- Name: profiles profiles: leer todos autenticado; Type: POLICY; Schema: public; Owner: postgres

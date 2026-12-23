@@ -108,8 +108,9 @@ limpian; una letra se rechaza. Vacío es `null` en las dos. Un asesor con
 mensaje que Equipo, que se lee en la barra) — la decisión usa el rol y el
 estado que tiene la base, no lo que mande el cliente. `updatePublicProfile`
 (Equipo) escribe `social_wa = public_whatsapp` para que los dos lados no se
-separen. Es lo que permite que un asesor cumpla desde acá el requisito
-«Falta el WhatsApp público».
+separen. Es lo que permite que cualquiera con perfil público, de cualquier rol,
+cumpla desde acá el requisito «Falta el WhatsApp público»; a esa persona la
+pista del campo le dice que es el número que usa el sitio (`whatsappHint`).
 
 La barra reserva `lg:pr-20` a su derecha: desde 1024px la burbuja del chat
 (`chat/components/widget/chat-widget-bubble.tsx`, `fixed right-6 bottom-6`)
@@ -230,9 +231,10 @@ Cobertura: `actions/password-actions.test.ts`, `lib/password.test.ts` y `e2e/aut
 
 - **Ruta pública `/u/[handle]`**: no existe en este repo. Si se construye,
   `HandleChip` es el lugar natural para agregar el link de vuelta. Las
-  columnas `public_*` de `profiles` (`is_public_profile`, `public_title`,
+  columnas `public_*` de `profiles` (`is_public_profile`,
   `public_specialties`, `public_started_at`, `public_whatsapp`,
-  `public_sort_order`) sí se usan: las carga Equipo
+  `public_sort_order`) sí se usan (`public_title` no: el sitio dice siempre
+  «Asesor»): las carga Equipo
   (`configuracion/components/equipo/public-profile-*`) y las lee el sitio por
   `web.asesores` y `web.guias` (`docs/web-publica.md`); desde acá se edita sólo
   `public_whatsapp`, a través del campo WhatsApp de «Redes y contacto».

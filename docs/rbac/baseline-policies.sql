@@ -2657,7 +2657,9 @@ CREATE POLICY "profiles: editar propio"
    FROM profiles p
   WHERE (p.id = auth.uid()))) AND (is_active = ( SELECT p.is_active
    FROM profiles p
-  WHERE (p.id = auth.uid())))));
+  WHERE (p.id = auth.uid()))) AND ((is_public_profile = ( SELECT p.is_public_profile
+   FROM profiles p
+  WHERE (p.id = auth.uid()))) OR (get_my_role() = ANY (ARRAY['admin'::user_role, 'owner'::user_role])))));
 
 CREATE POLICY "profiles: leer todos autenticado"
   ON public.profiles
