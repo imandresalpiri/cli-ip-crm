@@ -23,7 +23,7 @@ import { loginAs } from './fixtures/login'
  *    de logística, sin recargar a mano; el sello es del admin y la auditoría lo nombra una sola vez;
  *  - una segunda pestaña con la vista vieja (todavía «pendiente») confirma otra vez: no da error y no
  *    deja otra auditoría;
- *  - como dueño, lo mismo; como asesor, el acordeón «Pagos» (y con él el botón) no está;
+ *  - como dueño, lo mismo; como asesor, el tarjeta «Pagos» (y con él el botón) no está;
  *  - a 375 px, sin desborde horizontal.
  */
 
@@ -32,15 +32,12 @@ const OWNER_EMAIL = 'owner@importadora.bo'
 const ADVISOR_EMAIL = 'asesor1@importadora.bo'
 
 function pagosSection(page: Page): Locator {
-  return page.locator('details', {
-    has: page.locator('summary', { hasText: 'Pagos' }),
-  })
+  return page.getByRole('region', { name: 'Pagos' })
 }
 
 async function openPagos(page: Page, vehicleId: string): Promise<Locator> {
   await page.goto(`/vehiculos/usa/${vehicleId}`)
   const pagos = pagosSection(page)
-  await pagos.locator('summary').click()
   return pagos
 }
 
@@ -168,7 +165,7 @@ test.describe('USA: confirmar un pago pendiente', () => {
     )
   })
 
-  test('como asesor: la ficha abre, sin acordeón «Pagos» ni botón «Confirmar»', async ({
+  test('como asesor: la ficha abre, sin tarjeta «Pagos» ni botón «Confirmar»', async ({
     page,
   }) => {
     await loginAs(page, ADVISOR_EMAIL)

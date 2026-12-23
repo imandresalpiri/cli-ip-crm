@@ -25,29 +25,32 @@ test.afterAll(() => {
 })
 
 /**
- * Va a la ficha. En USA la tarjeta es un acordeón plegado (como «Transporte»): se abre.
+ * Va a la ficha. En USA la tarjeta vive en el panel lateral «Ver repuestos»: se abre.
  * En logística es una `card` y no hay nada que abrir.
  */
 async function gotoFicha(page: Page, route: string) {
   await page.goto(route)
-  const summary = page.locator('summary', { hasText: 'Repuestos' })
-  if (await summary.count()) {
-    await summary.click()
+  const link = page.getByRole('button', { name: 'Ver repuestos' })
+  if (await link.count()) {
+    await link.click()
   }
 }
 
 /**
  * Que la tarjeta quepa en el viewport **y que la página no scrollee de lado**, en las dos
- * fichas. En `/vehiculos/usa/[id]` la tira de pestañas «Resumen / Cotizaciones /
- * Seguimientos / Vitrina» mide más que el teléfono (471 px de contenido en un contenedor de
- * 318): tiene que scrollear DENTRO de su contenedor (`overflow-x-auto`) sin empujar la
- * página. Se mide la página entera, no el borde de la última pestaña (esa medida da 117 px
- * a 390 aunque la página no se mueva).
+ * fichas. En `/vehiculos/usa/[id]` la tira de secciones «Resumen / Cotizaciones /
+ * Seguimientos / Vitrina» mide más que el teléfono: tiene que scrollear DENTRO de su contenedor
+ * (`overflow-x-auto`) sin empujar la página. Se mide la página entera, no el borde de la
+ * última sección.
  */
 async function cardFits(page: Page) {
-  const box = await page.locator('[data-parts-card]').boundingBox()
-  expect(box).not.toBeNull()
-  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390)
+  // El panel lateral de USA entra deslizándose: se espera a que termine de entrar.
+  await expect
+    .poll(async () => {
+      const box = await page.locator('[data-parts-card]').boundingBox()
+      return box ? box.x + box.width : Number.POSITIVE_INFINITY
+    })
+    .toBeLessThanOrEqual(390)
   const overflow = await page.evaluate(
     () =>
       document.documentElement.scrollWidth -
@@ -85,11 +88,15 @@ test.describe('como owner', () => {
     // Al proyecto, con returnTo a la ficha; «Volver» regresa a ella.
     await page.getByRole('link', { name: 'Ver proyecto' }).click()
     await page.waitForURL('**/repuestos/proyectos/**')
-    expect(new URL(page.url()).searchParams.get('returnTo')).toBe(
+    // La URL de la ficha puede llevar `?vtab=` de la sección que se veía: volver la reabre ahí.
+    const returnTo = new URL(page.url()).searchParams.get('returnTo') ?? ''
+    expect(new URL(returnTo, page.url()).pathname).toBe(
       `/vehiculos/usa/${fx.empty.id}`,
     )
     await page.getByRole('link', { name: 'Volver' }).click()
-    await page.waitForURL(`**/vehiculos/usa/${fx.empty.id}`)
+    await page.waitForURL(
+      (url) => url.pathname === `/vehiculos/usa/${fx.empty.id}`,
+    )
   })
 
   test('un proyecto cerrado se muestra cerrado, con sus fases y sin costos; en las dos fichas', async ({

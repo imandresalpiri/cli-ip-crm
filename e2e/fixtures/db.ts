@@ -8852,3 +8852,96 @@ export function seedTarjetaFotos(): TarjetaFotosFixture {
     dealer: origin('dealer'),
   }
 }
+
+// ── Detalle de un vehículo de USA en tres columnas (`vehiculo-detalle-tres-columnas`) ─────────────
+
+export interface DetalleUsaFixture {
+  vehicleId: string
+  name: string
+  lot: string
+  vin: string
+  /** Cliente vinculado al vehículo (del dueño). */
+  clientName: string
+  /** Un lead del dueño sin ningún vínculo con el vehículo. */
+  freeName: string
+  /** Un lead del asesor, que éste sí ve. */
+  advisorLeadName: string
+  advisorEmail: string
+}
+
+const DETALLE_SVG = (fill: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="${fill}"/></svg>`,
+  ).replace(/'/g, '%27')}`
+
+/**
+ * Un vehículo de USA con tres fotos, VIN, ubicación, el cierre de la subasta a dos días, el estado inicial y un cliente
+ * vinculado (lead del dueño); más un lead libre del dueño y uno del asesor. Se limpia con `cleanupDetalleUsaFixture`.
+ */
+export function createDetalleUsaFixture(): DetalleUsaFixture {
+  const ts = Date.now()
+  const ownerId = psql(
+    `select id from profiles where email = 'owner@importadora.bo'`,
+  )
+  const advisorEmail = 'asesor1@importadora.bo'
+  const advisorId = psql(
+    `select id from profiles where email = '${advisorEmail}'`,
+  )
+  const stateId = psql(`select id from vehicle_states where is_initial limit 1`)
+  const clientName = `E2E Detalle cliente ${ts}`
+  const freeName = `E2E Detalle libre ${ts}`
+  const advisorLeadName = `E2E Detalle asesor ${ts}`
+  const leadSql = (name: string, by: string, n: number) => `
+    insert into leads (full_name, primary_phone, created_by)
+    values ('${name}', '+591 7${String(ts + n).slice(-7)}', '${by}') returning id`
+  const clientId = psql(leadSql(clientName, ownerId, 1))
+  psql(leadSql(freeName, ownerId, 2))
+  psql(leadSql(advisorLeadName, advisorId, 3))
+  const name = `E2E Detalle USA ${ts} Toyota Land Cruiser Prado Wagon Limited Edition Diesel Turbo 4x4 con techo panorámico`
+  const lot = `E2E-DET-${ts}`
+  const vin = `E2EDET${String(ts).slice(-11)}`
+  const vehicleId = psql(`
+    insert into vehicles (lot, name, vin, location, current_state_id, created_by, current_lead_id,
+      auction_end_at, image_url, image_url_2, image_url_3)
+    values ('${lot}', '${name}', '${vin}', 'Houston, TX', '${stateId}', '${ownerId}', '${clientId}',
+      now() + interval '2 days 4 hours', '${DETALLE_SVG('#9ca3af')}', '${DETALLE_SVG('#6b7280')}', '${DETALLE_SVG('#4b5563')}')
+    returning id`)
+  return {
+    vehicleId,
+    name,
+    lot,
+    vin,
+    clientName,
+    freeName,
+    advisorLeadName,
+    advisorEmail,
+  }
+}
+
+export function cleanupDetalleUsaFixture(f: DetalleUsaFixture): void {
+  psql(`delete from vehicle_interests where vehicle_id = '${f.vehicleId}'`)
+  psql(`delete from vehicles where id = '${f.vehicleId}'`)
+  psql(`delete from leads where full_name like 'E2E Detalle %'`)
+}
+
+/** Cuántas filas de interés activo tiene un lead en el vehículo (la base, no la pantalla). */
+export function detalleUsaInterestCount(
+  vehicleId: string,
+  leadName: string,
+): number {
+  return Number(
+    psql(`
+      select count(*) from vehicle_interests i join leads l on l.id = i.lead_id
+      where i.vehicle_id = '${vehicleId}' and l.full_name = '${leadName}' and i.is_active`),
+  )
+}
+
+/** Deja un vehículo sin ninguna fecha de cierre de subasta (para «Sin fecha de cierre»). */
+export function setDetalleUsaAuction(
+  vehicleId: string,
+  endAtSql: string | null,
+): void {
+  psql(
+    `update vehicles set auction_end_at = ${endAtSql ?? 'null'}, auction_end_utc = null, auction_date = null where id = '${vehicleId}'`,
+  )
+}

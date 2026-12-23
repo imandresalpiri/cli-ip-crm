@@ -270,11 +270,8 @@ test.describe('el atajo en el otro sentido: la papelera', () => {
   }) => {
     const v = fx.usaTrash
     await page.goto(`/vehiculos/usa/${v.id}`)
-    const acciones = page.locator('details').filter({
-      has: page.locator('summary', { hasText: /^\s*Acciones\s*$/ }),
-    })
-    await acciones.locator('summary').click()
-    await acciones.getByRole('button', { name: 'Eliminar' }).click()
+    await page.getByRole('button', { name: 'Más acciones' }).click()
+    await page.getByRole('menuitem', { name: 'Eliminar' }).click()
     await expect(
       page.getByRole('heading', { name: 'Mandar a la papelera' }),
     ).toBeVisible()

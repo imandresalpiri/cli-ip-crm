@@ -36,13 +36,10 @@ function card(page: Page): Locator {
   return page.getByTestId('bodywork-card')
 }
 
-/** El acordeón «Pagos» de la ficha comercial, abierto. */
+/** El tarjeta «Pagos» de la ficha comercial, abierto. */
 async function openPayments(page: Page, vehicleId: string): Promise<Locator> {
   await page.goto(`/vehiculos/usa/${vehicleId}`)
-  const pagos = page.locator('details', {
-    has: page.locator('summary', { hasText: 'Pagos' }),
-  })
-  await pagos.locator('summary').click()
+  const pagos = page.getByRole('region', { name: 'Pagos' })
   return pagos
 }
 

@@ -13,23 +13,21 @@ import { loginAs } from './fixtures/login'
 /**
  * Decisión del dueño (docs/DECISIONES.md, 2026-10-08; 20261008180000_pagos_admin.sql): el admin
  * registra y edita pagos de vehículo como el dueño. Eliminar sigue siendo sólo del dueño (y la
- * pantalla no ofrece eliminar a nadie). Hasta esa migración el acordeón «Pagos» de la ficha USA
+ * pantalla no ofrece eliminar a nadie). Hasta esa migración el tarjeta «Pagos» de la ficha USA
  * ya se le mostraba al admin, pero la base le rechazaba «Registrar pago» y «Marcar como chapería».
  * Lo que la base deja y niega a cada rol lo fija la sonda (`test/sql-parity/pagos-admin-probe.ts`);
  * acá se prueba que la pantalla es coherente con eso:
  *
  *  - como admin: marcar como chapería un pago que ya existía y registrar uno nuevo con la casilla;
  *    el % de la chapería sube en el panel y en la tarjeta de logística, y la auditoría lo nombra a él;
- *  - como asesor: la ficha abre, pero el acordeón «Pagos» (y con él «Registrar pago») no está.
+ *  - como asesor: la ficha abre, pero el tarjeta «Pagos» (y con él «Registrar pago») no está.
  */
 
 const ADMIN_EMAIL = 'admin@importadora.bo'
 const ADVISOR_EMAIL = 'asesor1@importadora.bo'
 
 function pagosSection(page: Page): Locator {
-  return page.locator('details', {
-    has: page.locator('summary', { hasText: 'Pagos' }),
-  })
+  return page.getByRole('region', { name: 'Pagos' })
 }
 
 test.describe('USA: el admin registra y edita pagos', () => {
@@ -50,7 +48,6 @@ test.describe('USA: el admin registra y edita pagos', () => {
     await loginAs(page, ADMIN_EMAIL)
     await page.goto(`/vehiculos/usa/${fixture.vehicleId}`)
     const pagos = pagosSection(page)
-    await pagos.locator('summary').click()
     await expect(pagos.getByTestId('bodywork-paid-line')).toHaveText(
       'Chapería: pagado $0 de $1,000',
     )
@@ -102,7 +99,7 @@ test.describe('USA: el admin registra y edita pagos', () => {
     ).toHaveAttribute('aria-valuenow', '50')
   })
 
-  test('como asesor: la ficha abre y el acordeón «Pagos» no está', async ({
+  test('como asesor: la ficha abre y el tarjeta «Pagos» no está', async ({
     page,
   }) => {
     await loginAs(page, ADVISOR_EMAIL)
