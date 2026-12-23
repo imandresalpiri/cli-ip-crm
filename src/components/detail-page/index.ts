@@ -1,0 +1,7 @@
+export { DetailShell } from './detail-shell'
+export { DetailHeader } from './detail-header'
+export { DetailMenu, type DetailMenuItem } from './detail-menu'
+export { SectionLink } from './section-link'
+export { SidePanelLink } from './side-panel-link'
+export { LazyMount } from './lazy-mount'
+export type { DetailSectionItem } from './types'

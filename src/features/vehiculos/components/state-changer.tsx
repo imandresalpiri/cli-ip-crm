@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Loader2, ArrowRightLeft, Lock } from 'lucide-react'
+import { Loader2, ArrowRightLeft, ChevronDown, Lock } from 'lucide-react'
 import { StatePill } from '@/components/ui/ui'
 import { Modal } from '@/components/ui/modal'
 import { contrastText } from '@/lib/utils'
@@ -14,6 +14,7 @@ export function StateChanger({
   targets,
   blockedReasons,
   onChange,
+  variant = 'default',
 }: {
   current: VehicleState | null
   targets: VehicleState[]
@@ -32,6 +33,11 @@ export function StateChanger({
     toStateId: string,
     note: string | null,
   ) => Promise<{ ok?: boolean; error?: string }>
+  /**
+   * `'pill'`: la propia píldora del estado es el botón que abre el cambio (la cabecera de la ficha de USA). Por defecto, la
+   * píldora y un botón «Cambiar estado» al lado.
+   */
+  variant?: 'default' | 'pill'
 }) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<string | null>(null)
@@ -63,8 +69,21 @@ export function StateChanger({
     <div>
       {dialog}
       <div className="flex items-center gap-2">
-        <StatePill name={current?.name ?? null} color={current?.color} />
-        {targets.length > 0 && (
+        {variant === 'pill' && targets.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Cambiar estado"
+            title="Cambiar estado"
+            className="inline-flex items-center gap-1 rounded-full hover:opacity-85"
+          >
+            <StatePill name={current?.name ?? null} color={current?.color} />
+            <ChevronDown size={14} className="text-(--color-ink-faint)" />
+          </button>
+        ) : (
+          <StatePill name={current?.name ?? null} color={current?.color} />
+        )}
+        {variant === 'default' && targets.length > 0 && (
           <button
             onClick={() => setOpen(true)}
             className="btn btn-ghost btn-sm"
