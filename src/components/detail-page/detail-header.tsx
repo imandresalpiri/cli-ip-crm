@@ -9,6 +9,7 @@ import { MapPin } from 'lucide-react'
 export function DetailHeader({
   origin,
   webStatus,
+  badges,
   title,
   identifiers,
   location,
@@ -17,11 +18,13 @@ export function DetailHeader({
   origin: React.ReactNode
   /** «En la web» / «Fuera de la web»; vacío cuando quien mira no lo ve. */
   webStatus?: React.ReactNode
+  /** Lo que el origen agrega a la fila de arriba: categoría, tipo, «Inactivo», «Archivada». */
+  badges?: React.ReactNode
   title: string
   /** Pares ya redactados, p. ej. `VIN: …`, `Lote: …`. Los vacíos no se pasan. */
   identifiers: string[]
   location?: string | null | undefined
-  /** Cotizar, estado y menú, en ese orden. */
+  /** Cotizar, estado (sólo USA) y menú, en ese orden. */
   actions: React.ReactNode
 }) {
   return (
@@ -30,6 +33,7 @@ export function DetailHeader({
         <div className="mb-1.5 flex flex-wrap items-center gap-2">
           {origin}
           {webStatus}
+          {badges}
         </div>
         <h1
           className="truncate text-xl font-bold leading-tight sm:text-2xl"

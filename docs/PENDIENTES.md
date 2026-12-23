@@ -210,7 +210,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 
 ## Código y textos
 
-- Cuatro textos de pantalla nombran docs borrados: `china-vehicle-detail-body.tsx`, `vehicle-web-showcase.tsx`, `sitio-web-screen.tsx`
+- Cuatro textos de pantalla nombran docs borrados: `china-web-showcase.tsx`, `vehicle-web-showcase.tsx`, `sitio-web-screen.tsx`
   y `bulk-candidates-section.tsx` (cambiar el texto es un cambio de interfaz)
 - Sin llamadores: `vehicle_transport_contact_options` y `getContactOptionsByPurpose`
 - `p_eta_warn_days` y `app_settings.logistics_eta_warn_days` quedaron sin uso

@@ -10,10 +10,9 @@ import { setVehiclePublishing } from '@/features/vehiculos/actions/publish-actio
  * Envoltura cliente del panel de vitrina para la ficha de un vehículo USA.
  *
  * Existe sólo porque la página es un Server Component y no puede pasarle el
- * `onChange` de la action — mismo motivo y mismo tamaño que
- * `ChinaVehicleTabs` / `OfficeVehicleTabs`. No hay `onSaved`: la action
- * revalida y su respuesta ya trae la ficha nueva. Se monta en su propia tab
- * «Vitrina», igual que China: publicar es una decisión aparte de editar la
+ * `onChange` de la action — mismo motivo y mismo tamaño que las envolturas de
+ * China y Oficina. No hay `onSaved`: la action revalida y su respuesta ya trae
+ * la ficha nueva. Se monta en su propia sección «Vitrina», igual que China: publicar es una decisión aparte de editar la
  * ficha.
  *
  * **Por qué acá y no en `VehicleQuickDrawerBody`.** A ese cuerpo lo monta el

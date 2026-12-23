@@ -22,10 +22,10 @@ function formatSize(bytes: number): string {
 }
 
 /**
- * Solo se monta cuando la tab está activa (`DetailTabs` renderiza un tab a la
- * vez), así que el fetch es naturalmente perezoso — igual que `FotosTab`.
+ * La sección «Ficha técnica» (PDF o imágenes adjuntas). Va con `lazy`: la página sólo la monta, y pide sus archivos, al
+ * acercarse a ella.
  */
-export function FichaTecnicaTab({
+export function FichaTecnicaSection({
   vehicle,
   canManage,
 }: {

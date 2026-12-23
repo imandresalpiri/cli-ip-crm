@@ -9016,3 +9016,146 @@ export function webQueueAuditCount(action: string): number {
     psql(`select count(*) from audit_logs where action = '${action}'`),
   )
 }
+
+// ── El detalle en tres columnas de China, Oficina y dealer (e2e/vehiculo-detalle-otros-origenes.spec.ts) ──
+
+const DT_PREFIX = 'E2E Det3'
+
+export interface DetalleOtrosFixture {
+  advisorEmail: string
+  china: { id: string; name: string; categoryName: string }
+  /** Sin fotos y sin ningún precio. */
+  chinaBare: { id: string; name: string }
+  office: {
+    id: string
+    name: string
+    vin: string
+    plate: string
+    location: string
+    note: string
+  }
+  /** Vendida en el catálogo, sin cotización final que la respalde, sin fotos ni precio. */
+  officeSold: { id: string; name: string }
+  /** Activa, con los dos precios, VIN, ubicación y dos fotos. */
+  dealer: { id: string; title: string; vin: string; location: string }
+  dealerArchived: { id: string; title: string }
+  /** Sin precios ni fotos. */
+  dealerBare: { id: string; title: string }
+}
+
+export function cleanupDetalleOtros(): void {
+  psql(`
+    delete from catalog_vehicles where description like '${DT_PREFIX}%';
+    delete from catalog_categories where name like '${DT_PREFIX}%';
+    delete from office_vehicles where title like '${DT_PREFIX}%';
+  `)
+  cleanupDealerVehicles()
+}
+
+/**
+ * Un vehículo de cada origen con lo suyo (fotos, precios, VIN, ubicación) y otro pelado, más una Oficina vendida sin cotización
+ * final y una ficha dealer archivada. Las fichas dealer llevan el prefijo de `cleanupDealerVehicles`; el resto, `E2E Det3`.
+ */
+export function createDetalleOtros(): DetalleOtrosFixture {
+  cleanupDetalleOtros()
+  const ts = Date.now()
+  const ownerId = psql(
+    `select id from profiles where email = 'owner@importadora.bo'`,
+  )
+  const categoryName = `${DT_PREFIX} categoría ${ts}`
+  const categoryId = psql(`
+    insert into catalog_categories (name, created_by, is_active)
+    values ('${categoryName}', '${ownerId}', true) returning id`)
+
+  const chinaName = `${DT_PREFIX} China ${ts}`
+  const chinaId = psql(`
+    insert into catalog_vehicles (category_id, description, brand, model, year, condition, fob_usd,
+      purchase_price_china, note, created_by)
+    values ('${categoryId}', '${chinaName}', 'E2E Marca', 'Modelo D3', 2033, 'new', 17250, 15100,
+      'nota de la ficha China', '${ownerId}') returning id`)
+  psql(`
+    insert into catalog_vehicle_images (catalog_vehicle_id, url, sort_order) values
+      ('${chinaId}', '${OF_COVER_URL}', 0),
+      ('${chinaId}', '${OF_OTHER_URLS[0]}', 1),
+      ('${chinaId}', '${OF_OTHER_URLS[1]}', 2)`)
+  const chinaBare = {
+    name: `${DT_PREFIX} China pelada ${ts}`,
+    id: '',
+  }
+  chinaBare.id = psql(`
+    insert into catalog_vehicles (category_id, description, created_by)
+    values ('${categoryId}', '${chinaBare.name}', '${ownerId}') returning id`)
+
+  const office = {
+    name: `${DT_PREFIX} Oficina ${ts}`,
+    vin: `VIN-D3-${ts}`,
+    plate: `PLACA-D3-${String(ts).slice(-4)}`,
+    location: 'Sucursal D3, Santa Cruz',
+    note: 'nota interna de oficina D3',
+  }
+  const officeId = psql(`
+    insert into office_vehicles (title, brand, model, year, color, condition, price_usd, price_bob, vin, plate,
+      location, note, min_price_usd, is_negotiable, created_by)
+    values ('${office.name}', 'Toyota', 'Hilux', 2034, 'Blanco D3', 'used', 31000, 215000, '${office.vin}',
+      '${office.plate}', '${office.location}', '${office.note}', 28000, true, '${ownerId}') returning id`)
+  psql(`
+    insert into office_vehicle_images (office_vehicle_id, url, sort_order) values
+      ('${officeId}', '${OF_COVER_URL}', 0),
+      ('${officeId}', '${OF_OTHER_URLS[0]}', 1)`)
+  const officeSold = { name: `${DT_PREFIX} Oficina vendida ${ts}`, id: '' }
+  officeSold.id = psql(`
+    insert into office_vehicles (title, brand, status, sold_at, created_by)
+    values ('${officeSold.name}', 'Kia', 'sold', now(), '${ownerId}') returning id`)
+
+  const dealerTitle = `${DEALER_VEHICLE_PREFIX} D3 ${ts}`
+  const dealer = {
+    title: dealerTitle,
+    vin: `1HGD3${String(ts).slice(-10)}`,
+    location: 'Miami, FL',
+    id: '',
+  }
+  dealer.id = seedDealerVehicle({
+    title: dealerTitle,
+    brand: 'Honda',
+    model: 'Accord',
+    year: 2024,
+    vin: dealer.vin,
+    type: 'auto',
+    priceNewUsd: 31500,
+    priceUsedUsd: 24800,
+    priceAt: '2026-12-01',
+    dealerName: 'Dealer D3',
+    dealerLocation: dealer.location,
+    listingUrl: 'https://example.com/anuncio-d3',
+    mileage: 12000,
+    color: 'Gris',
+    note: 'nota de la ficha dealer',
+  })
+  seedDealerImage(dealer.id, OF_COVER_URL, 0)
+  seedDealerImage(dealer.id, OF_OTHER_URLS[0]!, 1)
+  const dealerArchived = {
+    title: `${DEALER_VEHICLE_PREFIX} D3 archivada ${ts}`,
+    id: '',
+  }
+  dealerArchived.id = seedDealerVehicle({
+    title: dealerArchived.title,
+    priceNewUsd: 20000,
+    active: false,
+  })
+  const dealerBare = {
+    title: `${DEALER_VEHICLE_PREFIX} D3 pelada ${ts}`,
+    id: '',
+  }
+  dealerBare.id = seedDealerVehicle({ title: dealerBare.title })
+
+  return {
+    advisorEmail: 'asesor1@importadora.bo',
+    china: { id: chinaId, name: chinaName, categoryName },
+    chinaBare,
+    office: { id: officeId, ...office },
+    officeSold,
+    dealer,
+    dealerArchived,
+    dealerBare,
+  }
+}

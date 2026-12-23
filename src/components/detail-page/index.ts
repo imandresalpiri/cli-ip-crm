@@ -1,5 +1,6 @@
 export { DetailShell } from './detail-shell'
 export { DetailHeader } from './detail-header'
+export { DetailPhotos } from './detail-photos'
 export { DetailMenu, type DetailMenuItem } from './detail-menu'
 export { SectionLink } from './section-link'
 export { SidePanelLink } from './side-panel-link'

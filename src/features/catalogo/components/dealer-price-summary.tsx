@@ -21,7 +21,7 @@ const SIZES = {
     label: 'text-xs font-medium',
     date: 'text-sm',
   },
-  /** El Resumen de la ficha. */
+  /** El precio de la ficha. */
   lg: {
     price: 'text-2xl font-bold',
     label: 'text-xs font-medium',
@@ -38,11 +38,14 @@ export function DealerPriceSummary({
   vehicle,
   size = 'sm',
   showEmpty = true,
+  stacked = false,
 }: {
   vehicle: DealerPrices & { dealer_price_at: string | null }
   size?: keyof typeof SIZES
   /** `false` = sin precios no dibuja nada (la meta del selector). */
   showEmpty?: boolean
+  /** Uno debajo del otro, para una columna angosta (la de precio de la ficha). */
+  stacked?: boolean
 }) {
   const options = dealerPriceOptions(vehicle)
   const s = SIZES[size]
@@ -54,7 +57,13 @@ export function DealerPriceSummary({
     ) : null
   }
   return (
-    <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+    <span
+      className={
+        stacked
+          ? 'flex flex-col gap-y-1'
+          : 'inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5'
+      }
+    >
       {options.map((o) => (
         <span
           key={o.condition}

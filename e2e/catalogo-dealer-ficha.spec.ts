@@ -11,7 +11,7 @@ import {
 import { loginAs } from './fixtures/login'
 
 /**
- * La página de una ficha dealer, `/vehiculos/dealer/[id]`: lo mismo que su drawer, con las acciones en la cabecera.
+ * La página de una ficha dealer, `/vehiculos/dealer/[id]`: tres columnas, «Cotizar» en la cabecera y Editar, Archivar y Borrar en el ☰.
  *
  * Corre en `chromium` (1280 px) y en `movil` (390 px, táctil): lo mismo en los dos, más el ancho de la página.
  */
@@ -38,9 +38,17 @@ function button(page: Page, name: string): Locator {
   return page.getByRole('button', { name, exact: true })
 }
 
-/** Por `title`: con contador, el nombre accesible de la pestaña es sólo el número. */
-function tabOf(page: Page, name: string): Locator {
-  return page.getByTitle(name, { exact: true })
+/** El botón de una sección en la tira de la columna central. */
+function sectionOf(page: Page, name: string): Locator {
+  return page
+    .getByRole('navigation', { name: /^Secciones de/ })
+    .getByRole('button', { name, exact: true })
+}
+
+/** Una acción del ☰ de la cabecera. */
+async function menuAction(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Más acciones' }).click()
+  await page.getByRole('menuitem', { name, exact: true }).click()
 }
 
 function quoteLink(page: Page, name: string): Locator {
@@ -100,14 +108,15 @@ test('dueño: la página muestra la ficha con sus pestañas, la marca como vista
 
   await page.goto(ficha(id))
   await expect(heading(page)).toHaveText(title)
-  await expect(page.getByText('Compra dealer USA').first()).toBeVisible()
+  await expect(page.getByText('Precio sugerido', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('link', { name: 'Catálogo dealer' }),
   ).toHaveAttribute('href', LIST)
-  for (const tab of ['Resumen', 'Fotos', 'Cotizaciones']) {
-    await expect(tabOf(page, tab)).toBeVisible()
+  for (const section of ['Resumen', 'Cotizaciones']) {
+    await expect(sectionOf(page, section)).toBeVisible()
   }
-  await expect(page.getByRole('tab')).toHaveCount(3)
+  // Sin sección Fotos: van en la columna 1.
+  await expect(sectionOf(page, 'Fotos')).toHaveCount(0)
   await expect(page.getByTestId('dealer-price-new')).toContainText('31,500')
   await noHorizontalScroll(page)
 
@@ -122,24 +131,22 @@ test('dueño: la página muestra la ficha con sus pestañas, la marca como vista
     `catalog-dealer:${id}`,
   )
 
-  // La pestaña Fotos lleva al mismo editor.
-  await tabOf(page, 'Fotos').click()
-  await expect(page).toHaveURL(/[?&]vtab=fotos/)
-  await button(page, 'Gestionar fotos').click()
+  // «Cambiar fotos» abre el mismo editor.
+  await button(page, 'Cambiar fotos').click()
   const modal = page.getByTestId('dealer-vehicle-modal')
   await modal
     .getByTestId('dealer-photo-input')
     .setInputFiles('public/img/hero.jpg')
   await button(page, 'Guardar cambios').click()
   await expect(modal).toHaveCount(0)
-  // Sin recargar: la pestaña ya muestra la foto.
+  // Sin recargar: la columna 1 ya muestra la foto.
   await expect(
-    page.getByRole('img', { name: `${title} — foto 1` }),
+    page.getByRole('img', { name: title, exact: true }),
   ).toBeVisible()
 
   // Editar: la página se actualiza sola.
   const edited = `${title} editada`
-  await button(page, 'Editar').click()
+  await menuAction(page, 'Editar')
   await field(modal, 'Título *').fill(edited)
   await button(page, 'Guardar cambios').click()
   await expect(modal).toHaveCount(0)
@@ -147,8 +154,7 @@ test('dueño: la página muestra la ficha con sus pestañas, la marca como vista
   expect(dealerVehicleByTitle(edited)?.id).toBe(id)
 
   // Archivar: se sigue viendo, sin cotizar y con su mensaje.
-  await button(page, 'Archivar').click()
-  await expect(button(page, 'Desarchivar')).toBeVisible()
+  await menuAction(page, 'Archivar')
   await expect(
     page.getByText(
       'Esta ficha está archivada: no se ofrece para cotizar. Desarchivala para usarla.',
@@ -160,7 +166,7 @@ test('dueño: la página muestra la ficha con sus pestañas, la marca como vista
   expect(dealerVehicleByTitle(edited)?.is_active).toBe(false)
   await noHorizontalScroll(page)
 
-  await button(page, 'Desarchivar').click()
+  await menuAction(page, 'Desarchivar')
   await expect(quoteLink(page, 'Cotizar a precio nuevo')).toBeVisible()
   expect(dealerVehicleByTitle(edited)?.is_active).toBe(true)
 })
@@ -174,12 +180,12 @@ test('dueño: borrar pide confirmación y vuelve al listado dealer sin pasar por
   await expect(heading(page)).toHaveText(title)
 
   // Cancelar no borra.
-  await button(page, 'Borrar').click()
+  await menuAction(page, 'Borrar')
   await button(page, 'Cancelar').click()
   expect(dealerVehicleByTitle(title)).not.toBeNull()
 
   await watchNotFound(page)
-  await button(page, 'Borrar').click()
+  await menuAction(page, 'Borrar')
   await button(page, 'Borrar').last().click()
   await page.waitForURL(/\/vehiculos\?origen=dealer$/)
   await expect(page.getByText('Todavía no hay fichas dealer')).toBeVisible()
@@ -203,7 +209,7 @@ test('dueño: con una cotización el borrado se frena con el mismo aviso y la fi
     vehicleId: id,
   })
   await page.goto(ficha(id))
-  await button(page, 'Borrar').click()
+  await menuAction(page, 'Borrar')
   await button(page, 'Borrar').last().click()
 
   const blocked = page.getByTestId('dealer-delete-blocked')
@@ -229,12 +235,10 @@ test('asesor: sólo ve lo de cotizar, tampoco en una ficha archivada', async ({
 
   await page.goto(ficha(id))
   await expect(quoteLink(page, 'Cotizar')).toBeVisible()
-  for (const name of ['Editar', 'Archivar', 'Borrar']) {
-    await expect(button(page, name)).toHaveCount(0)
-  }
-  await tabOf(page, 'Fotos').click()
-  await expect(page.getByText('Esta ficha no tiene fotos.')).toBeVisible()
-  await expect(button(page, 'Gestionar fotos')).toHaveCount(0)
+  // Sin ninguna acción que le quede, no hay ☰.
+  await expect(button(page, 'Más acciones')).toHaveCount(0)
+  await expect(page.getByText('Sin fotos', { exact: true })).toBeAttached()
+  await expect(button(page, 'Cambiar fotos')).toHaveCount(0)
 
   await page.goto(ficha(archivedId))
   await expect(
@@ -243,7 +247,7 @@ test('asesor: sólo ve lo de cotizar, tampoco en una ficha archivada', async ({
     }),
   ).toBeVisible()
   await expect(page.getByRole('link', { name: /^Cotizar/ })).toHaveCount(0)
-  await expect(button(page, 'Desarchivar')).toHaveCount(0)
+  await expect(button(page, 'Más acciones')).toHaveCount(0)
 })
 
 // ── cotizar y volver ─────────────────────────────────────────────────────────────────────────────────────────
@@ -280,10 +284,10 @@ test('con los dos precios, cada botón lleva el suyo y al guardar se vuelve a la
   await expect(heading(page)).toHaveText(title)
   expect(readDealerPairColumns(title)).toHaveLength(2)
 
-  // La pestaña Cotizaciones es la de la ficha: ahí está la pareja recién guardada.
-  await tabOf(page, 'Cotizaciones').click()
+  // La sección Cotizaciones es la de la ficha: ahí está la pareja recién guardada (dos ☰) y el de la cabecera.
+  await sectionOf(page, 'Cotizaciones').click()
   await expect(page.getByRole('button', { name: 'Más acciones' })).toHaveCount(
-    2,
+    3,
   )
   await noHorizontalScroll(page)
 })
@@ -295,14 +299,15 @@ test('sin fotos y sin precio: la ficha se ve y ofrece un solo «Cotizar»', asyn
 }) => {
   const id = seedDealerVehicle({ title: `${P} vacia` })
   await page.goto(`${ficha(id)}?returnTo=%2Fleads`)
-  await expect(page.getByText('Sin precio sugerido')).toBeVisible()
+  await expect(
+    page.getByText('Sin precio sugerido', { exact: true }),
+  ).toBeVisible()
   await expect(quoteLink(page, 'Cotizar')).toBeVisible()
   await expect(page.getByRole('link', { name: /^Cotizar/ })).toHaveCount(1)
   await expect(
     page.getByRole('link', { name: 'Catálogo dealer' }),
   ).toHaveAttribute('href', '/leads')
-  await tabOf(page, 'Fotos').click()
-  await expect(page.getByText('Esta ficha no tiene fotos.')).toBeVisible()
+  await expect(page.getByText('Sin fotos', { exact: true })).toBeAttached()
 })
 
 test('un id que no existe o que no es un id da «no encontrada»', async ({

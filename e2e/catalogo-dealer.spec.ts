@@ -263,6 +263,13 @@ async function openFicha(page: Page, id: string): Promise<Locator> {
   return ficha
 }
 
+/** Una acción del ☰ de la cabecera de la ficha. */
+async function menuAction(page: Page, name: string) {
+  // El de la cabecera es el primero: las cotizaciones de la ficha traen el suyo.
+  await page.getByRole('button', { name: 'Más acciones' }).first().click()
+  await page.getByRole('menuitem', { name, exact: true }).click()
+}
+
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
     () =>
@@ -364,8 +371,9 @@ test('crear una ficha con dos fotos y los dos precios: sale primera en la lista 
   await expect(ficha.getByTestId('dealer-price-used')).toContainText(
     /Usado.*7[.,]400/,
   )
-  await ficha.getByTitle('Fotos', { exact: true }).click()
-  await expect(ficha.locator('img[alt*="foto"]')).toHaveCount(2)
+  await expect(ficha.getByRole('button', { name: /^Ver la foto/ })).toHaveCount(
+    2,
+  )
   await page.screenshot({
     path: `${SHOTS}/${testInfo.project.name}-ficha-fotos.png`,
   })
@@ -488,7 +496,7 @@ test('editar un precio (el usado) deja la fecha de hoy; corregir la fecha a mano
   await expect(ficha.getByTestId('dealer-price-at')).toHaveText('al 15/01/2026')
 
   // Cambiar sólo el precio usado: la fecha (una para los dos) pasa a hoy y el nuevo no se mueve.
-  await ficha.getByRole('button', { name: 'Editar', exact: true }).click()
+  await menuAction(page, 'Editar')
   const modal1 = await editModal(page)
   await expect(field(modal1, 'Precio nuevo (USD)')).toHaveValue('20000')
   await expect(field(modal1, 'Precio usado (USD)')).toHaveValue('15000')
@@ -504,7 +512,7 @@ test('editar un precio (el usado) deja la fecha de hoy; corregir la fecha a mano
   expect(dealerVehicleByTitle(title)!.updated_by).not.toBeNull()
 
   // Cambiar el precio Y corregir la fecha: la fecha corregida manda.
-  await ficha.getByRole('button', { name: 'Editar', exact: true }).click()
+  await menuAction(page, 'Editar')
   const modal = await editModal(page)
   await field(modal, 'Precio nuevo (USD)').fill('26000')
   await field(modal, 'Visto el').fill('2026-03-01')
@@ -535,7 +543,7 @@ test('archivar la saca de «Activas» y la pone en «Archivadas»; desarchivar l
   await expect(cardOf(page, title)).toHaveCount(1)
 
   let ficha = await openFicha(page, id)
-  await ficha.getByRole('button', { name: 'Archivar', exact: true }).click()
+  await menuAction(page, 'Archivar')
   await expect(toast(page, 'Ficha archivada')).toBeVisible()
   expect(dealerVehicleByTitle(title)!.is_active).toBe(false)
   // Archivada, no se ofrece para cotizar.
@@ -552,7 +560,7 @@ test('archivar la saca de «Activas» y la pone en «Archivadas»; desarchivar l
   await expect(cardOf(page, title)).toHaveCount(1)
 
   ficha = await openFicha(page, id)
-  await ficha.getByRole('button', { name: 'Desarchivar', exact: true }).click()
+  await menuAction(page, 'Desarchivar')
   await expect(toast(page, 'Ficha desarchivada')).toBeVisible()
   expect(dealerVehicleByTitle(title)!.is_active).toBe(true)
   await page.goto(`${LIST}&estado=active`)
@@ -585,8 +593,8 @@ test('borrar sin cotizaciones la borra y limpia el objeto de Storage sólo cuand
   seedDealerImage(bId, shared!)
 
   // Borrar A: el objeto se queda, B lo usa.
-  let ficha = await openFicha(page, a.id)
-  await ficha.getByRole('button', { name: 'Borrar', exact: true }).click()
+  await openFicha(page, a.id)
+  await menuAction(page, 'Borrar')
   await page.getByRole('button', { name: 'Borrar', exact: true }).last().click()
   await expect(toast(page, 'Ficha borrada')).toBeVisible()
   expect(dealerVehicleByTitle(titleA)).toBeNull()
@@ -594,8 +602,8 @@ test('borrar sin cotizaciones la borra y limpia el objeto de Storage sólo cuand
   await expect(cardOf(page, titleA)).toHaveCount(0)
 
   // Borrar B: ya nadie lo referencia, el objeto se va.
-  ficha = await openFicha(page, bId)
-  await ficha.getByRole('button', { name: 'Borrar', exact: true }).click()
+  await openFicha(page, bId)
+  await menuAction(page, 'Borrar')
   await page.getByRole('button', { name: 'Borrar', exact: true }).last().click()
   await expect(toast(page, 'Ficha borrada')).toBeVisible()
   expect(dealerVehicleByTitle(titleB)).toBeNull()
@@ -620,7 +628,7 @@ test('borrar con cotizaciones da el mensaje que cuenta cuántas y propone archiv
   linkDealerVehicleToPair(pair.pairId, id)
 
   const ficha = await openFicha(page, id)
-  await ficha.getByRole('button', { name: 'Borrar', exact: true }).click()
+  await menuAction(page, 'Borrar')
   await page.getByRole('button', { name: 'Borrar', exact: true }).last().click()
 
   const blocked = page.getByTestId('dealer-delete-blocked')
@@ -1224,8 +1232,8 @@ test('editar con una foto que falla no toca la ficha ni sus fotos', async ({
 }) => {
   const title = `${DEALER_VEHICLE_PREFIX} edicion foto`
   const id = seedDealerVehicle({ title, priceNewUsd: 5000 })
-  const ficha = await openFicha(page, id)
-  await ficha.getByRole('button', { name: 'Editar', exact: true }).click()
+  await openFicha(page, id)
+  await menuAction(page, 'Editar')
   const modal = await editModal(page)
   await field(modal, 'Título *').fill(`${title} cambiado`)
   await modal
@@ -1330,9 +1338,13 @@ test('dueño: ve «+», Editar, Archivar y Borrar', async ({ page }, testInfo) =
   })
 
   const ficha = await openFicha(page, id)
+  await ficha.getByRole('button', { name: 'Más acciones' }).click()
   for (const name of ['Editar', 'Archivar', 'Borrar']) {
-    await expect(ficha.getByRole('button', { name, exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('menuitem', { name, exact: true }),
+    ).toBeVisible()
   }
+  await page.keyboard.press('Escape')
   await expect(ficha.getByRole('link', { name: 'Cotizar' })).toBeVisible()
   await page.screenshot({
     path: `${SHOTS}/${testInfo.project.name}-ficha-dueno.png`,
@@ -1372,18 +1384,17 @@ test.describe('un asesor', () => {
     const ficha = await openFicha(page, id)
     await expect(ficha).toContainText(title)
     await expect(ficha).toContainText('al 20/10/2026')
-    for (const name of ['Editar', 'Archivar', 'Desarchivar', 'Borrar']) {
-      await expect(ficha.getByRole('button', { name })).toHaveCount(0)
-    }
-    await ficha.getByTitle('Fotos', { exact: true }).click()
+    // Sin ninguna acción que le quede, no hay ☰ ni «Cambiar fotos».
     await expect(
-      ficha.getByRole('button', { name: 'Gestionar fotos' }),
+      ficha.getByRole('button', { name: 'Más acciones' }),
+    ).toHaveCount(0)
+    await expect(
+      ficha.getByRole('button', { name: 'Cambiar fotos' }),
     ).toHaveCount(0)
     await page.screenshot({
       path: `${SHOTS}/${testInfo.project.name}-ficha-asesor.png`,
     })
     // «Cotizar» sí: elige y cotiza con lo que cargó el dueño.
-    await ficha.getByTitle('Resumen', { exact: true }).click()
     await expect(ficha.getByRole('link', { name: 'Cotizar' })).toBeVisible()
     await noHorizontalScroll(page)
   })
