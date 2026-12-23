@@ -4,7 +4,7 @@
 -- GENERADO por `pnpm contrato:foto` (cli-ip-crm) desde una base local recién
 -- reseteada. No se edita: si falta algo, se cambia en el CRM y se regenera.
 --
--- Migraciones: sha256:e12086e71788dca7df50a0ba212d7fd4addc3dc415a9eb7eb944031438b49088
+-- Migraciones: sha256:7a43030229fcc6d4a9aef662a8652bf68a30ce945e8e637c8966c3921175aa38
 --
 -- QUÉ LLEVA. El esquema de `public` y `web` (RLS, políticas, permisos), los
 -- buckets que usa el sitio con sus políticas, y los datos de referencia de
@@ -309,7 +309,9 @@ CREATE TYPE public.log_action AS ENUM (
     'team_invitation_created',
     'team_invitation_resent',
     'team_invitation_revoked',
-    'team_invitation_accepted'
+    'team_invitation_accepted',
+    'web_queue_role_changed',
+    'web_queue_person_changed'
 );
 
 
@@ -23974,6 +23976,142 @@ ALTER FUNCTION public.set_vehicle_transition_roles(p_id uuid, p_allowed_roles pu
 COMMENT ON FUNCTION public.set_vehicle_transition_roles(p_id uuid, p_allowed_roles public.user_role[], p_role_ids uuid[]) IS 'Fija la regla de una transición: su lista propia de roles de sistema (allowed_roles; NULL = usar la regla de la fase destino) y sus roles adicionales (no-sistema). Con allowed_roles NULL no admite roles adicionales (22023): no tendrían efecto. Gate: logistics.state_config.write. Dominancia (rbac_role_is_dominated_by_me) sobre cada rol adicional que se agrega o se quita, 42501 con las claves que faltan; el enum no pasa por dominancia (misma columna que update_vehicle_state expone en la fase). Un rol de sistema como adicional lo rechaza el trigger (23514). Idempotente por conjunto; con cambios audita transition_updated. docs/repuestos-y-flujos.md §4.2 (A7).';
 
 --
+-- Name: set_web_queue_person(uuid, boolean, boolean); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.set_web_queue_person(p_user_id uuid, p_is_enabled boolean, p_expected_is_enabled boolean) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_my_role public.user_role;
+  v_target  public.profiles%rowtype;
+  v_current boolean;
+begin
+  perform public.assert_authenticated();
+  perform public.assert_not_blocked();
+
+  v_my_role := public.get_my_role();
+  if v_my_role not in ('admin'::public.user_role, 'owner'::public.user_role) then
+    raise exception 'Sólo el dueño o un admin deciden quién está en la rueda de contactos web.' using errcode = '42501';
+  end if;
+
+  if p_user_id is null then
+    raise exception 'Falta la persona.' using errcode = '22023';
+  end if;
+
+  select * into v_target from public.profiles p where p.id = p_user_id;
+  if not found then
+    raise exception 'Esa persona ya no está en el equipo. Recargá la pantalla.' using errcode = '23503';
+  end if;
+
+  -- El espejo de «profiles: admin editar»: un admin no toca al dueño.
+  if v_my_role = 'admin'::public.user_role and v_target.role = 'owner'::public.user_role then
+    raise exception 'Sólo el dueño cambia su lugar en la rueda.' using errcode = '42501';
+  end if;
+
+  insert into public.web_advisor_queue (advisor_id) values (p_user_id)
+  on conflict (advisor_id) do nothing;
+
+  select q.is_enabled into v_current
+    from public.web_advisor_queue q
+   where q.advisor_id = p_user_id
+     for update;
+
+  -- Ya está como se pide: nada que escribir ni que anotar.
+  if v_current is not distinct from p_is_enabled then
+    return;
+  end if;
+
+  if v_current is distinct from p_expected_is_enabled then
+    raise exception 'La rueda cambió en otra pestaña o por otra persona mientras la editabas. Recargá la pantalla para ver cómo quedó.'
+      using errcode = 'PT409';
+  end if;
+
+  update public.web_advisor_queue q set is_enabled = p_is_enabled where q.advisor_id = p_user_id;
+
+  insert into public.audit_logs (action, actor_id, target_table, target_id, old_data, new_data)
+  values ('web_queue_person_changed', auth.uid(), 'profiles', p_user_id,
+          jsonb_build_object('full_name', v_target.full_name, 'is_enabled', v_current),
+          jsonb_build_object('full_name', v_target.full_name, 'is_enabled', p_is_enabled));
+end;
+$$;
+
+
+ALTER FUNCTION public.set_web_queue_person(p_user_id uuid, p_is_enabled boolean, p_expected_is_enabled boolean) OWNER TO postgres;
+
+--
+-- Name: FUNCTION set_web_queue_person(p_user_id uuid, p_is_enabled boolean, p_expected_is_enabled boolean); Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON FUNCTION public.set_web_queue_person(p_user_id uuid, p_is_enabled boolean, p_expected_is_enabled boolean) IS 'Cambia la excepción de una persona en la rueda de contactos del sitio (web_advisor_queue.is_enabled: NULL «Según su rol», true «Siempre dentro», false «Siempre fuera»). Dueño o admin (42501 si no); un admin no cambia la del dueño (42501). p_expected_is_enabled es lo que leyó la pantalla: si ya cambió, PT409; si ya está como se pide, no escribe ni anota. Persona inexistente: 23503. Vale también para una persona bloqueada (no recibe turnos, pero conserva la excepción). Deja web_queue_person_changed en la bitácora. Ver 20261223121000.';
+
+--
+-- Name: set_web_queue_role(uuid, boolean, boolean); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.set_web_queue_role(p_role_id uuid, p_in_queue boolean, p_expected_in_queue boolean) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+declare
+  v_role    public.roles%rowtype;
+  v_current boolean;
+begin
+  perform public.assert_authenticated();
+  perform public.assert_not_blocked();
+
+  if public.get_my_role() not in ('admin'::public.user_role, 'owner'::public.user_role) then
+    raise exception 'Sólo el dueño o un admin deciden quién está en la rueda de contactos web.' using errcode = '42501';
+  end if;
+
+  if p_role_id is null or p_in_queue is null then
+    raise exception 'Falta el rol o si entra en la rueda.' using errcode = '22023';
+  end if;
+
+  -- Dos pestañas sobre el mismo rol se ordenan acá: la segunda ve lo que dejó la primera.
+  perform pg_advisory_xact_lock(hashtext('web_queue_roles'));
+
+  select * into v_role from public.roles r where r.id = p_role_id;
+  if not found then
+    raise exception 'Ese rol ya no existe (lo borraron). Recargá la pantalla.' using errcode = '23503';
+  end if;
+
+  v_current := exists (select 1 from public.web_queue_roles w where w.role_id = p_role_id);
+
+  -- Ya está como se pide: nada que escribir ni que anotar.
+  if v_current = p_in_queue then
+    return;
+  end if;
+
+  if v_current is distinct from p_expected_in_queue then
+    raise exception 'La rueda cambió en otra pestaña o por otra persona mientras la editabas. Recargá la pantalla para ver cómo quedó.'
+      using errcode = 'PT409';
+  end if;
+
+  if p_in_queue then
+    insert into public.web_queue_roles (role_id) values (p_role_id);
+  else
+    delete from public.web_queue_roles w where w.role_id = p_role_id;
+  end if;
+
+  insert into public.audit_logs (action, actor_id, target_table, target_id, old_data, new_data)
+  values ('web_queue_role_changed', auth.uid(), 'roles', p_role_id,
+          jsonb_build_object('name', v_role.name, 'key', v_role.key, 'in_queue', v_current),
+          jsonb_build_object('name', v_role.name, 'key', v_role.key, 'in_queue', p_in_queue));
+end;
+$$;
+
+
+ALTER FUNCTION public.set_web_queue_role(p_role_id uuid, p_in_queue boolean, p_expected_in_queue boolean) OWNER TO postgres;
+
+--
+-- Name: FUNCTION set_web_queue_role(p_role_id uuid, p_in_queue boolean, p_expected_in_queue boolean); Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON FUNCTION public.set_web_queue_role(p_role_id uuid, p_in_queue boolean, p_expected_in_queue boolean) IS 'Marca o desmarca un rol para la rueda de contactos del sitio (web_queue_roles). Dueño o admin (42501 si no). p_expected_in_queue es lo que leyó la pantalla: si ya cambió, PT409; si ya está como se pide, no escribe ni anota. Rol inexistente: 23503. Deja web_queue_role_changed en la bitácora. Ver 20261223121000.';
+
+--
 -- Name: share_lead(uuid, uuid); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -28937,14 +29075,14 @@ ALTER FUNCTION public.vehicles_set_source_key() OWNER TO postgres;
 
 CREATE FUNCTION public.web_advisor_queue_sync() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO ''
     AS $$
 begin
-  if new.role = 'advisor' then
-    insert into public.web_advisor_queue (advisor_id)
-    values (new.id)
-    on conflict (advisor_id) do nothing;
-  end if;
+  -- Toda persona tiene fila, sea cual sea su rol: is_enabled nace NULL («Según su rol»), así que quien entra con un rol
+  -- marcado ya está en la rueda sin que nadie lo agregue.
+  insert into public.web_advisor_queue (advisor_id)
+  values (new.id)
+  on conflict (advisor_id) do nothing;
   return new;
 end;
 $$;
@@ -29088,9 +29226,9 @@ begin
                q.sort_order
           from public.web_advisor_queue q
           join public.profiles p on p.id = q.advisor_id
-         where q.is_enabled and q.is_available
+          join public.web_queue_membership() m on m.user_id = q.advisor_id and m.is_member
+         where q.is_available
            and p.is_active and not p.is_blocked
-           and p.role = 'advisor'::public.user_role
            and p.public_whatsapp is not null
            and q.advisor_id not in (select c.advisor_id from cadena c where c.advisor_id is not null)
       )
@@ -29279,6 +29417,61 @@ ALTER FUNCTION public.web_purge_old_events() OWNER TO postgres;
 --
 
 COMMENT ON FUNCTION public.web_purge_old_events() IS 'Borra (fila completa) los eventos de medición con más de 12 meses, tal como lo declara /legales/privacidad. web_events no tiene valor de registro pasado ese plazo: es medición agregada de primera parte, sin dato personal. Job de pg_cron (web-purgar-eventos), no tiene ruta caliente. Ver docs/web-publica.md §Retención.';
+
+--
+-- Name: web_queue_membership(uuid); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.web_queue_membership(p_user_id uuid DEFAULT NULL::uuid) RETURNS TABLE(user_id uuid, is_member boolean, reason text, via_role_id uuid, via_role_name text, is_available boolean)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$
+begin
+  perform public.assert_not_blocked();
+
+  return query
+  with roles_de as (
+    -- Los roles base y adicionales de user_roles…
+    select ur.user_id as uid, ur.role_id as rid, ur.is_primary as primario
+      from public.user_roles ur
+    union
+    -- …y el rol de sistema de profiles.role, que cuenta aunque le faltara su fila en user_roles.
+    select p.id, r.id, true
+      from public.profiles p
+      join public.roles r on r.key = p.role::text and r.is_system
+  ),
+  por_rol as (
+    -- Un rol marcado por persona, para decir «dentro por su rol X»: primero el base, después el de mayor sort_order.
+    select distinct on (rd.uid) rd.uid, r.id as rid, r.name as rname
+      from roles_de rd
+      join public.web_queue_roles w on w.role_id = rd.rid
+      join public.roles r on r.id = rd.rid
+     order by rd.uid, rd.primario desc, r.sort_order desc, r.name, r.id
+  )
+  select p.id,
+         coalesce(q.is_enabled, pr.uid is not null),
+         case when q.is_enabled then 'manual_in'
+              when not q.is_enabled then 'manual_out'
+              when pr.uid is not null then 'role'
+              else 'no_role' end,
+         pr.rid,
+         pr.rname,
+         coalesce(q.is_available, true)
+    from public.profiles p
+    left join public.web_advisor_queue q on q.advisor_id = p.id
+    left join por_rol pr on pr.uid = p.id
+   where p_user_id is null or p.id = p_user_id;
+end;
+$$;
+
+
+ALTER FUNCTION public.web_queue_membership(p_user_id uuid) OWNER TO postgres;
+
+--
+-- Name: FUNCTION web_queue_membership(p_user_id uuid); Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON FUNCTION public.web_queue_membership(p_user_id uuid) IS 'La regla de la rueda de contactos del sitio, en un solo lugar. Una fila por perfil (o sólo la de p_user_id): is_member = la excepción de web_advisor_queue.is_enabled si la hay (reason manual_in / manual_out); si no, alguno de sus roles (user_roles, más el rol de sistema de profiles.role) está en web_queue_roles (reason role, con el rol en via_role_*: primero el base, después el de mayor sort_order, y por nombre) o no (no_role). No mira cuenta activa, bloqueo, WhatsApp ni is_available: eso lo piden el reparto y puede_recibir de web_queue_status. La usan web.solicitar_asesor (pasos 7 y 8), web_expire_stale_requests, web_queue_status y /perfil. Una sentencia de conjuntos sobre el equipo y su catálogo de roles (decenas de filas, acotadas por diseño). Ver 20261223121000.';
 
 --
 -- Name: web_slugify(text); Type: FUNCTION; Schema: public; Owner: postgres
@@ -29798,11 +29991,11 @@ begin
       from public.web_contact_requests r
       join public.profiles p on p.id = r.advisor_id
       join public.web_advisor_queue q on q.advisor_id = r.advisor_id
+      join public.web_queue_membership() m on m.user_id = q.advisor_id and m.is_member
      where r.visitor_token = p_visitor_token
        and r.status in ('assigned','contacted')
        and r.assigned_at > v_now - make_interval(days => v_settings.sticky_days)
        and p.is_active and not p.is_blocked and p.public_whatsapp is not null
-       and q.is_enabled
      order by r.assigned_at desc
      limit 1;
   end if;
@@ -29825,9 +30018,9 @@ begin
                q.sort_order
           from public.web_advisor_queue q
           join public.profiles p on p.id = q.advisor_id
-         where q.is_enabled and q.is_available
+          join public.web_queue_membership() m on m.user_id = q.advisor_id and m.is_member
+         where q.is_available
            and p.is_active and not p.is_blocked
-           and p.role = 'advisor'::public.user_role
            and p.public_whatsapp is not null
       ) c
      order by
@@ -35613,7 +35806,7 @@ COMMENT ON COLUMN public.visited_items.entity_id IS 'Id de la entidad segun kind
 
 CREATE TABLE public.web_advisor_queue (
     advisor_id uuid NOT NULL,
-    is_enabled boolean DEFAULT true NOT NULL,
+    is_enabled boolean,
     is_available boolean DEFAULT true NOT NULL,
     max_open_requests integer,
     sort_order integer DEFAULT 0 NOT NULL,
@@ -35633,19 +35826,19 @@ ALTER TABLE public.web_advisor_queue OWNER TO postgres;
 -- Name: TABLE web_advisor_queue; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON TABLE public.web_advisor_queue IS 'Quién está en la rueda de turnos del sitio público y en qué posición. Tabla aparte de profiles a propósito: profiles es la tabla caliente del CRM y esta se escribe en cada clic de un anónimo. Se puebla sola por trigger cuando nace un asesor.';
+COMMENT ON TABLE public.web_advisor_queue IS 'Una fila por persona del equipo: su excepción en la rueda de turnos del sitio (is_enabled), su disponibilidad (is_available), cupo, puntero y contadores. Quién está en la rueda lo dice web_queue_membership(). Tabla aparte de profiles a propósito: profiles es la tabla caliente del CRM y esta se escribe en cada clic de un anónimo. La fila la crea el trigger de perfil (web_advisor_queue_sync) para toda persona. Ver 20261223121000.';
 
 --
 -- Name: COLUMN web_advisor_queue.is_enabled; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON COLUMN public.web_advisor_queue.is_enabled IS 'Lo decide admin/owner: si el asesor participa o no del reparto automático. Un asesor con is_enabled = false sigue recibiendo contactos DIRECTOS desde su perfil público.';
+COMMENT ON COLUMN public.web_advisor_queue.is_enabled IS 'La excepción de la persona en la rueda de contactos del sitio. NULL = «Según su rol» (dentro si alguno de sus roles, base o adicional, está en web_queue_roles); true = «Siempre dentro»; false = «Siempre fuera». La escriben sólo el dueño o un admin, por set_web_queue_person() (con bitácora); un admin no cambia la del dueño. La regla vive en web_queue_membership(). Quien está fuera sigue recibiendo contactos DIRECTOS desde su perfil público. Ver 20261223121000.';
 
 --
 -- Name: COLUMN web_advisor_queue.is_available; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON COLUMN public.web_advisor_queue.is_available IS 'Lo decide el propio asesor (un switch en su perfil del CRM). Para irse a almorzar sin que admin tenga que tocar nada.';
+COMMENT ON COLUMN public.web_advisor_queue.is_available IS 'Lo decide la propia persona (el interruptor de /perfil, que ve quien está en la rueda): para irse a almorzar sin que nadie más tenga que tocar nada. Es lo único de la fila que authenticated puede escribir (GRANT de columna).';
 
 --
 -- Name: COLUMN web_advisor_queue.max_open_requests; Type: COMMENT; Schema: public; Owner: postgres
@@ -35893,6 +36086,24 @@ ALTER VIEW public.web_funnel_diario OWNER TO postgres;
 COMMENT ON VIEW public.web_funnel_diario IS 'Embudo por día en hora de Bolivia. Agrupar en America/La_Paz y no en UTC importa: en UTC-4 un día "cierra" a las 20:00 hora local y los números de la tarde se van al día siguiente.';
 
 --
+-- Name: web_queue_roles; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.web_queue_roles (
+    role_id uuid NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+ALTER TABLE public.web_queue_roles OWNER TO postgres;
+
+--
+-- Name: TABLE web_queue_roles; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON TABLE public.web_queue_roles IS 'Roles marcados para la rueda de contactos del sitio: una fila por rol marcado. Quien tiene uno de estos roles (base o adicional) y no tiene excepción en web_advisor_queue.is_enabled está en la rueda (web_queue_membership()). Se escribe sólo por set_web_queue_role() (dueño o admin, con bitácora). Un rol borrado se lleva su marca (ON DELETE CASCADE). Es el catálogo de roles: decenas de filas, acotada por diseño. Ver 20261223121000.';
+
+--
 -- Name: web_settings; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -36020,10 +36231,16 @@ CREATE VIEW public.web_queue_status WITH (security_invoker='true') AS
         CASE
             WHEN (q.assigned_total = 0) THEN NULL::numeric
             ELSE round(((100.0 * (q.contacted_total)::numeric) / (q.assigned_total)::numeric), 1)
-        END AS tasa_contacto_pct
-   FROM (public.web_advisor_queue q
+        END AS tasa_contacto_pct,
+    p.is_blocked,
+    m.is_member AS en_rueda,
+    m.reason AS motivo,
+    m.via_role_name AS rol_rueda,
+    (m.is_member AND (NOT p.is_blocked) AND (p.public_whatsapp IS NOT NULL) AND q.is_available) AS puede_recibir
+   FROM ((public.web_advisor_queue q
      JOIN public.profiles p ON ((p.id = q.advisor_id)))
-  WHERE (p.is_active AND (NOT p.is_blocked));
+     JOIN public.web_queue_membership() m(user_id, is_member, reason, via_role_id, via_role_name, is_available) ON ((m.user_id = q.advisor_id)))
+  WHERE p.is_active;
 
 
 ALTER VIEW public.web_queue_status OWNER TO postgres;
@@ -36032,7 +36249,7 @@ ALTER VIEW public.web_queue_status OWNER TO postgres;
 -- Name: VIEW web_queue_status; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON VIEW public.web_queue_status IS 'Tablero de la cola para /configuracion y para el dashboard del dueño. tasa_contacto_pct es la métrica que importa: un asesor con 40 asignados y 12 contactados está dejando ir clientes, y eso no se ve en ninguna otra pantalla del CRM.';
+COMMENT ON VIEW public.web_queue_status IS 'Tablero de la cola para /configuracion/cola-web: una fila por persona activa (bloqueadas incluidas). en_rueda / motivo / rol_rueda salen de web_queue_membership(); puede_recibir = en la rueda, sin bloquear, con WhatsApp público y disponible (lo que pide el reparto, sin contar el cupo). tasa_contacto_pct es de por vida: la pantalla mide la tasa desde CONTACT_RATE_MEASURABLE_SINCE. Ver 20261223121000.';
 
 --
 -- Name: web_testimonials; Type: TABLE; Schema: public; Owner: postgres
@@ -38142,6 +38359,13 @@ ALTER TABLE ONLY public.web_events
 
 ALTER TABLE ONLY public.web_faqs
     ADD CONSTRAINT web_faqs_pkey PRIMARY KEY (id);
+
+--
+-- Name: web_queue_roles web_queue_roles_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.web_queue_roles
+    ADD CONSTRAINT web_queue_roles_pkey PRIMARY KEY (role_id);
 
 --
 -- Name: web_settings web_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
@@ -44217,6 +44441,13 @@ ALTER TABLE ONLY public.web_contact_requests
     ADD CONSTRAINT web_contact_requests_vehicle_id_fkey FOREIGN KEY (vehicle_id) REFERENCES public.vehicles(id) ON DELETE SET NULL;
 
 --
+-- Name: web_queue_roles web_queue_roles_role_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.web_queue_roles
+    ADD CONSTRAINT web_queue_roles_role_id_fkey FOREIGN KEY (role_id) REFERENCES public.roles(id) ON DELETE CASCADE;
+
+--
 -- Name: web_settings web_settings_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -48354,16 +48585,16 @@ CREATE POLICY "vr: leer" ON public.vehicle_reservations FOR SELECT TO authentica
 ALTER TABLE public.web_advisor_queue ENABLE ROW LEVEL SECURITY;
 
 --
--- Name: web_advisor_queue web_advisor_queue: admin/owner gestionar; Type: POLICY; Schema: public; Owner: postgres
---
-
-CREATE POLICY "web_advisor_queue: admin/owner gestionar" ON public.web_advisor_queue TO authenticated USING ((public.get_my_role() = ANY (ARRAY['admin'::public.user_role, 'owner'::public.user_role]))) WITH CHECK ((public.get_my_role() = ANY (ARRAY['admin'::public.user_role, 'owner'::public.user_role])));
-
---
 -- Name: web_advisor_queue web_advisor_queue: asesor cambia su disponibilidad; Type: POLICY; Schema: public; Owner: postgres
 --
 
 CREATE POLICY "web_advisor_queue: asesor cambia su disponibilidad" ON public.web_advisor_queue FOR UPDATE TO authenticated USING ((advisor_id = auth.uid())) WITH CHECK ((advisor_id = auth.uid()));
+
+--
+-- Name: POLICY "web_advisor_queue: asesor cambia su disponibilidad" ON web_advisor_queue; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON POLICY "web_advisor_queue: asesor cambia su disponibilidad" ON public.web_advisor_queue IS 'Cada persona cambia su propia fila, y por el GRANT de columna sólo is_available (la tarjeta de /perfil y el aviso «estás en pausa»). is_enabled, el cupo y los contadores no se escriben por la API: la excepción es de set_web_queue_person() y lo demás de las funciones del reparto. Ver 20261223121000.';
 
 --
 -- Name: web_advisor_queue web_advisor_queue: leer autenticado; Type: POLICY; Schema: public; Owner: postgres
@@ -48490,6 +48721,24 @@ CREATE POLICY "web_faqs: leer autenticado" ON public.web_faqs FOR SELECT TO auth
 --
 
 CREATE POLICY "web_faqs: no bloqueado" ON public.web_faqs AS RESTRICTIVE TO authenticated USING (((( SELECT public.caller_is_blocked() AS caller_is_blocked))::integer <> 1));
+
+--
+-- Name: web_queue_roles; Type: ROW SECURITY; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.web_queue_roles ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: web_queue_roles web_queue_roles: leer autenticado; Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "web_queue_roles: leer autenticado" ON public.web_queue_roles FOR SELECT TO authenticated USING (true);
+
+--
+-- Name: web_queue_roles web_queue_roles: no bloqueado (leer); Type: POLICY; Schema: public; Owner: postgres
+--
+
+CREATE POLICY "web_queue_roles: no bloqueado (leer)" ON public.web_queue_roles AS RESTRICTIVE FOR SELECT TO authenticated USING (((( SELECT public.caller_is_blocked() AS caller_is_blocked))::integer <> 1));
 
 --
 -- Name: web_settings; Type: ROW SECURITY; Schema: public; Owner: postgres
@@ -52080,6 +52329,22 @@ GRANT ALL ON FUNCTION public.set_vehicle_transition_roles(p_id uuid, p_allowed_r
 GRANT ALL ON FUNCTION public.set_vehicle_transition_roles(p_id uuid, p_allowed_roles public.user_role[], p_role_ids uuid[]) TO service_role;
 
 --
+-- Name: FUNCTION set_web_queue_person(p_user_id uuid, p_is_enabled boolean, p_expected_is_enabled boolean); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.set_web_queue_person(p_user_id uuid, p_is_enabled boolean, p_expected_is_enabled boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.set_web_queue_person(p_user_id uuid, p_is_enabled boolean, p_expected_is_enabled boolean) TO authenticated;
+GRANT ALL ON FUNCTION public.set_web_queue_person(p_user_id uuid, p_is_enabled boolean, p_expected_is_enabled boolean) TO service_role;
+
+--
+-- Name: FUNCTION set_web_queue_role(p_role_id uuid, p_in_queue boolean, p_expected_in_queue boolean); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.set_web_queue_role(p_role_id uuid, p_in_queue boolean, p_expected_in_queue boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.set_web_queue_role(p_role_id uuid, p_in_queue boolean, p_expected_in_queue boolean) TO authenticated;
+GRANT ALL ON FUNCTION public.set_web_queue_role(p_role_id uuid, p_in_queue boolean, p_expected_in_queue boolean) TO service_role;
+
+--
 -- Name: FUNCTION share_lead(p_lead_id uuid, p_advisor_id uuid); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -52703,6 +52968,14 @@ GRANT ALL ON FUNCTION public.web_partir_nombre_vehiculo(p_name text) TO service_
 REVOKE ALL ON FUNCTION public.web_purge_old_events() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.web_purge_old_events() TO authenticated;
 GRANT ALL ON FUNCTION public.web_purge_old_events() TO service_role;
+
+--
+-- Name: FUNCTION web_queue_membership(p_user_id uuid); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION public.web_queue_membership(p_user_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.web_queue_membership(p_user_id uuid) TO authenticated;
+GRANT ALL ON FUNCTION public.web_queue_membership(p_user_id uuid) TO service_role;
 
 --
 -- Name: FUNCTION web_slugify(p_text text); Type: ACL; Schema: public; Owner: postgres
@@ -54180,9 +54453,14 @@ GRANT ALL ON TABLE public.visited_items TO service_role;
 -- Name: TABLE web_advisor_queue; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT MAINTAIN ON TABLE public.web_advisor_queue TO anon;
-GRANT ALL ON TABLE public.web_advisor_queue TO authenticated;
 GRANT ALL ON TABLE public.web_advisor_queue TO service_role;
+GRANT SELECT ON TABLE public.web_advisor_queue TO authenticated;
+
+--
+-- Name: COLUMN web_advisor_queue.is_available; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT UPDATE(is_available) ON TABLE public.web_advisor_queue TO authenticated;
 
 --
 -- Name: TABLE web_article_categories; Type: ACL; Schema: public; Owner: postgres
@@ -54240,6 +54518,13 @@ GRANT ALL ON TABLE public.web_funnel_diario TO authenticated;
 GRANT ALL ON TABLE public.web_funnel_diario TO service_role;
 
 --
+-- Name: TABLE web_queue_roles; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT ALL ON TABLE public.web_queue_roles TO service_role;
+GRANT SELECT ON TABLE public.web_queue_roles TO authenticated;
+
+--
 -- Name: TABLE web_settings; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -54251,7 +54536,6 @@ GRANT ALL ON TABLE public.web_settings TO service_role;
 -- Name: TABLE web_queue_status; Type: ACL; Schema: public; Owner: postgres
 --
 
-GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.web_queue_status TO anon;
 GRANT ALL ON TABLE public.web_queue_status TO authenticated;
 GRANT ALL ON TABLE public.web_queue_status TO service_role;
 

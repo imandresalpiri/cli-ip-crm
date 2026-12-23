@@ -45,6 +45,7 @@ import type { BloqueoApiProbeSnapshot } from './bloqueo-api-probe'
 import type { BloqueoSesionesProbeSnapshot } from './bloqueo-sesiones-probe'
 import type { InvitacionesProbeSnapshot } from './invitaciones-probe'
 import type { PerfilPublicoProbeSnapshot } from './perfil-publico-probe'
+import type { RuedaWebProbeSnapshot } from './rueda-web-probe'
 import type { PartQuotesProbeSnapshot } from './part-quotes-probe'
 import type { PartItemCrudProbeSnapshot } from './part-item-crud-probe'
 import type { VehicleNotesProbeSnapshot } from './vehicle-notes-probe'
@@ -399,6 +400,8 @@ export interface SchemaSnapshot {
   invitacionesProbe: InvitacionesProbeSnapshot
   /** Cualquier rol en web.asesores, el contacto directo y el portal (cargo «Asesor»), y quién cambia `is_public_profile`. */
   perfilPublicoProbe: PerfilPublicoProbeSnapshot
+  /** La rueda de contactos web por rol y por persona: la regla, el turno, la reasignación, las RPC y los permisos de la cola. */
+  ruedaWebProbe: RuedaWebProbeSnapshot
   /** B11: el aviso «repuestos en curso» en la papelera — la vista previa, el asesor, el lote y lo que no cambió. */
   trashPartsProbe: TrashPartsProbeSnapshot
   /** Columnas de `public` que guardan un path o una URL de storage. */
@@ -791,6 +794,11 @@ export function invitacionesProbe(): InvitacionesProbeSnapshot {
 /** El perfil público de cualquier rol (vista, contacto directo, portal) y el candado de la RLS, por comportamiento. */
 export function perfilPublicoProbe(): PerfilPublicoProbeSnapshot {
   return loadSnapshot().perfilPublicoProbe
+}
+
+/** La rueda de contactos web por rol y por persona (regla, turno, reasignación, RPC y permisos), por comportamiento. */
+export function ruedaWebProbe(): RuedaWebProbeSnapshot {
+  return loadSnapshot().ruedaWebProbe
 }
 
 /** T1: la oferta de transporte de un flujo, por comportamiento. */

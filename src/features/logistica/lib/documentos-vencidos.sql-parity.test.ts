@@ -206,6 +206,7 @@ describe('la migración', () => {
     // Y 20261105138000_dealer_filtros_ficha.sql sólo redefine search_dealer_vehicles (los filtros de ficha), crea dealer_filter_facets y suma índices a dealer_vehicles: INVOKER de sólo lectura (ni logística ni papelera).
     // Y 20261222120000_web_sin_subastas_cerradas.sql sólo crea un índice parcial de vehicles y redefine la vista web.vehiculos_usa (ni logística ni papelera).
     // Y 20261222130000_perfil_publico_cualquier_rol.sql sólo redefine web.asesores, web.solicitar_asesor, web.portal_snapshot y la política «profiles: editar propio» (ni logística ni papelera).
+    // Y 20261223120000_log_action_rueda_web.sql sólo suma dos valores a log_action, y 20261223121000_rueda_web_por_rol_y_persona.sql sólo toca la rueda de contactos web (web_advisor_queue, web_queue_roles, web.solicitar_asesor, web_expire_stale_requests, web_queue_status y dos RPC): ni logística ni papelera.
     expect(files.slice(at + 1)).toEqual([
       ...PASO_5,
       AVISO_VENCIDOS,
@@ -241,6 +242,8 @@ describe('la migración', () => {
       '20261106131000_alta_por_invitacion.sql',
       '20261222120000_web_sin_subastas_cerradas.sql',
       '20261222130000_perfil_publico_cualquier_rol.sql',
+      '20261223120000_log_action_rueda_web.sql',
+      '20261223121000_rueda_web_por_rol_y_persona.sql',
     ])
     expect(migration.match(/^BEGIN;$/gm)).toHaveLength(1)
     expect(migration.match(/^COMMIT;$/gm)).toHaveLength(1)

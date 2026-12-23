@@ -136,6 +136,7 @@ ALTER TABLE public.web_articles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.web_contact_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.web_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.web_faqs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.web_queue_roles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.web_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.web_testimonials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE storage.buckets ENABLE ROW LEVEL SECURITY;
@@ -4031,14 +4032,6 @@ CREATE POLICY "visited_items: no bloqueado"
   TO authenticated
   USING (((( SELECT caller_is_blocked() AS caller_is_blocked))::integer <> 1));
 
-CREATE POLICY "web_advisor_queue: admin/owner gestionar"
-  ON public.web_advisor_queue
-  AS PERMISSIVE
-  FOR ALL
-  TO authenticated
-  USING ((get_my_role() = ANY (ARRAY['admin'::user_role, 'owner'::user_role])))
-  WITH CHECK ((get_my_role() = ANY (ARRAY['admin'::user_role, 'owner'::user_role])));
-
 CREATE POLICY "web_advisor_queue: asesor cambia su disponibilidad"
   ON public.web_advisor_queue
   AS PERMISSIVE
@@ -4160,6 +4153,20 @@ CREATE POLICY "web_faqs: no bloqueado"
   ON public.web_faqs
   AS RESTRICTIVE
   FOR ALL
+  TO authenticated
+  USING (((( SELECT caller_is_blocked() AS caller_is_blocked))::integer <> 1));
+
+CREATE POLICY "web_queue_roles: leer autenticado"
+  ON public.web_queue_roles
+  AS PERMISSIVE
+  FOR SELECT
+  TO authenticated
+  USING (true);
+
+CREATE POLICY "web_queue_roles: no bloqueado (leer)"
+  ON public.web_queue_roles
+  AS RESTRICTIVE
+  FOR SELECT
   TO authenticated
   USING (((( SELECT caller_is_blocked() AS caller_is_blocked))::integer <> 1));
 
