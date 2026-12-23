@@ -108,8 +108,9 @@ limpian; una letra se rechaza. Vacío es `null` en las dos. Un asesor con
 mensaje que Equipo, que se lee en la barra) — la decisión usa el rol y el
 estado que tiene la base, no lo que mande el cliente. `updatePublicProfile`
 (Equipo) escribe `social_wa = public_whatsapp` para que los dos lados no se
-separen. Es lo que permite que un asesor cumpla desde acá el requisito
-«Falta el WhatsApp público».
+separen. Es lo que permite que cualquiera con perfil público, de cualquier rol,
+cumpla desde acá el requisito «Falta el WhatsApp público»; a esa persona la
+pista del campo le dice que es el número que usa el sitio (`whatsappHint`).
 
 La barra reserva `lg:pr-20` a su derecha: desde 1024px la burbuja del chat
 (`chat/components/widget/chat-widget-bubble.tsx`, `fixed right-6 bottom-6`)

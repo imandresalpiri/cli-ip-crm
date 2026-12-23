@@ -26,21 +26,20 @@ describe('whatsappFieldValue', () => {
 
 describe('whatsappHint', () => {
   it('dice el formato real: país, 8 a 15 dígitos y que se limpia solo', () => {
-    const hint = whatsappHint('admin')
+    const hint = whatsappHint(false)
     expect(hint).toContain('código de país')
     expect(hint).toContain('8 a 15 dígitos')
     expect(hint).toContain('espacios y guiones se limpian solos')
   })
 
-  it('al asesor le dice que es el número que usa el sitio', () => {
-    expect(whatsappHint('advisor')).toContain(
+  it('a quien tiene perfil público le dice que es el número que usa el sitio', () => {
+    expect(whatsappHint(true)).toContain(
       'Es el número que usa el sitio para contactarte.',
     )
   })
 
-  it('a los demás roles no se lo dice: el sitio no los lista', () => {
-    expect(whatsappHint('admin')).not.toContain('usa el sitio')
-    expect(whatsappHint('owner')).not.toContain('usa el sitio')
+  it('sin perfil público no se lo dice: el sitio no lo muestra', () => {
+    expect(whatsappHint(false)).not.toContain('usa el sitio')
   })
 })
 

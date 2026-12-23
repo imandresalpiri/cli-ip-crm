@@ -616,7 +616,7 @@ export function ProfileSocialForm({
           defaultValue={whatsappFieldValue(profile)}
           prefix="wa.me/"
           placeholder="+59171234567"
-          hint={whatsappHint(profile.role)}
+          hint={whatsappHint(profile.is_public_profile)}
           linkValue={whatsappLinkValue}
           onDirty={() => markDirty('WhatsApp')}
         />
