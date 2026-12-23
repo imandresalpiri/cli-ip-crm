@@ -1,6 +1,6 @@
 {
   "$comment": "AUTO-GENERADO por `pnpm gen:sql-snapshot` desde el catálogo de Postgres. No editar a mano. Qué entra acá lo decide test/sql-parity/manifest.ts.",
-  "migrationsDigest": "sha256:a9636dc6399962978d5787abb615cf4cca37973852658edaabf89d19f7294cb1",
+  "migrationsDigest": "sha256:e12086e71788dca7df50a0ba212d7fd4addc3dc415a9eb7eb944031438b49088",
   "migrationFiles": [
     "20261007120000_esquema.sql",
     "20261007120001_datos_de_referencia.sql",
@@ -44,7 +44,8 @@
     "20261106120000_total_dealer_sin_aprox.sql",
     "20261106130000_log_action_invitaciones.sql",
     "20261106131000_alta_por_invitacion.sql",
-    "20261222120000_web_sin_subastas_cerradas.sql"
+    "20261222120000_web_sin_subastas_cerradas.sql",
+    "20261222130000_perfil_publico_cualquier_rol.sql"
   ],
   "functions": {
     "_accept_team_invitation": {
@@ -40188,6 +40189,34 @@
       "anon/team_invitation_mark_sent": "false",
       "anon/auth_users_require_invitation": "false",
       "anon/accept_team_invitation_on_confirm": "false"
+    }
+  },
+  "perfilPublicoProbe": {
+    "cells": {
+      "vista/admin": "sale:Asesor",
+      "vista/owner": "sale:Asesor",
+      "portal/cargo": "Asesor",
+      "directo/admin": "directo:true cargo:Asesor mismo-handle:true",
+      "directo/owner": "directo:true cargo:Asesor mismo-handle:true",
+      "vista/advisor": "sale:Asesor",
+      "directo/advisor": "directo:true cargo:Asesor mismo-handle:true",
+      "vista/cambia-rol": "sale:Asesor",
+      "directo/bloqueado": "directo:false cargo:null mismo-handle:false",
+      "portal/es-el-admin": "true",
+      "vista/falta/handle": "no sale",
+      "rls/admin-se-prende": "ok",
+      "rls/asesor-se-apaga": "err:42501",
+      "rls/dueno-se-prende": "ok",
+      "directo/sin-whatsapp": "directo:false cargo:null mismo-handle:false",
+      "rls/asesor-se-prende": "err:42501",
+      "vista/falta/whatsapp": "no sale",
+      "rls/admin-sobre-dueno": "null",
+      "vista/falta/is_active": "no sale",
+      "rls/dueno-prende-admin": "ok",
+      "rls/admin-prende-asesor": "ok",
+      "rls/asesor-edita-su-bio": "ok",
+      "vista/falta/not_blocked": "no sale",
+      "vista/falta/is_public_profile": "no sale"
     }
   },
   "storageColumns": [

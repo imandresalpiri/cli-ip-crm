@@ -18,7 +18,11 @@ import { readMigration, webRevalidateProfilesProbe } from './catalog'
 const FILE = '20261009120000_web_revalidate_profiles.sql'
 const migration = readMigration(FILE)
 
-/** Lo que leen web.asesores (SELECT + WHERE) y web.guias (SELECT + JOIN), por pg_get_viewdef. */
+/**
+ * Lo que leen web.asesores (SELECT + WHERE) y web.guias (SELECT + JOIN), por pg_get_viewdef. Desde 20261222130000 la vista
+ * ya no lee `role` ni `public_title`; siguen avisando a propósito (una revalidación de más, sin costo, frente a otra pieza
+ * que tocar y revertir en el trigger).
+ */
 const LISTED = [
   'id',
   'handle',

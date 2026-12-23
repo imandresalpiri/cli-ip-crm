@@ -44,6 +44,7 @@ import type { CatalogBlockedProbeSnapshot } from './catalog-blocked-probe'
 import type { BloqueoApiProbeSnapshot } from './bloqueo-api-probe'
 import type { BloqueoSesionesProbeSnapshot } from './bloqueo-sesiones-probe'
 import type { InvitacionesProbeSnapshot } from './invitaciones-probe'
+import type { PerfilPublicoProbeSnapshot } from './perfil-publico-probe'
 import type { PartQuotesProbeSnapshot } from './part-quotes-probe'
 import type { PartItemCrudProbeSnapshot } from './part-item-crud-probe'
 import type { VehicleNotesProbeSnapshot } from './vehicle-notes-probe'
@@ -396,6 +397,8 @@ export interface SchemaSnapshot {
   bloqueoSesionesProbe: BloqueoSesionesProbeSnapshot
   /** Alta sólo por invitación: el rol sale de la invitación, el dominio de roles, la segunda pared de auth.users y aceptar. */
   invitacionesProbe: InvitacionesProbeSnapshot
+  /** Cualquier rol en web.asesores, el contacto directo y el portal (cargo «Asesor»), y quién cambia `is_public_profile`. */
+  perfilPublicoProbe: PerfilPublicoProbeSnapshot
   /** B11: el aviso «repuestos en curso» en la papelera — la vista previa, el asesor, el lote y lo que no cambió. */
   trashPartsProbe: TrashPartsProbeSnapshot
   /** Columnas de `public` que guardan un path o una URL de storage. */
@@ -783,6 +786,11 @@ export function bloqueoSesionesProbe(): BloqueoSesionesProbeSnapshot {
 /** El alta sólo por invitación, medida por comportamiento (invitar, aceptar, revocar y la segunda pared de auth.users). */
 export function invitacionesProbe(): InvitacionesProbeSnapshot {
   return loadSnapshot().invitacionesProbe
+}
+
+/** El perfil público de cualquier rol (vista, contacto directo, portal) y el candado de la RLS, por comportamiento. */
+export function perfilPublicoProbe(): PerfilPublicoProbeSnapshot {
+  return loadSnapshot().perfilPublicoProbe
 }
 
 /** T1: la oferta de transporte de un flujo, por comportamiento. */
