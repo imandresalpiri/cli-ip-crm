@@ -231,9 +231,10 @@ Cobertura: `actions/password-actions.test.ts`, `lib/password.test.ts` y `e2e/aut
 
 - **Ruta pública `/u/[handle]`**: no existe en este repo. Si se construye,
   `HandleChip` es el lugar natural para agregar el link de vuelta. Las
-  columnas `public_*` de `profiles` (`is_public_profile`, `public_title`,
+  columnas `public_*` de `profiles` (`is_public_profile`,
   `public_specialties`, `public_started_at`, `public_whatsapp`,
-  `public_sort_order`) sí se usan: las carga Equipo
+  `public_sort_order`) sí se usan (`public_title` no: el sitio dice siempre
+  «Asesor»): las carga Equipo
   (`configuracion/components/equipo/public-profile-*`) y las lee el sitio por
   `web.asesores` y `web.guias` (`docs/web-publica.md`); desde acá se edita sólo
   `public_whatsapp`, a través del campo WhatsApp de «Redes y contacto».

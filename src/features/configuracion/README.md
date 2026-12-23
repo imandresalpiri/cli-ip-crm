@@ -116,9 +116,11 @@ están en [`DECISIONES.md`](../../../docs/DECISIONES.md) › «Base, RLS y permi
 - Reenviar manda el correo y **después** lo registra. Revocar borra el usuario de Auth; si eso falla se avisa, pero el enlace ya
   no sirve. La lista se pagina (`?invitaciones=N`).
 
-**Perfil público** (`setPublicProfile`, `updatePublicProfile`, reglas en `lib/public-profile.ts`): prender el de un asesor exige
-usuario y WhatsApp (lo decide el servidor leyendo la fila); apagar nunca se bloquea. No revalidan el sitio: lo hace
-`trg_profiles_revalidate`.
+**Perfil público** (`setPublicProfile`, `updatePublicProfile`, reglas en `lib/public-profile.ts`): de cualquier rol; aparece en
+`web.asesores` con interruptor, usuario y WhatsApp, siempre como «Asesor» (sin campo «Cargo»). Prender el de un asesor exige
+usuario y WhatsApp (lo decide el servidor leyendo la fila); otro rol se prende sin ellos y sólo firma guías; apagar nunca se
+bloquea. Lo cambian el dueño y el admin, que no toca el del dueño (`publicProfileEditLock`, espejo de la RLS); nadie más, ni
+el propio («profiles: editar propio» da 42501). No revalidan el sitio: lo hace `trg_profiles_revalidate`.
 
 ## Puertos (`/configuracion/puertos`)
 
