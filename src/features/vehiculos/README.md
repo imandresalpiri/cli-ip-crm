@@ -24,7 +24,7 @@ Lo que otras features toman de acá:
 - `VehicleCombobox` (`components/subs/`): `chat`, `leads`, `logistica` y `repuestos`. Admite `excludeIds` y una fuente `search`
   propia (`logistica` ofrece sólo vehículos en una fase activa).
 - `VehicleQuickDrawer` y `VehicleQuickDrawerBody`: `chat`, `cotizaciones` y `logistica`.
-- `CotizacionesTab`: las fichas de China y Oficina (la compone la página) y la ficha dealer de `catalogo`.
+- `CotizacionesTab`: las fichas de China, Oficina y dealer de `catalogo` (la compone cada página, como sección).
 - La papelera (`lib/trash.ts`, `actions/trash-actions.ts`, `components/trash/`): `catalogo` y `cotizaciones`.
 - Alta, lookups, scrape, mezcla y clave de origen: `cotizaciones`. `getVehicleMargin`: `dashboard`. `lib/state-targets.ts`:
   `configuracion`. Documentos y queries logísticas de la ficha: `logistica`.

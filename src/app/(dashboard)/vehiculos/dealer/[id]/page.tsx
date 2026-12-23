@@ -1,17 +1,25 @@
 import { notFound } from 'next/navigation'
-import { Info, Tag } from 'lucide-react'
+import { FileText, Info } from 'lucide-react'
 import { requireProfile } from '@/features/auth/lib/auth'
 import { getPerspective } from '@/lib/layout/perspective'
 import { BackLink } from '@/components/ui/back-link'
 import { MarkVisited } from '@/components/ui/mark-visited'
 import { OriginTag } from '@/components/ui/origin-tag'
-import { AccordionSection } from '@/components/ui/accordion-section'
-import { fmtDateTime } from '@/lib/dates'
+import {
+  DetailHeader,
+  DetailShell,
+  type DetailSectionItem,
+} from '@/components/detail-page'
 import { RETURN_TO_PARAM, sanitizeReturnTo } from '@/lib/return-to'
 import { getDealerVehicle } from '@/features/catalogo/queries/dealer-vehicles'
 import { getDealerQuotesContext } from '@/features/catalogo/queries/dealer-quotes-context'
 import { dealerTypeLabel } from '@/features/catalogo/lib/dealer-type-label'
-import { DealerVehicleDetailView } from '@/features/catalogo/components/dealer-vehicle-detail-view'
+import { CatalogPhotos } from '@/features/catalogo/components/vehicle-detail/catalog-photos'
+import { DealerEditorProvider } from '@/features/catalogo/components/dealer-vehicle-detail/dealer-editor-provider'
+import { DealerHeaderActions } from '@/features/catalogo/components/dealer-vehicle-detail/dealer-header-actions'
+import { DealerPriceCard } from '@/features/catalogo/components/dealer-vehicle-detail/dealer-price-card'
+import { DealerSummarySection } from '@/features/catalogo/components/dealer-vehicle-detail/dealer-summary-section'
+import { CotizacionesTab } from '@/features/vehiculos/components/vehicle-detail-sections/cotizaciones-tab'
 import { isQuotingReady } from '@/features/cotizaciones/queries/new-quote'
 
 export const dynamic = 'force-dynamic'
@@ -41,6 +49,34 @@ export default async function DealerVehicleDetailPage({
   }
   const vehicle = detail.vehicle
 
+  // Las fichas dealer no salen al sitio público: no hay «Vitrina».
+  const sections: DetailSectionItem[] = [
+    {
+      key: 'resumen',
+      label: 'Resumen',
+      icon: <Info size={15} />,
+      content: <DealerSummarySection detail={detail} />,
+    },
+    {
+      key: 'cotizaciones',
+      label: 'Cotizaciones',
+      icon: <FileText size={15} />,
+      lazy: true,
+      content: (
+        <CotizacionesTab
+          link={{ column: 'dealer_vehicle_id', id: vehicle.id }}
+          exchangeMode={quotes.exchangeMode}
+          urlParam="dcot"
+          title="Cotizaciones de esta ficha"
+          emptyMessage="Todavía no hay cotizaciones de esta ficha."
+          currentUserId={quotes.currentUserId}
+          currentUserRole={quotes.currentUserRole}
+          advisor={quotes.advisor}
+        />
+      ),
+    },
+  ]
+
   return (
     <div className="section space-y-6">
       <MarkVisited kind="catalog-dealer" id={id} />
@@ -50,71 +86,53 @@ export default async function DealerVehicleDetailPage({
         direct={returnTo != null}
       />
 
-      <DealerVehicleDetailView
-        detail={detail}
-        canManage={canManage}
-        quoteReady={quoteReady}
-        quotes={quotes}
-        heading={
-          <>
-            <div className="mb-1.5 flex flex-wrap items-center gap-2">
-              <OriginTag source="dealer" />
-              {!vehicle.is_active && <span className="badge">Archivada</span>}
-            </div>
-            <h1 className="truncate text-2xl font-bold leading-tight sm:text-3xl">
-              {vehicle.title}
-            </h1>
-          </>
-        }
-        aside={
-          <>
-            <AccordionSection
-              title="Catálogo"
-              icon={<Tag size={16} className="text-(--color-copper)" />}
-              defaultOpen
-            >
-              <div className="divide-y divide-(--color-line)">
-                <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                  <span className="text-(--color-ink-faint)">Tipo</span>
-                  <span className="text-right font-medium">
+      <DealerEditorProvider detail={detail} canManage={canManage}>
+        <DetailShell
+          urlParam="vtab"
+          ariaLabel="Secciones de la ficha dealer"
+          sections={sections}
+          header={
+            <DetailHeader
+              origin={<OriginTag source="dealer" />}
+              badges={
+                <>
+                  <span className="badge">
                     {dealerTypeLabel(vehicle.vehicle_type)}
                   </span>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                  <span className="text-(--color-ink-faint)">
-                    Activa en el catálogo
+                  <span className="badge">
+                    {vehicle.is_active ? 'Activa' : 'Archivada'}
                   </span>
-                  <span className="text-right font-medium">
-                    {vehicle.is_active ? 'Sí' : 'No'}
-                  </span>
-                </div>
-              </div>
-            </AccordionSection>
-
-            <AccordionSection
-              title="Metadatos"
-              icon={<Info size={16} className="text-(--color-copper)" />}
-            >
-              <div className="divide-y divide-(--color-line)">
-                <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                  <span className="text-(--color-ink-faint)">Creada el</span>
-                  <span className="text-right font-medium">
-                    {fmtDateTime(vehicle.created_at)}
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
-                  <span className="text-(--color-ink-faint)">
-                    Actualizada el
-                  </span>
-                  <span className="text-right font-medium">
-                    {fmtDateTime(vehicle.updated_at)}
-                  </span>
-                </div>
-              </div>
-            </AccordionSection>
-          </>
-        }
-      />
+                </>
+              }
+              title={vehicle.title}
+              identifiers={vehicle.vin ? [`VIN: ${vehicle.vin}`] : []}
+              location={vehicle.dealer_location}
+              actions={
+                <DealerHeaderActions
+                  vehicle={vehicle}
+                  quoteReady={quoteReady}
+                  canManage={canManage}
+                />
+              }
+            />
+          }
+          notices={
+            !vehicle.is_active ? (
+              <p className="text-xs text-(--color-ink-faint)">
+                Esta ficha está archivada: no se ofrece para cotizar.
+                {canManage && ' Desarchivala para usarla.'}
+              </p>
+            ) : null
+          }
+          media={
+            <CatalogPhotos
+              images={detail.images.map((i) => i.url)}
+              name={vehicle.title}
+            />
+          }
+          summary={<DealerPriceCard vehicle={vehicle} />}
+        />
+      </DealerEditorProvider>
     </div>
   )
 }

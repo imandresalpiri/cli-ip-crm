@@ -13,8 +13,8 @@ const CONDITION_LABEL: Record<string, string> = { new: 'Nuevo', used: 'Usado' }
  * Detalle de solo lectura de un ítem del catálogo, para el maestro-detalle del
  * cotizador (drawer desktop / in-place mobile). Galería + campos clave.
  *
- * La página `/vehiculos/china/[id]` usa `ChinaVehicleDetailBody` — no este
- * componente — porque ahí el detalle lleva pestañas y edición de precio.
+ * La página `/vehiculos/china/[id]` tiene su propia estructura
+ * (`catalogo/components/china-vehicle-detail/`) — no este componente — porque ahí el detalle lleva secciones y edición de precio.
  */
 export function CatalogDetailBody({
   vehicle: v,

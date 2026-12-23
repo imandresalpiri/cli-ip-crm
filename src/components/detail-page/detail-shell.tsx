@@ -49,8 +49,8 @@ export function DetailShell({
   media: React.ReactNode
   /** Columna 3, arriba: lo que se necesita de un vistazo (precio y cierre). */
   summary: React.ReactNode
-  /** Columna 3, abajo: pagos, vinculados y enlaces. En una sola columna va después de las secciones. */
-  aside: React.ReactNode
+  /** Columna 3, abajo: pagos, vinculados y enlaces. En una sola columna va después de las secciones. Un origen sin nada que poner no lo pasa. */
+  aside?: React.ReactNode
   sections: DetailSectionItem[]
   ariaLabel: string
   /** Param de la URL donde se guarda la sección (`vtab`). */
@@ -257,7 +257,11 @@ export function DetailShell({
           {/* `contents` en una columna: summary y aside se reparten alrededor de las secciones. Desde dos columnas es una caja. */}
           <div className="contents @2xl:col-start-2 @2xl:row-start-2 @2xl:flex @2xl:min-w-0 @2xl:flex-col @2xl:gap-4 @4xl:col-start-3 @4xl:row-start-1">
             <div className="order-2 min-w-0">{summary}</div>
-            <div className="order-4 min-w-0 space-y-4">{aside}</div>
+            {aside != null && (
+              <div className="order-4 min-w-0 space-y-4 empty:hidden">
+                {aside}
+              </div>
+            )}
           </div>
 
           <div className="order-3 min-w-0 space-y-4 @2xl:col-start-1 @2xl:row-span-2 @2xl:row-start-1 @4xl:col-start-2 @4xl:row-span-1">

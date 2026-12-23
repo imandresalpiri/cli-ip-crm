@@ -19,7 +19,7 @@ ninguna pantalla lo escribe.
   (`?cvid=`, `?ovid=`, `?dvid=`, y `?vehiculo=` de USA) los redirige `/vehiculos` (`lib/legacy-vehicle-link.ts`).
 - **Las páginas** resuelven `canManage` (rol de la perspectiva: admin u owner), `canPublish` y `quoteReady`
   (`isQuotingReady`, global, no por origen) y los bajan por props.
-- **Lo que toman otras features**: `cotizaciones`, el detalle de Oficina (`OfficeQuickDrawerBody`, el mismo cuerpo de la ficha), los
+- **Lo que toman otras features**: `cotizaciones`, el detalle de Oficina del cotizador (`OfficeQuickDrawerBody`), los
   editores de Oficina y dealer, y el hook, las queries y `lib/dealer-prices` de las fichas dealer; `buscador`, los tipos.
 - `lib/quote-links.ts` arma el «Cotizar» de cada origen hacia `/cotizaciones/nuevo`; con `returnTo` se vuelve a la ficha.
 
@@ -27,8 +27,8 @@ ninguna pantalla lo escribe.
 
 - `@/features/cotizaciones`, **en los dos sentidos**: acá se usan el fetcher y el editor de China (`catalog-actions`,
   `china/…`), `vehicle-type-pills`, `lib/vehicle-type`, el recálculo del precio público y sus tipos. Siempre submódulos.
-- `@/features/vehiculos`: la papelera (`use-trash-confirm`) y `CotizacionesTab`. En China y Oficina la pestaña la compone la
-  página y entra por `extraTabs`; la ficha dealer sí la importa. `vehiculos` no importa nada de acá.
+- `@/features/vehiculos`: la papelera (`use-trash-confirm`) y `CotizacionesTab`. China, Oficina y dealer la montan como sección de
+  su ficha (la compone la página). `vehiculos` no importa nada de acá.
 - `@/features/configuracion`: `lib/quote-settings` (`queries/dealer-quotes-context`).
 - `@/features/auth` (`requireProfile`, `checkAdminOrOwner`, `requireRole`, permisos efectivos), `@/lib/images/*`,
   `@/lib/layout/perspective`, `@/lib/return-to`.
@@ -42,8 +42,10 @@ ninguna pantalla lo escribe.
 
 ## China y Oficina
 
-- La ficha guarda su pestaña en `?vtab=`. Cada origen tiene su `storageKey` de `FilterShell` (`lib/catalog-filters.ts`) para
-  que sus filtros recordados no se mezclen.
+- La ficha va en tres columnas con `DetailShell` (`@/components/detail-page`, el mismo de USA) y guarda su sección en `?vtab=`; un
+  bloque que el origen no tiene no se dibuja. Las fotos van en la columna 1: no hay sección Fotos, y «Cambiar fotos» abre el editor
+  de cada origen (`vehicle-detail/editor-context.tsx`) sólo a dueño y admin.
+- Cada origen tiene su `storageKey` de `FilterShell` (`lib/catalog-filters.ts`) para que sus filtros recordados no se mezclen.
 - Salir de la ficha por un enlace con el precio sin guardar pide confirmar (`hooks/use-unsaved-price-guard.ts`); el «Atrás» del
   navegador no se cubre.
 - **Oficina** se pagina en el servidor (`queries/office-vehicles.ts`, fotos en el mismo viaje); admin y owner ven también las
@@ -60,7 +62,7 @@ límite de seguridad**: la política de lectura es `USING (true)` y PostgREST lo
 
 ## Vitrina web
 
-Publicar es un tab propio («Vitrina», `PublishToWebPanel`), no un campo del editor: el editor guarda todo de una vez y corregir un
+Publicar es una sección propia («Vitrina», `PublishToWebPanel`), no un campo del editor: el editor guarda todo de una vez y corregir un
 kilometraje mandaría el vehículo a internet. `actions/publish-actions.ts` escribe por la RPC `set_vehicle_showcase`, que valida la
 clave y toca sólo las columnas de vitrina; las tablas siguen cerradas a admin y owner.
 
