@@ -24,11 +24,11 @@ fase nueva nace en `false`. Sin ninguna fase marcada, `web.vehiculos_usa` devuel
 
 ### 2 bis. Publicar cada vehículo (`is_public`)
 
-| Origen  | Dónde                                      | Qué se edita                                                             |
-| ------- | ------------------------------------------ | ------------------------------------------------------------------------ |
-| USA     | ficha del vehículo → sección «Vitrina»     | `is_public`, `public_highlight`, `public_price_usd`, `public_price_note` |
-| China   | ficha del catálogo China → tab «Vitrina»   | `is_public`, `public_highlight`, `public_price_usd`, `public_price_note` |
-| Oficina | ficha del catálogo Oficina → tab «Vitrina» | `is_public`, `public_highlight`                                          |
+| Origen  | Dónde                                          | Qué se edita                                                             |
+| ------- | ---------------------------------------------- | ------------------------------------------------------------------------ |
+| USA     | ficha del vehículo → sección «Vitrina»         | `is_public`, `public_highlight`, `public_price_usd`, `public_price_note` |
+| China   | ficha del catálogo China → sección «Vitrina»   | `is_public`, `public_highlight`, `public_price_usd`, `public_price_note` |
+| Oficina | ficha del catálogo Oficina → sección «Vitrina» | `is_public`, `public_highlight`                                          |
 
 Pide el permiso `vehicles.showcase.write` y escribe por la RPC `set_vehicle_showcase`. `vehicles.is_public` y
 `office_vehicles.is_public` nacen en `true`; `catalog_vehicles.is_public` en `false`. El panel dice por qué algo público no se ve.
