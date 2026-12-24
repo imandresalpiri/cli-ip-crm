@@ -66,8 +66,8 @@ tocar nada del servidor.
 
 **Aviso de resultado**: la barra es lo único que está siempre a la vista — el
 "Guardado"/error de cada tarjeta queda a su pie y, según la pantalla, tapado
-por la propia barra o fuera de vista (diagnóstico del 2026-10-10: se guardaba
-bien y parecía que no pasaba nada). Por eso el resultado sube a `PerfilScreen`
+por la propia barra o fuera de vista (se guarda bien y parece que no pasó
+nada). Por eso el resultado sube a `PerfilScreen`
 por `onStatusChange?: (status: SaveStatus) => void` (`{ saving, error }`,
 avisado desde el propio submit, nunca desde un efecto):
 
@@ -160,8 +160,7 @@ Cobertura: `actions/password-actions.test.ts`, `lib/password.test.ts` y `e2e/aut
   ver la tabla completa de buckets en
   [`catalogo/README.md`](../catalogo/README.md#storage-los-9-buckets-del-repo));
   el `catch` de `onPick` alrededor de `resizeToWebp` muestra el `.message` del
-  error si es un HEIC ilegible por el navegador, no un genérico — antes lo
-  reemplazaba siempre (auditoría 2026-09-17).
+  error si es un HEIC ilegible por el navegador, no un genérico.
 - **`profile-header.tsx` (`ProfileHeader`)** — avatar de **solo lectura**
   (la edición sigue exclusivamente en `ProfilePersonalForm`; ponerla también
   acá requeriría sacar el estado del avatar del formulario, fuera de
@@ -187,16 +186,15 @@ Cobertura: `actions/password-actions.test.ts`, `lib/password.test.ts` y `e2e/aut
   explícitos, no el `ThemeToggle` de un click) + "Cerrar sesión" (mismo
   `<form action="/auth/signout" method="post">` que usa `TopbarApp`,
   confirmado con `useConfirm()` en vez del modal manual inline del topbar).
-- **`clear-visited.tsx` (`ClearVisited`)** — unifica lo que antes eran
-  `ClearVisitedSection` (perfil) y `ClearVisitedCard` (hub de
-  `configuracion`), duplicadas con la misma lógica y el mismo texto.
+- **`clear-visited.tsx` (`ClearVisited`)** — el único «borrar vistos», para
+  `/perfil` y el hub de `configuracion`.
   `variant="section"` para la card de `/perfil`, `variant="compact"` para
   la fila del hub — `configuracion/components/hub/clear-visited-card.tsx`
-  es ahora un wrapper delgado que importa este submódulo concreto (no el
+  es un wrapper delgado que importa este submódulo concreto (no el
   barrel de `perfil`, ver dirección de dependencias en el CLAUDE.md raíz).
 - **`my-tags-manager.tsx` (`MyTagsManager`)** — CRUD completo de etiquetas
   (crear/editar/eliminar con modales), usa `ColorPicker`/`TagPill` de
-  `@/components/ui`. Sin cambios.
+  `@/components/ui`.
 - **`availability-card.tsx` y `availability-banner.tsx`** — la disponibilidad en la rueda web: salen a quien esté en ella, sea
   cual sea su rol (`getMyQueueStatus`, `web_queue_membership()`; si falla, no salen). `updateAvailability` escribe sólo `is_available`.
 
@@ -204,7 +202,7 @@ Cobertura: `actions/password-actions.test.ts`, `lib/password.test.ts` y `e2e/aut
 
 - **`@/components/ui`** — `Card`, `RoleBadge`, `ColorPicker`, `TagPill`,
   `Modal`, `use-confirm`, `country-dial-code-select`.
-- **`@/components/layout`** — `ThemeSegmented`/`useTheme` (nuevo, junto a
+- **`@/components/layout`** — `ThemeSegmented`/`useTheme` (junto a
   `theme-toggle.tsx`: es infraestructura del `ThemeProvider`, no algo
   específico de esta feature).
 - **`@/lib/supabase/avatar`** (`resizeToWebp`, `uploadAvatar`).

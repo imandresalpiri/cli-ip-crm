@@ -5,7 +5,8 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 
 ## Producción y despliegue
 
-- Aplicar o confirmar las 39 migraciones `20261008100000`–`20261106131000`; 16 sin bloque en la guía (`ESTADO.md`) (prod: la persona)
+- Aplicar o confirmar las 43 migraciones `20261008100000`–`20261223121000`; 16 sin bloque en la guía (`ESTADO.md`); las 4 de
+  `20261222…`/`20261223…` traen su SQL en el PR (#43, #44, #46) (prod: la persona)
 - Correr `importar:precios-dealer` tras las migraciones dealer (prod: la persona)
 - Panel de Auth: alta pública apagada, redirect URLs, SMTP, plantillas, OTP 3600, clave 8, Google y prueba manual (prod: la persona)
 - Contar USA con documentación distinta de 0 y sin `vehicle_type`: al abrir y guardar cambia el total (prod: la persona)
@@ -18,7 +19,8 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `notify_stalled_logistics_vehicles` no está agendada en ninguna migración vigente (decide la persona)
 - Policies de Storage duplicadas (`catalog_*`, `quote_files_*`): quitar una es un `DROP` (decide la persona) (prod: la persona)
 - Confirmar `vehicles.port_id` cargado: `/vehiculos` lo filtra y ninguna pantalla lo escribe (decide la persona) (prod: la persona)
-- Aplicar `20261222130000_perfil_publico_cualquier_rol` ANTES de desplegar el código (con la vista vieja, Equipo diría que aparece quien el sitio no lista), tras correr la consulta del PR de quién empieza a aparecer: un dueño o admin ya publicado con handle y WhatsApp sale en el sitio (prod: la persona)
+- `20261222130000_perfil_publico_cualquier_rol` va ANTES que el código (si no, Equipo dice que aparece quien el sitio no lista),
+  tras la consulta del PR #44 de quién empieza a aparecer: un dueño o admin publicado con handle y WhatsApp sale (prod: la persona)
 
 ## Base, RLS y permisos
 
@@ -28,7 +30,8 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - Las seis columnas de precio público se escriben por `PATCH` sin `vehicles.showcase.write` y la base no las calcula (decide la persona)
 - `catalog_vehicles` y `office_vehicles` conservan `GRANT ALL` a `authenticated`, sin recorte por columna
 - `authenticated` conserva `TRUNCATE`, `REFERENCES` y `TRIGGER` sobre `vehicles`
-- `anon` conserva en `public` (sin lectura ni escritura de filas): `MAINTAIN` en 86 tablas y 8 vistas, y `UPDATE` en 3 secuencias
+- `anon` conserva en `public` (sin lectura ni escritura de filas): `MAINTAIN` en casi todas las tablas y vistas y `UPDATE` en 3
+  secuencias
 - `notify_push_webhook` lleva escrita la dirección de producción: una base local con red le hace un POST; debería leerla del vault
 - `anon` ejecuta funciones `SECURITY INVOKER` vía `PUBLIC` (`web_slugify`, `mark_visited`…): falta `REVOKE … FROM PUBLIC`
 - `tasks` INSERT no valida `assignee_id`: la policy sólo mira `created_by` y bloqueo
@@ -53,8 +56,8 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 ## Finanzas, dashboard y oportunidades
 
 - Nada en la app escribe `sales` (sólo el seed): ganancia, cerrados y por cobrar salen vacíos (decide la persona)
-- Finanzas pide 5000 y 2000 filas y llegan 1000: `truncated` nunca se marca y la cobranza puede cortarse sin aviso
-- `vehicleHref` del dashboard enlaza a `?vtab=logistica`, pestaña que no existe (`lib/admin-alert-display.ts`)
+- Finanzas pide 5000 y 2000 filas y llegan 1000: `truncated` nunca se marca (`expense-breakdown.ts`, `month-payments.ts`)
+- `vehicleHref` del dashboard enlaza a `?vtab=logistica`, sección que la ficha de USA no tiene (`dashboard/lib/admin-alert-display.ts`)
 - Vincular vehículo y agregar seguimiento en oportunidades son actions sin pantalla
 
 ## China
@@ -92,7 +95,8 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 
 - `setVehicleDocumentStatus` da éxito con 0 filas (falta `.select()`)
 - `vehicle_documents` borrado suave no limpia Storage y no hay barrido de huérfanos de `vehicle-files`
-- Restaurar de la papelera no recalcula el precio público: queda sin precio hasta reguardar la ficha
+- Restaurar de la papelera no recalcula el precio público: queda sin precio hasta reguardar la ficha (el comentario de
+  `public-price-actions.ts` dice que sí)
 - La grilla del precio público, con escalón de 1.000 desde 30.000, puede dejar el piso muy bajo la base (decide la persona)
 - Actualizar un vehículo no lleva valor esperado (`PT409`): dos asesores se pisan
 - Borrado por lotes: no explica por vehículo por qué quedó excluido, p. ej. repuestos en curso (decide la persona)
@@ -102,7 +106,6 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `catalog-filter-options.ts` pide 2000 y llegan 1000: una marca vieja desaparece del filtro
 - `search_catalog_vehicles` (China) hace `LIKE '%…%'` sin índice trigram
 - Editores de fotos China y Oficina: quitar o hacer principal sólo con hover, inaccesible en celular
-- Tarjeta de Oficina: el rótulo «Disponible» casi no se lee sobre una foto
 
 ## Logística y documentos
 
@@ -118,7 +121,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - La tarjeta Transporte (`upsertVehicleTransport`) no tiene `PT409`: gana la última escritura
 - `notify_customs_tax_due` usa `current_date` (UTC), no la fecha de La Paz
 - `expense_date` por defecto toma el día UTC
-- Falta índice propio en `vehicle_documents(document_type_id)` para `/logistica/archivos/tipo/[id]`
+- Falta índice propio en `vehicle_documents(document_type_id)` para `/logistica/archivos/tipo/[documentTypeId]`
 - Borrado seguro de un documento común de embarque o DUI (decide la persona)
 - `logistics_chain_summary` a 50.000 vehículos tarda unos 15 s; `verify:chain-scale` sólo mide 2.053
 - «Dónde está»: el debounce con `shallow: false` podría pisar un clic en un resultado; nunca medido
@@ -191,8 +194,9 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - Encender `DEPS_MENSUAL` y `KIT_SEMANAL`; antes, probar que la tarea de deps pasa el hook (decide la persona)
 - Sin e2e nocturno en `ci.yml`: la «noche roja» del orquestador no se dispara
 - La redacción de un pedido cortada por el límite queda sin estado antes de escribir la pausa (`pedidos.sh`)
-- El CI no comprueba que una migración nueva vaya después de la última integrada (falta `orden-de-migraciones`)
-- 40 usos de `waitForLoadState('networkidle')` en e2e
+- El CI no comprueba que una migración nueva vaya después de la última integrada: falta `orden-de-migraciones`, que nombran
+  `scripts/kit/flujo.txt` y `scripts/orquestador/sin-sesion.sh`
+- 42 usos de `waitForLoadState('networkidle')` en e2e
 - `repuestos-costos.spec.ts` reportado inestable; sin verificar
 - `selector-fecha-scroll.spec.ts` fuera del proyecto `movil` y sin caso de scroll táctil
 - `CountryDialCodeSelect` sin e2e
@@ -203,7 +207,10 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - El resumen de la tanda no separa las llamadas de los subagentes: una tarea cara no se explica (kit)
 - El resumen de la tanda omite las tareas `cierre: verificar`: su costo y la espera que causan no se ven (kit)
 - El hook de secretos frena comandos inocuos: `printenv TMPDIR`, `env | cut -d= -f1`, un `grep` con `\|export` en el patrón (kit)
-- `preparar.sh` falla si toma un carril recién soltado: el puerto de correo sigue ocupado y se reintenta a los 5 min (kit)
+- `preparar.sh` falla si toma un carril recién soltado (el puerto de correo sigue ocupado) o sin red tras un reinicio: reintenta a
+  los 5 min (kit)
+- `publicar.sh` no avisa antes de que el cuerpo pase el tope de 65.536 caracteres de GitHub: lo descubre `gh` al fallar (kit)
+- Una sesión que ya escribió su `RESULTADO` y sigue viva (tareas en segundo plano) no se registra hasta que sale: T41, 25 min (kit)
 - El generador de la semilla de referencia no está versionado (`supabase/seed/README.md`)
 - ESLint no impide que `src/components/ui` importe de `@/features`
 - Subir `@supabase/supabase-js` a 2.107 o más y `@supabase/ssr` a 0.12, y quitar `lockAcquireTimeout` (decide la persona)
@@ -215,8 +222,8 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - Sin llamadores: `vehicle_transport_contact_options` y `getContactOptionsByPurpose`
 - `p_eta_warn_days` y `app_settings.logistics_eta_warn_days` quedaron sin uso
 - El aviso de flujos dice «no piden ningún documento» aunque cuenta cualquier requisito (`flow-model.ts`)
-- Comentarios que afirman algo que el código no hace: restaurar «recalcula el precio» (`public-price-actions.ts`), el aviso de demora
-  «agendado», el barrido de huérfanos del bucket `dealer` y `FLOW_CAPABILITIES` (no existen)
+- Comentarios que afirman algo que el código no hace: el aviso de demora «agendado», el barrido de huérfanos del bucket `dealer`
+  y `FLOW_CAPABILITIES` (no existen)
 - El título de un caso de `trash-purge.sql-parity.test.ts` dice que `authenticated` no puede llamar `trash_purge_due`; puede
 - El comentario de `lib/supabase/session.ts` dice cinco rutas públicas y son ocho
 - `scripts/rbac-smoke.sh` escribe en la cabecera de `baseline-policies.sql` un diseño de RBAC que ya no está

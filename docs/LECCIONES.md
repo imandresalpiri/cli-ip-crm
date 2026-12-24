@@ -19,3 +19,8 @@ Una trampa por línea: la regla que la evita, sin la historia. Si es un defecto 
 - Un volcado (`pg_dump`) escribe los `GRANT`, no los `REVOKE` de lo que dan los privilegios por defecto: cargado en un proyecto de
   Supabase deja a `anon` con todo en `public`. Se quitan los privilegios por defecto antes de crear nada.
 - Filas creadas en un mismo `INSERT` comparten `created_at`: todo orden paginado desempata por `id`, o repite y salta filas.
+- El cuerpo de un PR no pasa de 65.536 caracteres en GitHub: el SQL largo de una migración (la vuelta atrás) va en el primer
+  comentario del PR y el cuerpo lo dice (kit)
+- `e2e-dirigidos.mjs --rango` sólo mira lo commiteado: con el árbol sucio dice «ninguno»; commitear antes de preguntarle (kit)
+- Con «completo», correr también los specs que nombran la ruta tocada (`grep -l '/vehiculos/' e2e/*.spec.ts`), no sólo los de la
+  feature: otras features pasan por esa página (kit)
