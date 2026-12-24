@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Car, Trash2 } from 'lucide-react'
 import { requireProfile } from '@/features/auth/lib/auth'
+import { getEffectivePermissions } from '@/features/auth/lib/permissions'
+import { getRoleSubjects } from '@/features/auth/lib/role-subjects'
 import { getPerspective } from '@/lib/layout/perspective'
 import { PageHeader, EmptyState } from '@/components/ui/ui'
 import { FilterShell } from '@/components/ui/filters'
@@ -11,6 +13,7 @@ import {
   UsaNewVehicleInfoModal,
 } from '@/features/vehiculos/components/vehicle-list'
 import { buildVehicleFilterGroups } from '@/features/vehiculos/lib/vehicles-filters'
+import { getListStateTargets } from '@/features/vehiculos/queries/list-state-targets'
 import { getVehicleFilterOptions } from '@/features/vehiculos/queries/vehicle-filter-options'
 import {
   getVehiclesListData,
@@ -71,9 +74,14 @@ export default async function VehiculosPage({
     redirect(legacyHref)
   }
 
-  await requireProfile()
+  const profile = await requireProfile()
   const { role } = await getPerspective()
   const canManage = role === 'admin' || role === 'owner'
+  // Habilitar o quitar de la web desde el ☰ de una tarjeta, y el enlace del badge a la Vitrina: por clave, no por rol
+  // (perspectiva ya aplicada), como la sección Vitrina de la ficha.
+  const canPublish = (await getEffectivePermissions()).has(
+    'vehicles.showcase.write',
+  )
 
   // Mismo conmutador de tabs en los cuatro orígenes, con el enlace a la
   // papelera al lado: visible para todos los roles (la RLS de
@@ -96,7 +104,10 @@ export default async function VehiculosPage({
   if (origen === 'dealer') {
     // Las opciones de los filtros de texto (null = no se pudieron leer: el panel sale sin esos grupos y esos filtros no se
     // aplican).
-    const facets = await getDealerFilterOptions()
+    const [facets, quoteReady] = await Promise.all([
+      getDealerFilterOptions(),
+      isQuotingReady(),
+    ])
     // Se resuelven en el servidor, dentro de la consulta por cursor; lo inválido se descarta acá y no llega a la RPC.
     const dealerFilters = parseDealerFilters(sp, facets)
     return (
@@ -119,6 +130,7 @@ export default async function VehiculosPage({
             type={asDealerType(sp.tipo)}
             filters={dealerFilters}
             canManage={canManage}
+            quoteReady={quoteReady}
           />
         </FilterShell>
       </div>
@@ -126,11 +138,14 @@ export default async function VehiculosPage({
   }
 
   if (origen === 'china') {
-    const [categories, filterOptions, showcase] = await Promise.all([
-      getCatalogCategories(),
-      getCatalogFilterOptions(),
-      getWebShowcaseSwitches(),
-    ])
+    const [categories, filterOptions, showcase, quoteReady] = await Promise.all(
+      [
+        getCatalogCategories(),
+        getCatalogFilterOptions(),
+        getWebShowcaseSwitches(),
+        isQuotingReady(),
+      ],
+    )
     const filters = parseChinaFilters(sp)
     return (
       <div className="section space-y-6">
@@ -152,6 +167,8 @@ export default async function VehiculosPage({
             {...filters}
             canManage={canManage}
             showChina={showcase.showChina}
+            quoteReady={quoteReady}
+            canPublish={canPublish}
           />
         </FilterShell>
       </div>
@@ -165,7 +182,7 @@ export default async function VehiculosPage({
       : undefined
 
     // Admin/owner ven también las fichas despublicadas: son quienes las publican.
-    const [{ rows, total }, showcase] = await Promise.all([
+    const [{ rows, total }, showcase, quoteReady] = await Promise.all([
       getOfficeVehicles({
         q,
         ...(status ? { status } : {}),
@@ -173,6 +190,7 @@ export default async function VehiculosPage({
         includeInactive: canManage,
       }),
       getWebShowcaseSwitches(),
+      isQuotingReady(),
     ])
 
     return (
@@ -193,6 +211,8 @@ export default async function VehiculosPage({
             rows={rows}
             canManage={canManage}
             showOffice={showcase.showOffice}
+            quoteReady={quoteReady}
+            canPublish={canPublish}
           />
           <PaginationBar
             page={page}
@@ -209,18 +229,30 @@ export default async function VehiculosPage({
   const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1)
 
   const [
-    { list, total, stateMap, resSummary, quotesByVehicle, exchangeMode },
+    {
+      list,
+      total,
+      states,
+      stateMap,
+      resSummary,
+      quotesByVehicle,
+      exchangeMode,
+    },
     filterOptions,
     showcase,
     // Global, no por origen: el cotizador entero se cae si falta la configuración de CUALQUIERA de los tres
-    // orígenes (ver isQuotingReady). El listado sólo lo usa para el aviso del «+».
+    // orígenes (ver isQuotingReady). El listado lo usa para el aviso del «+» y para «Cotizar» de cada tarjeta.
     quoteReady,
+    roleSubjects,
   ] = await Promise.all([
     getVehiclesListData({ searchParams: sp, page }),
     getVehicleFilterOptions(),
     getWebShowcaseSwitches(),
     isQuotingReady(),
+    getRoleSubjects(),
   ])
+  // A qué fases puede mover quien mira, por fase actual: dos lecturas de configuración por página, no una por tarjeta.
+  const stateTargetIds = await getListStateTargets(states ?? [], roleSubjects)
   // El «ahora» de la vitrina (¿cerró la subasta?) se fija en el servidor y baja por prop: así el
   // HTML del servidor y la hidratación dicen lo mismo.
   const now = new Date().getTime()
@@ -259,6 +291,11 @@ export default async function VehiculosPage({
               exchangeMode={exchangeMode}
               showUsa={showcase.showUsa}
               now={now}
+              quoteReady={quoteReady}
+              canPublish={canPublish}
+              canManageAll={canManage}
+              currentUserId={profile.id}
+              stateTargetIds={stateTargetIds}
             />
             <PaginationBar
               page={page}

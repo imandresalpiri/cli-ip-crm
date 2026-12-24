@@ -5,25 +5,39 @@ import { PhotoCarousel } from '@/components/ui/photo-carousel'
 import { ImageOff, Gauge } from 'lucide-react'
 import { cn, fmtUsd } from '@/lib/utils'
 import {
-  VisitedBadge,
+  PhotoOrigin,
+  PhotoVisited,
+} from '@/components/ui/vehicle-card/photo-overlays'
+import { CardWebBadge } from '@/components/ui/vehicle-card/card-web-badge'
+import {
   VisitedDot,
   visitedCardClass,
   visitedTitleClass,
 } from '@/components/ui/visited'
-import {
-  PublishedBadge,
-  type WebVisibility,
-} from '@/components/ui/publish-to-web'
+import type { WebVisibility } from '@/components/ui/publish-to-web'
+import { withReturnTo } from '@/lib/return-to'
+import { ChinaEditorProvider } from '@/features/catalogo/components/china-vehicle-detail/china-editor-provider'
+import { ChinaCardMenu } from '@/features/catalogo/components/china-card-menu'
 import { CATALOG_BODY_STYLE_LABEL } from '@/features/cotizaciones/china/lib/catalog-vehicle-options'
 import type { CatalogVehicleCard as Card } from '@/features/cotizaciones/types'
+import type { CatalogCategory } from '@/types/database'
 
-/** Card del grid del catálogo China: fotos, título, modelo/año y precio FOB. */
+/**
+ * Card del grid del catálogo China: fotos con el origen, título con su ☰ (cotizar, ficha, editar, web, papelera), modelo/año,
+ * si está activo, el estado en la web y el precio FOB. Lo que abre la ficha es la tarjeta; el ☰, el badge de web (la Vitrina de
+ * la ficha) y las fotos son controles aparte.
+ */
 export function ChinaVehicleCard({
   vehicle: v,
   visitedAt,
   isLastVisited,
   webVisibility,
-  href,
+  returnTo,
+  categories,
+  quoteReady,
+  canManage,
+  canPublish,
+  onChanged,
 }: {
   vehicle: Card
   /** Timestamp de la última vez que se abrió, o `null`. Lo baja el listado. */
@@ -35,12 +49,22 @@ export function ChinaVehicleCard({
    * internet, así que el estado tiene que leerse desde la grilla y no sólo
    * abriendo la ficha.
    */
-  webVisibility?: WebVisibility | undefined
-  /** La página del vehículo, con el `returnTo` del listado. */
-  href: string
+  webVisibility: WebVisibility
+  /** La URL del listado (filtros y página): la ficha y el cotizador la reciben como `returnTo`. */
+  returnTo: string
+  categories: CatalogCategory[]
+  quoteReady: boolean
+  /** Dueño o admin: editar y mandar a la papelera. */
+  canManage: boolean
+  /** `vehicles.showcase.write`. */
+  canPublish: boolean
+  /** Tras editar, publicar o mandar a la papelera: la lista de China se pide desde el browser y se vuelve a pedir. */
+  onChanged: () => void
 }) {
   const visited = visitedAt != null
   const images = v.images.map((i) => i.url)
+  const fichaPath = `/vehiculos/china/${v.id}`
+  const href = withReturnTo(fichaPath, returnTo)
 
   return (
     <div
@@ -57,50 +81,66 @@ export function ChinaVehicleCard({
         fallback={<ImageOff size={28} />}
         className="aspect-[4/3]"
       >
-        {!v.is_active && (
-          <span className="pointer-events-none absolute right-2 top-2 z-20 rounded bg-black/60 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
-            Inactivo
-          </span>
-        )}
-        {visitedAt != null && (
-          <span
-            className={cn(
-              'absolute left-2 z-20',
-              // Con varias fotos, los puntos van abajo: el chip sube para no taparlos.
-              images.length > 1 ? 'bottom-7' : 'bottom-2',
-            )}
-          >
-            <VisitedBadge at={visitedAt} last={isLastVisited} onImage />
-          </span>
-        )}
+        <PhotoOrigin source="china" />
+        <PhotoVisited
+          at={visitedAt}
+          last={isLastVisited}
+          photoCount={images.length}
+        />
       </PhotoCarousel>
       <div className="space-y-1 p-3">
-        <p
-          className={cn(
-            'flex min-w-0 items-center gap-1.5 text-sm font-semibold',
-            visitedTitleClass(visited),
-          )}
-        >
-          {visited && <VisitedDot />}
-          <CardLink
-            href={href}
-            label={`Ver ${v.description}`}
-            className="truncate"
+        <div className="flex items-start justify-between gap-2">
+          <p
+            className={cn(
+              'flex min-w-0 items-start gap-1.5 text-sm font-semibold leading-tight',
+              visitedTitleClass(visited),
+            )}
           >
-            {v.description}
-          </CardLink>
-        </p>
+            {visited && <VisitedDot />}
+            <CardLink
+              href={href}
+              label={`Ver ${v.description}`}
+              className="line-clamp-2 break-words"
+            >
+              {v.description}
+            </CardLink>
+          </p>
+          <ChinaEditorProvider
+            vehicle={v}
+            categories={categories}
+            canManage={canManage}
+            onSaved={onChanged}
+          >
+            <ChinaCardMenu
+              vehicle={v}
+              href={href}
+              returnTo={returnTo}
+              quoteReady={quoteReady}
+              canManage={canManage}
+              canPublish={canPublish}
+              webVisibility={webVisibility}
+              onChanged={onChanged}
+            />
+          </ChinaEditorProvider>
+        </div>
         <p className="truncate text-xs text-(--color-ink-faint)">
           {[v.model, v.year].filter(Boolean).join(' · ') || '—'}
         </p>
-        {webVisibility && (
-          <div className="relative z-10 w-fit pt-1">
-            <PublishedBadge
-              visibility={webVisibility}
-              className="!text-[0.65rem]"
-            />
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          {/* `is_active` es el catálogo interno (si se ofrece al cotizar), no la vitrina web: ésa va en el badge de al lado. */}
+          <span className="badge text-[0.65rem]">
+            {v.is_active ? 'Activo' : 'Inactivo'}
+          </span>
+          <CardWebBadge
+            visibility={webVisibility}
+            vitrinaHref={
+              canPublish
+                ? withReturnTo(`${fichaPath}?vtab=vitrina`, returnTo)
+                : null
+            }
+            name={v.description}
+          />
+        </div>
         <p className="tabular pt-1 text-base font-bold text-(--color-copper)">
           {fmtUsd(v.fob_usd)}
         </p>

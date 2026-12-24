@@ -18,11 +18,14 @@ export function ChinaEditorProvider({
   vehicle,
   categories,
   canManage,
+  onSaved,
   children,
 }: {
   vehicle: CatalogVehicleCard
   categories: CatalogCategory[]
   canManage: boolean
+  /** Además de refrescar la página: el listado de China se pide desde el browser y lo vuelve a pedir con esto. */
+  onSaved?: (() => void) | undefined
   children: React.ReactNode
 }) {
   const router = useRouter()
@@ -41,7 +44,10 @@ export function ChinaEditorProvider({
           onClose={() => setOpen(false)}
           categories={categories}
           vehicle={vehicle}
-          onSaved={() => router.refresh()}
+          onSaved={() => {
+            router.refresh()
+            onSaved?.()
+          }}
         />
       )}
     </VehicleEditorProvider>

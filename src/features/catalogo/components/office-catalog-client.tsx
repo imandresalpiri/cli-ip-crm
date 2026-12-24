@@ -5,7 +5,6 @@ import { Plus, Building2 } from 'lucide-react'
 import { EmptyState } from '@/components/ui/ui'
 import { useUrlState } from '@/hooks/use-url-state'
 import { useCurrentReturnTo } from '@/hooks/use-return-to'
-import { withReturnTo } from '@/lib/return-to'
 import { useVisitedSnapshot } from '@/lib/visited-store'
 import { officeWebVisibility } from '@/features/catalogo/lib/web-visibility'
 import type {
@@ -26,6 +25,8 @@ export function OfficeCatalogClient({
   rows,
   canManage,
   showOffice,
+  quoteReady,
+  canPublish,
 }: {
   rows: Card[]
   canManage: boolean
@@ -35,6 +36,9 @@ export function OfficeCatalogClient({
    * decir si publicar tiene efecto visible.
    */
   showOffice: boolean
+  quoteReady: boolean
+  /** `vehicles.showcase.write`: habilitar o quitar de la web, y el enlace del badge a la Vitrina de la ficha. */
+  canPublish: boolean
 }) {
   // La URL del listado (filtros y página): la ficha la recibe como `returnTo` y «Volver» la restaura.
   const returnTo = useCurrentReturnTo()
@@ -117,7 +121,10 @@ export function OfficeCatalogClient({
                 visitedAt={visitedAt}
                 isLastVisited={visitedAt != null && visitedAt === lastVisitedAt}
                 webVisibility={visibilityOf(v)}
-                href={withReturnTo(`/vehiculos/oficina/${v.id}`, returnTo)}
+                returnTo={returnTo}
+                quoteReady={quoteReady}
+                canManage={canManage}
+                canPublish={canPublish}
               />
             )
           })}

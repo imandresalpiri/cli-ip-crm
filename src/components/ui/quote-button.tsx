@@ -1,6 +1,10 @@
 import Link from 'next/link'
 import { FileText } from 'lucide-react'
 
+/** El motivo de un «Cotizar» deshabilitado: el mismo texto en la ficha, en el ☰ de la tarjeta y en `/cotizaciones/nuevo`. */
+export const QUOTE_NOT_READY_REASON =
+  'No se encontró la configuración de costos. Pide al dueño que la inicialice en Configuración.'
+
 /**
  * Botón "Cotizar" de la ficha de un vehículo y de su drawer. Cuando el cotizador no tiene configuración/fórmula publicada
  * (`ready=false`) no se oculta ni queda como un botón muerto sin explicación:
@@ -30,8 +34,7 @@ export function QuoteButton({
           <FileText size={13} /> {label}
         </button>
         <p className="text-center text-xs text-(--color-ink-faint)">
-          No se encontró la configuración de costos. Pide al dueño que la
-          inicialice en Configuración.
+          {QUOTE_NOT_READY_REASON}
         </p>
       </div>
     )
