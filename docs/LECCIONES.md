@@ -21,6 +21,3 @@ Una trampa por línea: la regla que la evita, sin la historia. Si es un defecto 
 - Filas creadas en un mismo `INSERT` comparten `created_at`: todo orden paginado desempata por `id`, o repite y salta filas.
 - El cuerpo de un PR no pasa de 65.536 caracteres en GitHub: el SQL largo de una migración (la vuelta atrás) va en el primer
   comentario del PR y el cuerpo lo dice (kit)
-- `e2e-dirigidos.mjs --rango` sólo mira lo commiteado: con el árbol sucio dice «ninguno»; commitear antes de preguntarle (kit)
-- Con «completo», correr también los specs que nombran la ruta tocada (`grep -l '/vehiculos/' e2e/*.spec.ts`), no sólo los de la
-  feature: otras features pasan por esa página (kit)

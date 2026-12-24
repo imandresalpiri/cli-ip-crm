@@ -6,7 +6,8 @@
 // Un spec es dirigido si: cambió él; importa una fixture de `e2e/fixtures/` que cambió (o que importa a una que cambió); o nombra lo
 // tocado: la feature `src/features/<f>/` (su nombre o su alias al empezar el del spec, `features/<f>/` o la ruta `/<f>` en su texto),
 // la ruta `src/app/(<grupo>)/<r>/` (`/<r>`) o la de la API `src/app/api/<r>/` (`/api/<r>`). Un archivo de `src/` que no lleva a ningún
-// spec pide el completo: mejor sobrar que faltar. Se prueba en `e2e-dirigidos.test.ts`.
+// spec pide el completo: mejor sobrar que faltar. En el completo, `locales` lista los specs que nombran lo tocado (el CI corre todos).
+// Sin `--github` se suman los cambios sin commitear del worktree. Se prueba en `e2e-dirigidos.test.ts`.
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'
@@ -172,41 +173,49 @@ export function dirigidosDe(archivos, specs, leer, fixtures = []) {
  * el contenido en esa cabeza, o null si ya no existe; `fixtures`: los archivos de `e2e/fixtures/`. Puro: sin I/O.
  */
 export function e2eDelCambio(archivos, specs, leer, fixtures = []) {
+  const { elegidos, huerfanos } = dirigidosDe(archivos, specs, leer, fixtures)
+  const lista = [...elegidos].sort()
+  // En el completo, el CI corre todo; `locales` son los que nombran lo tocado, para correrlos antes de publicar.
+  const completo = (motivo) => ({
+    modo: 'completo',
+    motivo,
+    specs: [],
+    locales: lista,
+  })
   const nivel = nivelDe(archivos)
   if (nivel.nivel === 2) {
-    return {
-      modo: 'completo',
-      motivo: `Nivel 2: ${nivel.disparadores.map((d) => d.id).join(', ')}`,
-      specs: [],
-    }
+    return completo(
+      `Nivel 2: ${nivel.disparadores.map((d) => d.id).join(', ')}`,
+    )
   }
   const todo = archivos.filter(
     (a) => MUEVE_TODO.some((p) => p.test(a)) && !esDocumento(a),
   )
   if (todo.length > 0) {
-    return {
-      modo: 'completo',
-      motivo: `mueve a todos: ${todo.join(', ')}`,
-      specs: [],
-    }
+    return completo(`mueve a todos: ${todo.join(', ')}`)
   }
-  const { elegidos, huerfanos } = dirigidosDe(archivos, specs, leer, fixtures)
   if (huerfanos.length > 0) {
-    return {
-      modo: 'completo',
-      motivo: `sin spec que los nombre: ${huerfanos.join(', ')}`,
-      specs: [],
-    }
+    return completo(`sin spec que los nombre: ${huerfanos.join(', ')}`)
   }
-  const lista = [...elegidos].sort()
   if (lista.length === 0) {
-    return { modo: 'ninguno', motivo: 'nada que toque la app', specs: [] }
+    return {
+      modo: 'ninguno',
+      motivo: 'nada que toque la app',
+      specs: [],
+      locales: [],
+    }
   }
   return {
     modo: 'dirigidos',
     motivo: `${String(lista.length)} specs de lo tocado`,
     specs: lista,
+    locales: [],
   }
+}
+
+/** Suma a los archivos del rango los sin commitear (sin repetir). Puro. */
+export function conSinCommitear(archivos, sucios) {
+  return [...new Set([...archivos, ...sucios])]
 }
 
 // Specs dirigidos por bloque: con más, se reparten en bloques paralelos (hasta 4). El completo, en 8.
@@ -252,6 +261,19 @@ function principal(argv) {
     )
     process.exit(1)
   }
+  const github = argv.includes('--github')
+  let sucios = []
+  if (!github) {
+    try {
+      sucios = [
+        ...git('diff', '--name-only', 'HEAD').split('\n'),
+        ...git('ls-files', '--others', '--exclude-standard').split('\n'),
+      ].filter(Boolean)
+    } catch {
+      // Sin repo o sin HEAD: sólo el rango, como siempre.
+    }
+    archivos = conSinCommitear(archivos, sucios)
+  }
   const specs = readdirSync('e2e')
     .filter((f) => f.endsWith('.spec.ts'))
     .map((f) => `e2e/${f}`)
@@ -267,8 +289,18 @@ function principal(argv) {
   }
   const eleccion = e2eDelCambio(archivos, specs, leer, fixtures)
   console.error(`e2e: ${eleccion.modo} (${eleccion.motivo})`)
+  if (sucios.length > 0) {
+    console.error(`incluye ${String(sucios.length)} archivos sin commitear`)
+  }
+  if (eleccion.modo === 'completo') {
+    console.error(
+      eleccion.locales.length === 0
+        ? 'locales: ningún spec nombra lo tocado'
+        : `locales: ${String(eleccion.locales.length)} specs nombran lo tocado`,
+    )
+  }
   process.stdout.write(
-    `${argv.includes('--github') ? salidaDeGithub(eleccion) : JSON.stringify(eleccion)}\n`,
+    `${github ? salidaDeGithub(eleccion) : JSON.stringify(eleccion)}\n`,
   )
 }
 
