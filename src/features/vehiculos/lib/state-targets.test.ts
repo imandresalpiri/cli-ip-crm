@@ -4,8 +4,10 @@ import type { RoleSubjects } from '@/features/auth/lib/role-subjects'
 import type { UserRole, VehicleState } from '@/types/database'
 import {
   NO_STATE_ROLE_GRANTS,
+  NO_STATE_KEY,
   indexStateRoleGrants,
   resolveStateTargets,
+  targetStateIdsByCurrent,
   type StateRoleGrants,
   type StateTargetTransition,
 } from './state-targets'
@@ -312,5 +314,31 @@ describe('indexStateRoleGrants', () => {
     expect(g.byState.get('s1')).toEqual(['a', 'b'])
     expect(g.byState.has('s2')).toBe(false)
     expect(g.byTransition.get('t1')).toEqual(['a'])
+  })
+})
+
+describe('targetStateIdsByCurrent', () => {
+  const args = {
+    allStates: ALL,
+    transitions: TRANSITIONS,
+    grants: NO_STATE_ROLE_GRANTS,
+  }
+
+  it('es resolveStateTargets para cada fase actual, con «sin estado» bajo su clave', () => {
+    const byCurrent = targetStateIdsByCurrent({
+      ...args,
+      subjects: subjects({ base: 'owner' }),
+    })
+    expect(byCurrent['origen']).toEqual(['con-lista', 'sin-lista'])
+    expect(byCurrent[NO_STATE_KEY]).toEqual(['inicial'])
+    expect(byCurrent['inicial']).toEqual([])
+  })
+
+  it('quien no tiene ningún destino por su rol lo ve vacío: su estado se ve sin clic', () => {
+    const byCurrent = targetStateIdsByCurrent({
+      ...args,
+      subjects: subjects({ base: 'advisor' }),
+    })
+    expect(byCurrent['origen']).toEqual([])
   })
 })

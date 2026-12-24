@@ -171,3 +171,35 @@ function roleKeyOf(role: RoleKeyEmbed): string | null {
   const one = Array.isArray(role) ? role[0] : role
   return one?.key ?? null
 }
+
+/** La clave de «sin estado» en el mapa de `targetStateIdsByCurrent`. */
+export const NO_STATE_KEY = 'none'
+
+/**
+ * A qué fases puede mover quien mira un vehículo según su fase actual: `fase actual (o NO_STATE_KEY) → ids de los destinos`.
+ * Es `resolveStateTargets` para cada fase, calculado UNA vez por página del listado (el catálogo del flujo no es por vehículo):
+ * así la tarjeta sabe sin consultar nada si su estado se puede tocar (quien no tiene ningún destino por su rol lo ve sin clic).
+ */
+export function targetStateIdsByCurrent({
+  allStates,
+  transitions,
+  grants,
+  subjects,
+}: {
+  allStates: VehicleState[]
+  transitions: StateTargetTransition[]
+  grants: StateRoleGrants
+  subjects: RoleSubjects
+}): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  for (const current of [null, ...allStates]) {
+    out[current?.id ?? NO_STATE_KEY] = resolveStateTargets({
+      allStates,
+      transitions,
+      currentState: current,
+      grants,
+      subjects,
+    }).map((t) => t.id)
+  }
+  return out
+}
