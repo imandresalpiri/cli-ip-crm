@@ -268,7 +268,7 @@ async function createPairFrom(page: Page, ficha: string): Promise<string> {
 
 // ── Elegir ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-test.describe('Elegir una ficha en el cotizador', () => {
+test.describe('Elegir una ficha en el cotizador', { tag: '@movil' }, () => {
   test('llena título, precio «sugerido» y tipo; guardar crea dos filas con el mismo vínculo, el tipo y el precio de la ficha', async ({
     page,
   }) => {
@@ -430,615 +430,660 @@ test.describe('Elegir una ficha en el cotizador', () => {
 
 // ── Editar una guardada ──────────────────────────────────────────────────────────────────────────────────────
 
-test.describe('Elegir una ficha al editar una cotización guardada', () => {
-  /** Una pareja guardada sin ficha, con el tipo Híbrido / Eléctrico (documentación y export con valores). */
-  async function createManualHybrid(page: Page, title: string) {
-    await openNewDealer(page)
-    const drawer = await openDealerDrawer(page)
-    await drawer.getByRole('textbox', { name: 'Vehículo (título)' }).fill(title)
-    await closeDealerDrawer(page)
-    await fillDollars(page)
-    await setPrice(page, 20000)
-    await typePill(page, 'Híbrido / Eléctrico').click()
-    await expectType(page, 'Híbrido / Eléctrico')
-    return savePair(page)
-  }
+test.describe(
+  'Elegir una ficha al editar una cotización guardada',
+  { tag: '@movil' },
+  () => {
+    /** Una pareja guardada sin ficha, con el tipo Híbrido / Eléctrico (documentación y export con valores). */
+    async function createManualHybrid(page: Page, title: string) {
+      await openNewDealer(page)
+      const drawer = await openDealerDrawer(page)
+      await drawer
+        .getByRole('textbox', { name: 'Vehículo (título)' })
+        .fill(title)
+      await closeDealerDrawer(page)
+      await fillDollars(page)
+      await setPrice(page, 20000)
+      await typePill(page, 'Híbrido / Eléctrico').click()
+      await expectType(page, 'Híbrido / Eléctrico')
+      return savePair(page)
+    }
 
-  test('cambia título y precio, NO toca documentación ni export; con otro tipo avisa y aplicarlo corre la regla de la pill', async ({
-    page,
-  }) => {
-    const manual = titleOf('manual')
-    const fichaTitle = titleOf('ficha moto')
-    const fichaId = seedFicha({
-      title: fichaTitle,
-      type: 'moto',
-      priceNewUsd: 9000,
+    test('cambia título y precio, NO toca documentación ni export; con otro tipo avisa y aplicarlo corre la regla de la pill', async ({
+      page,
+    }) => {
+      const manual = titleOf('manual')
+      const fichaTitle = titleOf('ficha moto')
+      const fichaId = seedFicha({
+        title: fichaTitle,
+        type: 'moto',
+        priceNewUsd: 9000,
+      })
+      const id20 = await createManualHybrid(page, manual)
+      const before = readDealerPairColumns(manual)
+      expect(before.map((r) => r.vehicle_type)).toEqual(['hybrid', 'hybrid'])
+
+      await openEditor(page, id20)
+      await expectDealerTitle(page, manual)
+      const documentation = await cell(page, 'Documentación').innerText()
+      const export20 = await cell(page, 'Export híbrido · 20 pies').innerText()
+      const export40 = await cell(page, 'Export híbrido · 40 pies').innerText()
+      await expect(typeOffer(page)).toHaveCount(0)
+
+      await chooseFicha(page, fichaTitle)
+      await expectDealerTitle(page, fichaTitle)
+      await expect(priceCell(page)).toContainText('9,000')
+      // El tipo NO cambió solo: la cotización sigue como estaba, con su documentación y su export.
+      await expectType(page, 'Híbrido / Eléctrico')
+      await expect(cell(page, 'Documentación')).toHaveText(documentation)
+      await expect(cell(page, 'Export híbrido · 20 pies')).toHaveText(export20)
+      await expect(cell(page, 'Export híbrido · 40 pies')).toHaveText(export40)
+      // …y un aviso ofrece aplicarlo.
+      await expect(typeOffer(page)).toContainText(
+        'La ficha es Moto; esta cotización está como Híbrido / Eléctrico.',
+      )
+      await shot(page, '06-aviso-de-tipo')
+
+      await typeOffer(page)
+        .getByRole('button', { name: 'Aplicar Moto' })
+        .click()
+      await expect(typeOffer(page)).toHaveCount(0)
+      await expectType(page, 'Moto')
+      await expect(cell(page, 'Documentación')).not.toHaveText(documentation)
+      await expect(cell(page, 'Factor DP moto')).toBeVisible()
+
+      await saveEdit(page)
+      const rows = readDealerPairColumns(fichaTitle)
+      expect(rows.map((r) => r.container)).toEqual([20, 40])
+      // La MISMA pareja (no una nueva): mismos ids y mismo pair_id.
+      expect(rows.map((r) => r.id)).toEqual(before.map((r) => r.id))
+      expect(rows.map((r) => r.pair_id)).toEqual(before.map((r) => r.pair_id))
+      expect(rows.map((r) => r.vehicle_type)).toEqual(['moto', 'moto'])
+      expect(rows.map((r) => r.dealer_price)).toEqual([9000, 9000])
+      expect(rows.map((r) => r.documentation)).toEqual([0, 0])
+      expect(dealerVehicleLinks(fichaTitle)).toEqual([fichaId, fichaId])
     })
-    const id20 = await createManualHybrid(page, manual)
-    const before = readDealerPairColumns(manual)
-    expect(before.map((r) => r.vehicle_type)).toEqual(['hybrid', 'hybrid'])
 
-    await openEditor(page, id20)
-    await expectDealerTitle(page, manual)
-    const documentation = await cell(page, 'Documentación').innerText()
-    const export20 = await cell(page, 'Export híbrido · 20 pies').innerText()
-    const export40 = await cell(page, 'Export híbrido · 40 pies').innerText()
-    await expect(typeOffer(page)).toHaveCount(0)
+    test('«Dejarlo así» descarta el aviso y el tipo guardado queda; con el mismo tipo no hay aviso', async ({
+      page,
+    }) => {
+      const manual = titleOf('manual dos')
+      const moto = titleOf('moto')
+      const hybrid = titleOf('hibrida')
+      seedFicha({ title: moto, type: 'moto', priceNewUsd: 9000 })
+      seedFicha({ title: hybrid, type: 'hybrid', priceNewUsd: 30000 })
+      const id20 = await createManualHybrid(page, manual)
 
-    await chooseFicha(page, fichaTitle)
-    await expectDealerTitle(page, fichaTitle)
-    await expect(priceCell(page)).toContainText('9,000')
-    // El tipo NO cambió solo: la cotización sigue como estaba, con su documentación y su export.
-    await expectType(page, 'Híbrido / Eléctrico')
-    await expect(cell(page, 'Documentación')).toHaveText(documentation)
-    await expect(cell(page, 'Export híbrido · 20 pies')).toHaveText(export20)
-    await expect(cell(page, 'Export híbrido · 40 pies')).toHaveText(export40)
-    // …y un aviso ofrece aplicarlo.
-    await expect(typeOffer(page)).toContainText(
-      'La ficha es Moto; esta cotización está como Híbrido / Eléctrico.',
-    )
-    await shot(page, '06-aviso-de-tipo')
+      await openEditor(page, id20)
+      // Mismo tipo que la cotización (Híbrido / Eléctrico): nada que ofrecer.
+      await chooseFicha(page, hybrid)
+      await expect(typeOffer(page)).toHaveCount(0)
 
-    await typeOffer(page).getByRole('button', { name: 'Aplicar Moto' }).click()
-    await expect(typeOffer(page)).toHaveCount(0)
-    await expectType(page, 'Moto')
-    await expect(cell(page, 'Documentación')).not.toHaveText(documentation)
-    await expect(cell(page, 'Factor DP moto')).toBeVisible()
+      await chooseFicha(page, moto)
+      await expect(typeOffer(page)).toBeVisible()
+      await typeOffer(page).getByRole('button', { name: 'Dejarlo así' }).click()
+      await expect(typeOffer(page)).toHaveCount(0)
+      await expectType(page, 'Híbrido / Eléctrico')
 
-    await saveEdit(page)
-    const rows = readDealerPairColumns(fichaTitle)
-    expect(rows.map((r) => r.container)).toEqual([20, 40])
-    // La MISMA pareja (no una nueva): mismos ids y mismo pair_id.
-    expect(rows.map((r) => r.id)).toEqual(before.map((r) => r.id))
-    expect(rows.map((r) => r.pair_id)).toEqual(before.map((r) => r.pair_id))
-    expect(rows.map((r) => r.vehicle_type)).toEqual(['moto', 'moto'])
-    expect(rows.map((r) => r.dealer_price)).toEqual([9000, 9000])
-    expect(rows.map((r) => r.documentation)).toEqual([0, 0])
-    expect(dealerVehicleLinks(fichaTitle)).toEqual([fichaId, fichaId])
-  })
+      await saveEdit(page)
+      expect(readDealerPairColumns(moto).map((r) => r.vehicle_type)).toEqual([
+        'hybrid',
+        'hybrid',
+      ])
+    })
 
-  test('«Dejarlo así» descarta el aviso y el tipo guardado queda; con el mismo tipo no hay aviso', async ({
-    page,
-  }) => {
-    const manual = titleOf('manual dos')
-    const moto = titleOf('moto')
-    const hybrid = titleOf('hibrida')
-    seedFicha({ title: moto, type: 'moto', priceNewUsd: 9000 })
-    seedFicha({ title: hybrid, type: 'hybrid', priceNewUsd: 30000 })
-    const id20 = await createManualHybrid(page, manual)
+    test('lo guardado no se mueve: editar la ficha después no cambia la cotización, y /editar muestra lo guardado', async ({
+      page,
+    }) => {
+      const title = titleOf('inmovil')
+      const fichaId = seedFicha({ title, priceNewUsd: 9000 })
+      const id20 = await createPairFrom(page, title)
 
-    await openEditor(page, id20)
-    // Mismo tipo que la cotización (Híbrido / Eléctrico): nada que ofrecer.
-    await chooseFicha(page, hybrid)
-    await expect(typeOffer(page)).toHaveCount(0)
+      // Otro usuario edita la ficha: otro título y otro precio.
+      const renamed = `${title} (renombrada)`
+      editDealerVehicle(fichaId, { title: renamed, priceNewUsd: 15000 })
 
-    await chooseFicha(page, moto)
-    await expect(typeOffer(page)).toBeVisible()
-    await typeOffer(page).getByRole('button', { name: 'Dejarlo así' }).click()
-    await expect(typeOffer(page)).toHaveCount(0)
-    await expectType(page, 'Híbrido / Eléctrico')
-
-    await saveEdit(page)
-    expect(readDealerPairColumns(moto).map((r) => r.vehicle_type)).toEqual([
-      'hybrid',
-      'hybrid',
-    ])
-  })
-
-  test('lo guardado no se mueve: editar la ficha después no cambia la cotización, y /editar muestra lo guardado', async ({
-    page,
-  }) => {
-    const title = titleOf('inmovil')
-    const fichaId = seedFicha({ title, priceNewUsd: 9000 })
-    const id20 = await createPairFrom(page, title)
-
-    // Otro usuario edita la ficha: otro título y otro precio.
-    const renamed = `${title} (renombrada)`
-    editDealerVehicle(fichaId, { title: renamed, priceNewUsd: 15000 })
-
-    expect(quoteTitleAndAuction(id20)).toEqual({ title, auction: 9000 })
-    await openEditor(page, id20)
-    // Lo guardado: el título y el precio de la cotización…
-    await expectDealerTitle(page, title)
-    await expect(priceCell(page)).toContainText('9,000')
-    await expect(suggestedDot(page)).toHaveCount(0)
-    // …y lo único que se lee en vivo es el nombre de la ficha, bajo el título.
-    await expect(page.getByTestId('quote-vehicle-name')).toHaveText(renamed)
-    expect(quoteTitleAndAuction(id20)).toEqual({ title, auction: 9000 })
-  })
-})
+      expect(quoteTitleAndAuction(id20)).toEqual({ title, auction: 9000 })
+      await openEditor(page, id20)
+      // Lo guardado: el título y el precio de la cotización…
+      await expectDealerTitle(page, title)
+      await expect(priceCell(page)).toContainText('9,000')
+      await expect(suggestedDot(page)).toHaveCount(0)
+      // …y lo único que se lee en vivo es el nombre de la ficha, bajo el título.
+      await expect(page.getByTestId('quote-vehicle-name')).toHaveText(renamed)
+      expect(quoteTitleAndAuction(id20)).toEqual({ title, auction: 9000 })
+    })
+  },
+)
 
 // ── Desvincular y estados del vínculo ────────────────────────────────────────────────────────────────────────
 
-test.describe('Desvincular y los estados de una ficha vinculada', () => {
-  test('desvincular deja el título, el precio y el tipo; guardar escribe dealer_vehicle_id = null', async ({
-    page,
-  }) => {
-    const title = titleOf('desvincula')
-    seedFicha({ title, type: 'moto', priceNewUsd: 8500 })
-    await openNewDealer(page)
-    await chooseFicha(page, title)
+test.describe(
+  'Desvincular y los estados de una ficha vinculada',
+  { tag: '@movil' },
+  () => {
+    test('desvincular deja el título, el precio y el tipo; guardar escribe dealer_vehicle_id = null', async ({
+      page,
+    }) => {
+      const title = titleOf('desvincula')
+      seedFicha({ title, type: 'moto', priceNewUsd: 8500 })
+      await openNewDealer(page)
+      await chooseFicha(page, title)
 
-    const drawer = await openDealerDrawer(page)
-    await pinned(drawer)
-      .getByRole('button', { name: 'Desvincular de la ficha', exact: true })
-      .click()
-    await expect(pinned(drawer)).toHaveCount(0)
-    await closeDealerDrawer(page)
+      const drawer = await openDealerDrawer(page)
+      await pinned(drawer)
+        .getByRole('button', { name: 'Desvincular de la ficha', exact: true })
+        .click()
+      await expect(pinned(drawer)).toHaveCount(0)
+      await closeDealerDrawer(page)
 
-    await expectDealerTitle(page, title)
-    await expect(priceCell(page)).toContainText('8,500')
-    await expectType(page, 'Moto')
-    // Sin ficha ya no hay de dónde sugerir ni segunda línea.
-    await expect(suggestedDot(page)).toHaveCount(0)
-    await expect(page.getByTestId('quote-vehicle-name')).toHaveCount(0)
+      await expectDealerTitle(page, title)
+      await expect(priceCell(page)).toContainText('8,500')
+      await expectType(page, 'Moto')
+      // Sin ficha ya no hay de dónde sugerir ni segunda línea.
+      await expect(suggestedDot(page)).toHaveCount(0)
+      await expect(page.getByTestId('quote-vehicle-name')).toHaveCount(0)
 
-    await fillDollars(page)
-    await savePair(page)
-    expect(dealerVehicleLinks(title)).toEqual([null, null])
-    const rows = readDealerPairColumns(title)
-    expect(rows.map((r) => r.vehicle_type)).toEqual(['moto', 'moto'])
-    expect(rows.map((r) => r.dealer_price)).toEqual([8500, 8500])
-  })
+      await fillDollars(page)
+      await savePair(page)
+      expect(dealerVehicleLinks(title)).toEqual([null, null])
+      const rows = readDealerPairColumns(title)
+      expect(rows.map((r) => r.vehicle_type)).toEqual(['moto', 'moto'])
+      expect(rows.map((r) => r.dealer_price)).toEqual([8500, 8500])
+    })
 
-  test('una ficha archivada vinculada: «Archivada», guardar conserva el vínculo, no se ofrece para elegir, se desvincula y «Cotizar de nuevo» lo conserva', async ({
-    page,
-  }) => {
-    const title = titleOf('archivada')
-    const otra = titleOf('activa')
-    const fichaId = seedFicha({ title, priceNewUsd: 9000, photos: 1 })
-    seedFicha({ title: otra, priceNewUsd: 12000 })
-    const id20 = await createPairFrom(page, title)
-    setDealerVehicleActive(fichaId, false)
+    test('una ficha archivada vinculada: «Archivada», guardar conserva el vínculo, no se ofrece para elegir, se desvincula y «Cotizar de nuevo» lo conserva', async ({
+      page,
+    }) => {
+      const title = titleOf('archivada')
+      const otra = titleOf('activa')
+      const fichaId = seedFicha({ title, priceNewUsd: 9000, photos: 1 })
+      seedFicha({ title: otra, priceNewUsd: 12000 })
+      const id20 = await createPairFrom(page, title)
+      setDealerVehicleActive(fichaId, false)
 
-    // /editar: el botón lleva «Archivada» y la ficha sigue fijada arriba, con su ✕.
-    await openEditor(page, id20)
-    await expect(page.getByTestId('quote-vehicle-tag')).toHaveText('Archivada')
-    await expectDealerTitle(page, title)
-    const drawer = await openDealerDrawer(page)
-    await expect(pinned(drawer)).toContainText(title)
-    await expect(pinned(drawer)).toContainText('Archivada')
-    await expectNoHorizontalOverflow(page)
-    await expect(
-      pinned(drawer).getByRole('button', {
-        name: 'Desvincular de la ficha',
-        exact: true,
-      }),
-    ).toBeVisible()
-    // La lista de elegir muestra sólo las activas: la otra, y la archivada una sola vez (la fijada).
-    await expect(pickerCards(drawer)).toHaveCount(2)
-    await expect(pickerCards(drawer).filter({ hasText: otra })).toHaveCount(1)
-    await shot(page, '07-archivada-vinculada', false)
-    await closeDealerDrawer(page)
+      // /editar: el botón lleva «Archivada» y la ficha sigue fijada arriba, con su ✕.
+      await openEditor(page, id20)
+      await expect(page.getByTestId('quote-vehicle-tag')).toHaveText(
+        'Archivada',
+      )
+      await expectDealerTitle(page, title)
+      const drawer = await openDealerDrawer(page)
+      await expect(pinned(drawer)).toContainText(title)
+      await expect(pinned(drawer)).toContainText('Archivada')
+      await expectNoHorizontalOverflow(page)
+      await expect(
+        pinned(drawer).getByRole('button', {
+          name: 'Desvincular de la ficha',
+          exact: true,
+        }),
+      ).toBeVisible()
+      // La lista de elegir muestra sólo las activas: la otra, y la archivada una sola vez (la fijada).
+      await expect(pickerCards(drawer)).toHaveCount(2)
+      await expect(pickerCards(drawer).filter({ hasText: otra })).toHaveCount(1)
+      await shot(page, '07-archivada-vinculada', false)
+      await closeDealerDrawer(page)
 
-    // Guardar conserva el vínculo.
-    await setCell(page, 'Grúa', 1300)
-    await saveEdit(page)
-    expect(dealerVehicleLinks(title)).toEqual([fichaId, fichaId])
+      // Guardar conserva el vínculo.
+      await setCell(page, 'Grúa', 1300)
+      await saveEdit(page)
+      expect(dealerVehicleLinks(title)).toEqual([fichaId, fichaId])
 
-    // «Cotizar de nuevo» (desde el drawer de la cotización) lo conserva, con su etiqueta.
-    await page.goto(`/cotizaciones?q=${encodeURIComponent(title)}`)
-    await page.getByRole('button').filter({ hasText: title }).first().click()
-    await page.getByRole('dialog').last().getByTitle('Cotizar de nuevo').click()
-    await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/)
-    expect(new URL(page.url()).searchParams.get('dealer_vehicle_id')).toBe(
-      fichaId,
-    )
-    await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
-    await expect(page.getByTestId('quote-vehicle-tag')).toHaveText('Archivada')
-    const nueva = `${title} (otra)`
-    const nuevaDrawer = await openDealerDrawer(page)
-    await nuevaDrawer
-      .getByRole('textbox', { name: 'Vehículo (título)' })
-      .fill(nueva)
-    await closeDealerDrawer(page)
-    await savePair(page)
-    expect(dealerVehicleLinks(nueva)).toEqual([fichaId, fichaId])
+      // «Cotizar de nuevo» (desde el drawer de la cotización) lo conserva, con su etiqueta.
+      await page.goto(`/cotizaciones?q=${encodeURIComponent(title)}`)
+      await page.getByRole('button').filter({ hasText: title }).first().click()
+      await page
+        .getByRole('dialog')
+        .last()
+        .getByTitle('Cotizar de nuevo')
+        .click()
+      await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/)
+      expect(new URL(page.url()).searchParams.get('dealer_vehicle_id')).toBe(
+        fichaId,
+      )
+      await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
+      await expect(page.getByTestId('quote-vehicle-tag')).toHaveText(
+        'Archivada',
+      )
+      const nueva = `${title} (otra)`
+      const nuevaDrawer = await openDealerDrawer(page)
+      await nuevaDrawer
+        .getByRole('textbox', { name: 'Vehículo (título)' })
+        .fill(nueva)
+      await closeDealerDrawer(page)
+      await savePair(page)
+      expect(dealerVehicleLinks(nueva)).toEqual([fichaId, fichaId])
 
-    // Y el asesor decide: desvincular la deja sin ficha.
-    await openEditor(page, id20)
-    const again = await openDealerDrawer(page)
-    await pinned(again)
-      .getByRole('button', { name: 'Desvincular de la ficha', exact: true })
-      .click()
-    await closeDealerDrawer(page)
-    await expect(page.getByTestId('quote-vehicle-tag')).toHaveCount(0)
-    await saveEdit(page)
-    expect(dealerVehicleLinks(title)).toEqual([null, null])
-  })
+      // Y el asesor decide: desvincular la deja sin ficha.
+      await openEditor(page, id20)
+      const again = await openDealerDrawer(page)
+      await pinned(again)
+        .getByRole('button', { name: 'Desvincular de la ficha', exact: true })
+        .click()
+      await closeDealerDrawer(page)
+      await expect(page.getByTestId('quote-vehicle-tag')).toHaveCount(0)
+      await saveEdit(page)
+      expect(dealerVehicleLinks(title)).toEqual([null, null])
+    })
 
-  test('un dealer_vehicle_id inventado en la URL: «Vehículo no disponible», la pantalla no se rompe y guardar con él da un mensaje humano', async ({
-    page,
-  }) => {
-    const title = titleOf('inventada')
-    const fake = '5b0f4a52-9a53-4f6c-8f64-2d1f5b3a9c11'
-    await page.goto(
-      `/cotizaciones/nuevo?source=dealer&dealer_vehicle_id=${fake}&title=${encodeURIComponent(title)}&dealer_price=5000`,
-    )
-    await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
-    await expectDealerTitle(page, title)
-    await expect(page.getByTestId('quote-vehicle-name')).toHaveText(
-      'Vehículo no disponible',
-    )
-    await expect(priceCell(page)).toContainText('5,000')
-    await expectNoHorizontalOverflow(page)
-    await shot(page, '08-vehiculo-no-disponible')
+    test('un dealer_vehicle_id inventado en la URL: «Vehículo no disponible», la pantalla no se rompe y guardar con él da un mensaje humano', async ({
+      page,
+    }) => {
+      const title = titleOf('inventada')
+      const fake = '5b0f4a52-9a53-4f6c-8f64-2d1f5b3a9c11'
+      await page.goto(
+        `/cotizaciones/nuevo?source=dealer&dealer_vehicle_id=${fake}&title=${encodeURIComponent(title)}&dealer_price=5000`,
+      )
+      await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
+      await expectDealerTitle(page, title)
+      await expect(page.getByTestId('quote-vehicle-name')).toHaveText(
+        'Vehículo no disponible',
+      )
+      await expect(priceCell(page)).toContainText('5,000')
+      await expectNoHorizontalOverflow(page)
+      await shot(page, '08-vehiculo-no-disponible')
 
-    const drawer = await openDealerDrawer(page)
-    await expect(drawer.getByTestId('dealer-linked-unavailable')).toBeVisible()
-    await closeDealerDrawer(page)
+      const drawer = await openDealerDrawer(page)
+      await expect(
+        drawer.getByTestId('dealer-linked-unavailable'),
+      ).toBeVisible()
+      await closeDealerDrawer(page)
 
-    // El vínculo se conserva; la FK lo rechaza y la action lo traduce (no un error crudo).
-    await fillDollars(page)
-    await page.getByRole('button', { name: 'Guardar cotización' }).click()
-    const error = page.getByText(/La ficha del catálogo dealer ya no existe/)
-    await expect(error).toBeVisible()
-    await expect(page.getByText(/foreign key|violates/)).toHaveCount(0)
-    expect(quoteCountByTitle(title)).toBe(0)
+      // El vínculo se conserva; la FK lo rechaza y la action lo traduce (no un error crudo).
+      await fillDollars(page)
+      await page.getByRole('button', { name: 'Guardar cotización' }).click()
+      const error = page.getByText(/La ficha del catálogo dealer ya no existe/)
+      await expect(error).toBeVisible()
+      await expect(page.getByText(/foreign key|violates/)).toHaveCount(0)
+      expect(quoteCountByTitle(title)).toBe(0)
 
-    // La salida: desvincular. Título y precio quedan y ahora sí guarda.
-    const again = await openDealerDrawer(page)
-    await again.getByRole('button', { name: 'Desvincular' }).click()
-    await expect(again.getByTestId('dealer-linked-unavailable')).toHaveCount(0)
-    await closeDealerDrawer(page)
-    await expect(page.getByTestId('quote-vehicle-name')).toHaveCount(0)
-    await savePair(page)
-    expect(dealerVehicleLinks(title)).toEqual([null, null])
-  })
+      // La salida: desvincular. Título y precio quedan y ahora sí guarda.
+      const again = await openDealerDrawer(page)
+      await again.getByRole('button', { name: 'Desvincular' }).click()
+      await expect(again.getByTestId('dealer-linked-unavailable')).toHaveCount(
+        0,
+      )
+      await closeDealerDrawer(page)
+      await expect(page.getByTestId('quote-vehicle-name')).toHaveCount(0)
+      await savePair(page)
+      expect(dealerVehicleLinks(title)).toEqual([null, null])
+    })
 
-  test('un id que no es un uuid no es una ficha: se ignora y la pantalla sigue normal', async ({
-    page,
-  }) => {
-    await page.goto(
-      '/cotizaciones/nuevo?source=dealer&dealer_vehicle_id=no-es-un-uuid&title=Algo',
-    )
-    await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
-    await expectDealerTitle(page, 'Algo')
-    await expect(page.getByTestId('quote-vehicle-name')).toHaveCount(0)
-    await expect(page.getByTestId('quote-vehicle-tag')).toHaveCount(0)
-  })
-})
+    test('un id que no es un uuid no es una ficha: se ignora y la pantalla sigue normal', async ({
+      page,
+    }) => {
+      await page.goto(
+        '/cotizaciones/nuevo?source=dealer&dealer_vehicle_id=no-es-un-uuid&title=Algo',
+      )
+      await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
+      await expectDealerTitle(page, 'Algo')
+      await expect(page.getByTestId('quote-vehicle-name')).toHaveCount(0)
+      await expect(page.getByTestId('quote-vehicle-tag')).toHaveCount(0)
+    })
+  },
+)
 
 // ── Crear y editar fichas desde el drawer, y los permisos ────────────────────────────────────────────────────
 
-test.describe('Crear y editar fichas desde el drawer (dueño y admin)', () => {
-  test('el «+» crea una ficha que queda arriba de la lista y SIN elegir; el ✎ edita la vinculada sin tocar la cotización', async ({
-    page,
-  }) => {
-    const existing = titleOf('existente')
-    const created = titleOf('creada')
-    seedFicha({
-      title: existing,
-      priceNewUsd: 9000,
-      createdAt: '2026-01-01T00:00:00Z',
+test.describe(
+  'Crear y editar fichas desde el drawer (dueño y admin)',
+  { tag: '@movil' },
+  () => {
+    test('el «+» crea una ficha que queda arriba de la lista y SIN elegir; el ✎ edita la vinculada sin tocar la cotización', async ({
+      page,
+    }) => {
+      const existing = titleOf('existente')
+      const created = titleOf('creada')
+      seedFicha({
+        title: existing,
+        priceNewUsd: 9000,
+        createdAt: '2026-01-01T00:00:00Z',
+      })
+
+      await openNewDealer(page)
+      const drawer = await openDealerDrawer(page)
+      await expect(pickerCards(drawer)).toHaveCount(1)
+      await drawer
+        .getByRole('button', { name: 'Crear una ficha', exact: true })
+        .click()
+
+      const modal = page.getByTestId('dealer-vehicle-modal')
+      await field(modal, 'Título *').fill(created)
+      await modal.getByRole('button', { name: 'Crear ficha' }).click()
+      await expect(modal).toHaveCount(0)
+
+      // Arriba de la lista (la más nueva) y sin elegir: ni fijada, ni en el botón.
+      await expect(pickerCards(drawer)).toHaveCount(2)
+      await expect(pickerCards(drawer).first()).toContainText(created)
+      await expect(pinned(drawer)).toHaveCount(0)
+      await closeDealerDrawer(page)
+      await expect(dealerTitleButton(page)).toContainText(
+        'Selecciona del catálogo dealer',
+      )
+      expect(dealerVehicleByTitle(created)).not.toBeNull()
+
+      // Se elige con un clic; y su ✎ la edita SIN tocar el título ni el precio de la cotización.
+      await chooseFicha(page, created)
+      await expectDealerTitle(page, created)
+      const again = await openDealerDrawer(page)
+      await pinned(again)
+        .getByRole('button', { name: 'Editar la ficha', exact: true })
+        .click()
+      const editor = page.getByTestId('dealer-vehicle-modal')
+      const renamed = `${created} (editada)`
+      await field(editor, 'Título *').fill(renamed)
+      await editor.getByRole('button', { name: 'Guardar cambios' }).click()
+      await expect(editor).toHaveCount(0)
+      await expect(pinned(again)).toContainText(renamed)
+      await closeDealerDrawer(page)
+      // El título de la cotización sigue siendo el que se eligió; el nombre nuevo sale como segunda línea.
+      await expectDealerTitle(page, created)
+      await expect(page.getByTestId('quote-vehicle-name')).toHaveText(renamed)
     })
 
-    await openNewDealer(page)
-    const drawer = await openDealerDrawer(page)
-    await expect(pickerCards(drawer)).toHaveCount(1)
-    await drawer
-      .getByRole('button', { name: 'Crear una ficha', exact: true })
-      .click()
+    test('un asesor elige y vincula pero no ve el «+» ni el ✎, tampoco en /editar; un admin los ve en /editar', async ({
+      page,
+    }) => {
+      test.setTimeout(120_000)
+      const title = titleOf('asesor')
+      const fichaId = seedFicha({ title, priceNewUsd: 9000, photos: 1 })
+      await page.context().clearCookies()
+      await loginAs(page, ASESOR)
 
-    const modal = page.getByTestId('dealer-vehicle-modal')
-    await field(modal, 'Título *').fill(created)
-    await modal.getByRole('button', { name: 'Crear ficha' }).click()
-    await expect(modal).toHaveCount(0)
+      await openNewDealer(page)
+      const drawer = await openDealerDrawer(page)
+      await expect(
+        drawer.getByRole('button', { name: 'Crear una ficha', exact: true }),
+      ).toHaveCount(0)
+      await pickCard(drawer, title)
+      await expect(pinned(drawer)).toContainText(title)
+      // Desvincular sí; editar la ficha, no.
+      await expect(
+        pinned(drawer).getByRole('button', {
+          name: 'Desvincular de la ficha',
+          exact: true,
+        }),
+      ).toBeVisible()
+      await expect(
+        pinned(drawer).getByRole('button', {
+          name: 'Editar la ficha',
+          exact: true,
+        }),
+      ).toHaveCount(0)
+      await expectNoHorizontalOverflow(page)
+      await shot(page, '09-asesor-drawer', false)
+      await closeDealerDrawer(page)
+      await fillDollars(page)
+      const id20 = await savePair(page)
+      expect(dealerVehicleLinks(title)).toEqual([fichaId, fichaId])
 
-    // Arriba de la lista (la más nueva) y sin elegir: ni fijada, ni en el botón.
-    await expect(pickerCards(drawer)).toHaveCount(2)
-    await expect(pickerCards(drawer).first()).toContainText(created)
-    await expect(pinned(drawer)).toHaveCount(0)
-    await closeDealerDrawer(page)
-    await expect(dealerTitleButton(page)).toContainText(
-      'Selecciona del catálogo dealer',
-    )
-    expect(dealerVehicleByTitle(created)).not.toBeNull()
+      // También en /editar (China no pasa el permiso ahí: este caso lo fija).
+      await openEditor(page, id20)
+      const edit = await openDealerDrawer(page)
+      await expect(pinned(edit)).toContainText(title)
+      await expect(
+        edit.getByRole('button', { name: 'Crear una ficha', exact: true }),
+      ).toHaveCount(0)
+      await expect(
+        pinned(edit).getByRole('button', {
+          name: 'Editar la ficha',
+          exact: true,
+        }),
+      ).toHaveCount(0)
+      await expect(
+        pinned(edit).getByRole('button', {
+          name: 'Desvincular de la ficha',
+          exact: true,
+        }),
+      ).toBeVisible()
+      await closeDealerDrawer(page)
 
-    // Se elige con un clic; y su ✎ la edita SIN tocar el título ni el precio de la cotización.
-    await chooseFicha(page, created)
-    await expectDealerTitle(page, created)
-    const again = await openDealerDrawer(page)
-    await pinned(again)
-      .getByRole('button', { name: 'Editar la ficha', exact: true })
-      .click()
-    const editor = page.getByTestId('dealer-vehicle-modal')
-    const renamed = `${created} (editada)`
-    await field(editor, 'Título *').fill(renamed)
-    await editor.getByRole('button', { name: 'Guardar cambios' }).click()
-    await expect(editor).toHaveCount(0)
-    await expect(pinned(again)).toContainText(renamed)
-    await closeDealerDrawer(page)
-    // El título de la cotización sigue siendo el que se eligió; el nombre nuevo sale como segunda línea.
-    await expectDealerTitle(page, created)
-    await expect(page.getByTestId('quote-vehicle-name')).toHaveText(renamed)
-  })
-
-  test('un asesor elige y vincula pero no ve el «+» ni el ✎, tampoco en /editar; un admin los ve en /editar', async ({
-    page,
-  }) => {
-    test.setTimeout(120_000)
-    const title = titleOf('asesor')
-    const fichaId = seedFicha({ title, priceNewUsd: 9000, photos: 1 })
-    await page.context().clearCookies()
-    await loginAs(page, ASESOR)
-
-    await openNewDealer(page)
-    const drawer = await openDealerDrawer(page)
-    await expect(
-      drawer.getByRole('button', { name: 'Crear una ficha', exact: true }),
-    ).toHaveCount(0)
-    await pickCard(drawer, title)
-    await expect(pinned(drawer)).toContainText(title)
-    // Desvincular sí; editar la ficha, no.
-    await expect(
-      pinned(drawer).getByRole('button', {
-        name: 'Desvincular de la ficha',
-        exact: true,
-      }),
-    ).toBeVisible()
-    await expect(
-      pinned(drawer).getByRole('button', {
-        name: 'Editar la ficha',
-        exact: true,
-      }),
-    ).toHaveCount(0)
-    await expectNoHorizontalOverflow(page)
-    await shot(page, '09-asesor-drawer', false)
-    await closeDealerDrawer(page)
-    await fillDollars(page)
-    const id20 = await savePair(page)
-    expect(dealerVehicleLinks(title)).toEqual([fichaId, fichaId])
-
-    // También en /editar (China no pasa el permiso ahí: este caso lo fija).
-    await openEditor(page, id20)
-    const edit = await openDealerDrawer(page)
-    await expect(pinned(edit)).toContainText(title)
-    await expect(
-      edit.getByRole('button', { name: 'Crear una ficha', exact: true }),
-    ).toHaveCount(0)
-    await expect(
-      pinned(edit).getByRole('button', {
-        name: 'Editar la ficha',
-        exact: true,
-      }),
-    ).toHaveCount(0)
-    await expect(
-      pinned(edit).getByRole('button', {
-        name: 'Desvincular de la ficha',
-        exact: true,
-      }),
-    ).toBeVisible()
-    await closeDealerDrawer(page)
-
-    // Un admin, en el mismo /editar, sí ve los dos.
-    await page.context().clearCookies()
-    await loginAs(page, ADMIN)
-    await openEditor(page, id20)
-    const adminDrawer = await openDealerDrawer(page)
-    await expect(
-      adminDrawer.getByRole('button', { name: 'Crear una ficha', exact: true }),
-    ).toBeVisible()
-    await expect(
-      pinned(adminDrawer).getByRole('button', {
-        name: 'Editar la ficha',
-        exact: true,
-      }),
-    ).toBeVisible()
-    await shot(page, '10-admin-drawer-editar', false)
-  })
-})
+      // Un admin, en el mismo /editar, sí ve los dos.
+      await page.context().clearCookies()
+      await loginAs(page, ADMIN)
+      await openEditor(page, id20)
+      const adminDrawer = await openDealerDrawer(page)
+      await expect(
+        adminDrawer.getByRole('button', {
+          name: 'Crear una ficha',
+          exact: true,
+        }),
+      ).toBeVisible()
+      await expect(
+        pinned(adminDrawer).getByRole('button', {
+          name: 'Editar la ficha',
+          exact: true,
+        }),
+      ).toBeVisible()
+      await shot(page, '10-admin-drawer-editar', false)
+    })
+  },
+)
 
 // ── Dealer suelta, «Cotizar» y «Cotizar de nuevo» ────────────────────────────────────────────────────────────
 
-test.describe('Una dealer suelta de hoy, «Cotizar» y «Cotizar de nuevo»', () => {
-  test('una dealer suelta sin ficha se sigue editando con su título libre dentro del drawer, y se puede vincular', async ({
-    page,
-  }) => {
-    const original = titleOf('suelta')
-    const renamed = `${original} (editada)`
-    const fichaTitle = titleOf('para la suelta')
-    const fichaId = seedFicha({ title: fichaTitle, priceNewUsd: 36000 })
-    const id = seedDealerSingle({
-      title: original,
-      container: 40,
-      dealerPrice: 36000,
+test.describe(
+  'Una dealer suelta de hoy, «Cotizar» y «Cotizar de nuevo»',
+  { tag: '@movil' },
+  () => {
+    test('una dealer suelta sin ficha se sigue editando con su título libre dentro del drawer, y se puede vincular', async ({
+      page,
+    }) => {
+      const original = titleOf('suelta')
+      const renamed = `${original} (editada)`
+      const fichaTitle = titleOf('para la suelta')
+      const fichaId = seedFicha({ title: fichaTitle, priceNewUsd: 36000 })
+      const id = seedDealerSingle({
+        title: original,
+        container: 40,
+        dealerPrice: 36000,
+      })
+
+      await page.goto(`/cotizaciones/${id}/editar`)
+      await expect(
+        page.getByRole('radiogroup', { name: 'Contenedor' }),
+      ).toBeVisible()
+      await expectDealerTitle(page, original)
+
+      // Sin ficha: el título libre vive en el drawer, con el rótulo de siempre.
+      const drawer = await openDealerDrawer(page)
+      const titleBox = drawer.getByRole('textbox', {
+        name: 'Vehículo (título)',
+      })
+      await expect(titleBox).toHaveValue(original)
+      await titleBox.fill(renamed)
+      await closeDealerDrawer(page)
+      await expectDealerTitle(page, renamed)
+      await saveEdit(page)
+      const rows = readDealerPairColumns(renamed)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toMatchObject({ container: 40, pair_id: null })
+      expect(dealerVehicleLinks(renamed)).toEqual([null])
+
+      // Y se puede vincular: elegir pisa el título, y la fila suelta lleva la ficha.
+      await page.goto(`/cotizaciones/${id}/editar`)
+      await chooseFicha(page, fichaTitle)
+      await expectDealerTitle(page, fichaTitle)
+      await saveEdit(page)
+      expect(dealerVehicleLinks(fichaTitle)).toEqual([fichaId])
+      expect(readDealerPairColumns(fichaTitle)).toHaveLength(1)
     })
 
-    await page.goto(`/cotizaciones/${id}/editar`)
-    await expect(
-      page.getByRole('radiogroup', { name: 'Contenedor' }),
-    ).toBeVisible()
-    await expectDealerTitle(page, original)
+    test('«Cotizar» desde /vehiculos abre el cotizador con la ficha vinculada y sus valores', async ({
+      page,
+    }) => {
+      const title = titleOf('cotizar')
+      const fichaId = seedFicha({
+        title,
+        type: 'moto',
+        priceNewUsd: 8500,
+        priceAt: '2026-10-15',
+        photos: 1,
+      })
+      await page.goto(`/vehiculos/dealer/${fichaId}`)
+      await page
+        .getByRole('main')
+        .getByRole('link', { name: 'Cotizar', exact: true })
+        .click()
+      await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/)
+      const params = new URL(page.url()).searchParams
+      expect(params.get('dealer_vehicle_id')).toBe(fichaId)
+      expect(params.get('vehicle_type')).toBe('moto')
 
-    // Sin ficha: el título libre vive en el drawer, con el rótulo de siempre.
-    const drawer = await openDealerDrawer(page)
-    const titleBox = drawer.getByRole('textbox', { name: 'Vehículo (título)' })
-    await expect(titleBox).toHaveValue(original)
-    await titleBox.fill(renamed)
-    await closeDealerDrawer(page)
-    await expectDealerTitle(page, renamed)
-    await saveEdit(page)
-    const rows = readDealerPairColumns(renamed)
-    expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ container: 40, pair_id: null })
-    expect(dealerVehicleLinks(renamed)).toEqual([null])
+      await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
+      await expectDealerTitle(page, title)
+      await expect(priceCell(page)).toContainText('8,500')
+      await expectType(page, 'Moto')
+      // Un tipo que llega sin sus montos pasa por la regla de la pill: tabla DP de motos y sin documentación.
+      await expect(cell(page, 'Factor DP moto')).toBeVisible()
+      // El botón dibuja la ficha leída por id (su portada), sin etiqueta.
+      await expect(dealerTitleButton(page).locator('img')).toHaveAttribute(
+        'src',
+        /hero\.jpg/,
+      )
+      await expect(page.getByTestId('quote-vehicle-tag')).toHaveCount(0)
 
-    // Y se puede vincular: elegir pisa el título, y la fila suelta lleva la ficha.
-    await page.goto(`/cotizaciones/${id}/editar`)
-    await chooseFicha(page, fichaTitle)
-    await expectDealerTitle(page, fichaTitle)
-    await saveEdit(page)
-    expect(dealerVehicleLinks(fichaTitle)).toEqual([fichaId])
-    expect(readDealerPairColumns(fichaTitle)).toHaveLength(1)
-  })
-
-  test('«Cotizar» desde /vehiculos abre el cotizador con la ficha vinculada y sus valores', async ({
-    page,
-  }) => {
-    const title = titleOf('cotizar')
-    const fichaId = seedFicha({
-      title,
-      type: 'moto',
-      priceNewUsd: 8500,
-      priceAt: '2026-10-15',
-      photos: 1,
+      // Se abrió desde el catálogo (`returnTo`): al guardar vuelve a la ficha de donde salió.
+      await fillDollars(page)
+      await page.getByRole('button', { name: 'Guardar cotización' }).click()
+      await page.waitForURL(`**/vehiculos/dealer/${fichaId}`)
+      expect(dealerVehicleLinks(title)).toEqual([fichaId, fichaId])
     })
-    await page.goto(`/vehiculos/dealer/${fichaId}`)
-    await page
-      .getByRole('main')
-      .getByRole('link', { name: 'Cotizar', exact: true })
-      .click()
-    await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/)
-    const params = new URL(page.url()).searchParams
-    expect(params.get('dealer_vehicle_id')).toBe(fichaId)
-    expect(params.get('vehicle_type')).toBe('moto')
 
-    await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
-    await expectDealerTitle(page, title)
-    await expect(priceCell(page)).toContainText('8,500')
-    await expectType(page, 'Moto')
-    // Un tipo que llega sin sus montos pasa por la regla de la pill: tabla DP de motos y sin documentación.
-    await expect(cell(page, 'Factor DP moto')).toBeVisible()
-    // El botón dibuja la ficha leída por id (su portada), sin etiqueta.
-    await expect(dealerTitleButton(page).locator('img')).toHaveAttribute(
-      'src',
-      /hero\.jpg/,
-    )
-    await expect(page.getByTestId('quote-vehicle-tag')).toHaveCount(0)
-
-    // Se abrió desde el catálogo (`returnTo`): al guardar vuelve a la ficha de donde salió.
-    await fillDollars(page)
-    await page.getByRole('button', { name: 'Guardar cotización' }).click()
-    await page.waitForURL(`**/vehiculos/dealer/${fichaId}`)
-    expect(dealerVehicleLinks(title)).toEqual([fichaId, fichaId])
-  })
-
-  test('montar nunca aplica la ficha: lo que trae la URL (título y precio propios) no se pisa', async ({
-    page,
-  }) => {
-    const fichaTitle = titleOf('no pisa')
-    const fichaId = seedFicha({
-      title: fichaTitle,
-      type: 'moto',
-      priceNewUsd: 8500,
+    test('montar nunca aplica la ficha: lo que trae la URL (título y precio propios) no se pisa', async ({
+      page,
+    }) => {
+      const fichaTitle = titleOf('no pisa')
+      const fichaId = seedFicha({
+        title: fichaTitle,
+        type: 'moto',
+        priceNewUsd: 8500,
+      })
+      await page.goto(
+        `/cotizaciones/nuevo?source=dealer&dealer_vehicle_id=${fichaId}&title=${encodeURIComponent('Título de la URL')}&dealer_price=7000&vehicle_type=auto`,
+      )
+      await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
+      await expectDealerTitle(page, 'Título de la URL')
+      await expect(priceCell(page)).toContainText('7,000')
+      await expect(priceCell(page)).not.toContainText('8,500')
+      await expectType(page, 'Auto Gasolina')
+      await expect(suggestedDot(page)).toHaveCount(0)
+      // La ficha sólo se leyó para el botón: su título sale como segunda línea.
+      await expect(page.getByTestId('quote-vehicle-name')).toHaveText(
+        fichaTitle,
+      )
     })
-    await page.goto(
-      `/cotizaciones/nuevo?source=dealer&dealer_vehicle_id=${fichaId}&title=${encodeURIComponent('Título de la URL')}&dealer_price=7000&vehicle_type=auto`,
-    )
-    await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
-    await expectDealerTitle(page, 'Título de la URL')
-    await expect(priceCell(page)).toContainText('7,000')
-    await expect(priceCell(page)).not.toContainText('8,500')
-    await expectType(page, 'Auto Gasolina')
-    await expect(suggestedDot(page)).toHaveCount(0)
-    // La ficha sólo se leyó para el botón: su título sale como segunda línea.
-    await expect(page.getByTestId('quote-vehicle-name')).toHaveText(fichaTitle)
-  })
 
-  test('«Cotizar de nuevo» desde la tarjeta, el drawer de la cotización y el drawer del lead lleva el vínculo', async ({
-    page,
-  }) => {
-    const title = titleOf('de nuevo')
-    const fichaId = seedFicha({ title, priceNewUsd: 9000 })
-    await createPairFrom(page, title)
+    test('«Cotizar de nuevo» desde la tarjeta, el drawer de la cotización y el drawer del lead lleva el vínculo', async ({
+      page,
+    }) => {
+      const title = titleOf('de nuevo')
+      const fichaId = seedFicha({ title, priceNewUsd: 9000 })
+      await createPairFrom(page, title)
 
-    // La tarjeta del listado: menú «Más acciones» → «Cotizar de nuevo».
-    await page.goto(`/cotizaciones?q=${encodeURIComponent(title)}`)
-    await page.getByTitle('Más acciones').first().click()
-    await page.getByRole('link', { name: 'Cotizar de nuevo' }).first().click()
-    await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/)
-    expect(new URL(page.url()).searchParams.get('dealer_vehicle_id')).toBe(
-      fichaId,
-    )
-    await expectDealerTitle(page, title)
+      // La tarjeta del listado: menú «Más acciones» → «Cotizar de nuevo».
+      await page.goto(`/cotizaciones?q=${encodeURIComponent(title)}`)
+      await page.getByTitle('Más acciones').first().click()
+      await page.getByRole('link', { name: 'Cotizar de nuevo' }).first().click()
+      await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/)
+      expect(new URL(page.url()).searchParams.get('dealer_vehicle_id')).toBe(
+        fichaId,
+      )
+      await expectDealerTitle(page, title)
 
-    // El drawer de la cotización.
-    await page.goto(`/cotizaciones?q=${encodeURIComponent(title)}`)
-    await page.getByRole('button').filter({ hasText: title }).first().click()
-    await page.getByRole('dialog').last().getByTitle('Cotizar de nuevo').click()
-    await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/)
-    expect(new URL(page.url()).searchParams.get('dealer_vehicle_id')).toBe(
-      fichaId,
-    )
+      // El drawer de la cotización.
+      await page.goto(`/cotizaciones?q=${encodeURIComponent(title)}`)
+      await page.getByRole('button').filter({ hasText: title }).first().click()
+      await page
+        .getByRole('dialog')
+        .last()
+        .getByTitle('Cotizar de nuevo')
+        .click()
+      await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/)
+      expect(new URL(page.url()).searchParams.get('dealer_vehicle_id')).toBe(
+        fichaId,
+      )
 
-    // La ficha del lead: una pareja del lead con la ficha vinculada.
-    const leadId = seedDealerPairLead('lead recotiza')
-    const pair = seedDealerPair({
-      title: `${DEALER_PAIR_PREFIX} recotiza ${Date.now()}`,
-      createdAt: '2031-06-10T12:00:00Z',
-      total20: 100000,
-      total40: 95000,
-      leadId,
+      // La ficha del lead: una pareja del lead con la ficha vinculada.
+      const leadId = seedDealerPairLead('lead recotiza')
+      const pair = seedDealerPair({
+        title: `${DEALER_PAIR_PREFIX} recotiza ${Date.now()}`,
+        createdAt: '2031-06-10T12:00:00Z',
+        total20: 100000,
+        total40: 95000,
+        leadId,
+      })
+      linkDealerVehicleToPair(pair.pairId, fichaId)
+      await page.goto(`/leads/${leadId}?tab=cotizaciones`)
+      await page
+        .getByTitle('Editar (abre el cotizador con estos valores)')
+        .first()
+        .click()
+      await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/, {
+        timeout: 10_000,
+      })
+      const lead = new URL(page.url()).searchParams
+      expect(lead.get('dealer_vehicle_id')).toBe(fichaId)
+      expect(lead.get('lead_id')).toBe(leadId)
+      await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
+      // Lleva el vínculo (el título sale de la cotización de origen; la ficha, como segunda línea o igual).
+      await expect(dealerTitleButton(page)).toContainText(pair.title)
     })
-    linkDealerVehicleToPair(pair.pairId, fichaId)
-    await page.goto(`/leads/${leadId}?tab=cotizaciones`)
-    await page
-      .getByTitle('Editar (abre el cotizador con estos valores)')
-      .first()
-      .click()
-    await page.waitForURL(/\/cotizaciones\/nuevo\?.*source=dealer/, {
-      timeout: 10_000,
-    })
-    const lead = new URL(page.url()).searchParams
-    expect(lead.get('dealer_vehicle_id')).toBe(fichaId)
-    expect(lead.get('lead_id')).toBe(leadId)
-    await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
-    // Lleva el vínculo (el título sale de la cotización de origen; la ficha, como segunda línea o igual).
-    await expect(dealerTitleButton(page)).toContainText(pair.title)
-  })
-})
+  },
+)
 
 // ── Dos pestañas ─────────────────────────────────────────────────────────────────────────────────────────────
 
-test('con dos pestañas, la segunda en guardar recibe el aviso de conflicto también con el vínculo cambiado', async ({
-  context,
-}) => {
-  const a = titleOf('pestana a')
-  const b = titleOf('pestana b')
-  const aId = seedFicha({ title: a, priceNewUsd: 9000 })
-  const bId = seedFicha({ title: b, priceNewUsd: 11000 })
-  const first = await context.newPage()
-  const id20 = await createPairFrom(first, a)
-  expect(dealerVehicleLinks(a)).toEqual([aId, aId])
+test(
+  'con dos pestañas, la segunda en guardar recibe el aviso de conflicto también con el vínculo cambiado',
+  { tag: '@movil' },
+  async ({ context }) => {
+    const a = titleOf('pestana a')
+    const b = titleOf('pestana b')
+    const aId = seedFicha({ title: a, priceNewUsd: 9000 })
+    const bId = seedFicha({ title: b, priceNewUsd: 11000 })
+    const first = await context.newPage()
+    const id20 = await createPairFrom(first, a)
+    expect(dealerVehicleLinks(a)).toEqual([aId, aId])
 
-  await openEditor(first, id20)
-  const second = await context.newPage()
-  await openEditor(second, id20)
+    await openEditor(first, id20)
+    const second = await context.newPage()
+    await openEditor(second, id20)
 
-  // La primera cambia el vínculo a B y guarda.
-  await chooseFicha(first, b)
-  await saveEdit(first)
-  expect(dealerVehicleLinks(b)).toEqual([bId, bId])
+    // La primera cambia el vínculo a B y guarda.
+    await chooseFicha(first, b)
+    await saveEdit(first)
+    expect(dealerVehicleLinks(b)).toEqual([bId, bId])
 
-  // La segunda todavía tiene la versión vieja (vinculada a A): desvincula y guarda encima.
-  const drawer = await openDealerDrawer(second)
-  await pinned(drawer)
-    .getByRole('button', { name: 'Desvincular de la ficha', exact: true })
-    .click()
-  await closeDealerDrawer(second)
-  await second.getByRole('button', { name: 'Guardar cambios' }).click()
-  const alert = second.getByRole('alert').filter({
-    hasText: 'Alguien guardó esta cotización mientras la editabas',
-  })
-  await expect(alert).toBeVisible()
-  await expect(
-    second.getByRole('button', { name: 'Guardar cambios' }),
-  ).toBeDisabled()
-  // No pisó lo de la primera: el vínculo sigue siendo B.
-  expect(dealerVehicleLinks(b)).toEqual([bId, bId])
+    // La segunda todavía tiene la versión vieja (vinculada a A): desvincula y guarda encima.
+    const drawer = await openDealerDrawer(second)
+    await pinned(drawer)
+      .getByRole('button', { name: 'Desvincular de la ficha', exact: true })
+      .click()
+    await closeDealerDrawer(second)
+    await second.getByRole('button', { name: 'Guardar cambios' }).click()
+    const alert = second.getByRole('alert').filter({
+      hasText: 'Alguien guardó esta cotización mientras la editabas',
+    })
+    await expect(alert).toBeVisible()
+    await expect(
+      second.getByRole('button', { name: 'Guardar cambios' }),
+    ).toBeDisabled()
+    // No pisó lo de la primera: el vínculo sigue siendo B.
+    expect(dealerVehicleLinks(b)).toEqual([bId, bId])
 
-  // Recargar: el cotizador se remonta con lo que guardó la primera (la ficha B).
-  await alert.getByRole('button', { name: 'Recargar' }).click()
-  await expect(alert).toBeHidden()
-  await expectDealerTitle(second, b)
-  const reloaded = await openDealerDrawer(second)
-  await expect(pinned(reloaded)).toContainText(b)
-})
+    // Recargar: el cotizador se remonta con lo que guardó la primera (la ficha B).
+    await alert.getByRole('button', { name: 'Recargar' }).click()
+    await expect(alert).toBeHidden()
+    await expectDealerTitle(second, b)
+    const reloaded = await openDealerDrawer(second)
+    await expect(pinned(reloaded)).toContainText(b)
+  },
+)
 
 // ── Precio nuevo o usado (D5) ────────────────────────────────────────────────────────────────────────────────
 
-test.describe('Una ficha con precio nuevo y usado', () => {
+test.describe('Una ficha con precio nuevo y usado', { tag: '@movil' }, () => {
   test('la tarjeta abre el detalle; «Elegir usado» precarga el usado; guardar lo recuerda en las dos filas; /editar muestra Usado y cambiar a Nuevo pisa el precio', async ({
     page,
   }) => {
@@ -1217,7 +1262,7 @@ test.describe('Una ficha con precio nuevo y usado', () => {
 
 // ── Estados de la lista y escala ─────────────────────────────────────────────────────────────────────────────
 
-test.describe('Estados del drawer y escala', () => {
+test.describe('Estados del drawer y escala', { tag: '@movil' }, () => {
   test('sin fichas y sin resultados dicen cosas distintas; con 2 letras no consulta', async ({
     page,
   }) => {

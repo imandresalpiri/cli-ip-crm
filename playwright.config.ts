@@ -145,11 +145,11 @@ export default defineConfig({
       dependencies: ['setup'],
     },
     // Un celular de 390 px, táctil, sólo para los specs que miran el ancho de la página (lo que en escritorio no se
-    // ve): `testMatch` lo acota a ellos, el resto de la suite sigue corriendo una sola vez, en `chromium`.
+    // ve): `grep` lo acota a lo que lleva la etiqueta `@movil` (en el `test.describe` o en el `test`); el resto de la
+    // suite corre una sola vez, en `chromium`.
     {
       name: 'movil',
-      testMatch:
-        /(fichas-tira-pestanas|compartir-dealer-pareja|cotizacion-dealer-pareja|cotizacion-dealer-catalogo|catalogo-dealer|catalogo-dealer-ficha|cotizaciones-dealer-fotos|auth-candado|auth-invitacion|auth-recuperar|drawers-rapidos-cierre|equipo-perfil-publico|cola-web-rueda|leads-abrir-pagina|leads-ficha-cotizar|vehiculos-abrir-pagina|vehiculos-tarjeta-fotos|vehiculos-tarjeta-menu|vehiculo-detalle-tres-columnas)\.spec\.ts/,
+      grep: /@movil/,
       use: {
         ...devices['Pixel 7'],
         viewport: { width: 390, height: 844 },
