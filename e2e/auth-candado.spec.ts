@@ -31,41 +31,43 @@ const SUPABASE_HOST = new URL(process.env['NEXT_PUBLIC_SUPABASE_URL'] ?? '')
   .hostname
 const LOCK_NAME = `lock:sb-${SUPABASE_HOST.split('.')[0]}-auth-token`
 
-test.beforeEach(() => cleanupDealerVehicles())
-test.afterAll(() => cleanupDealerVehicles())
+test.describe('', { tag: '@movil' }, () => {
+  test.beforeEach(() => cleanupDealerVehicles())
+  test.afterAll(() => cleanupDealerVehicles())
 
-test('un candado de auth retenido por otra pestaña se roba a los 5 s y la lista dealer aparece', async ({
-  page,
-  context,
-}) => {
-  const title = `${DEALER_VEHICLE_PREFIX} candado`
-  seedDealerVehicle({ title, priceNewUsd: 15000 })
+  test('un candado de auth retenido por otra pestaña se roba a los 5 s y la lista dealer aparece', async ({
+    page,
+    context,
+  }) => {
+    const title = `${DEALER_VEHICLE_PREFIX} candado`
+    seedDealerVehicle({ title, priceNewUsd: 15000 })
 
-  await context.route('**/__holder', (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: `<!doctype html><title>holder</title><script>
+    await context.route('**/__holder', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><title>holder</title><script>
 navigator.locks.request(${JSON.stringify(LOCK_NAME)}, { mode: 'exclusive' }, () => {
   console.log('retenedor: concedido')
   return new Promise(() => {})
 })
 </script>`,
-    }),
-  )
-  const holder = await context.newPage()
-  const granted = holder.waitForEvent('console', (m) =>
-    m.text().includes('retenedor: concedido'),
-  )
-  await holder.goto('/__holder')
-  await granted
+      }),
+    )
+    const holder = await context.newPage()
+    const granted = holder.waitForEvent('console', (m) =>
+      m.text().includes('retenedor: concedido'),
+    )
+    await holder.goto('/__holder')
+    await granted
 
-  const t0 = Date.now()
-  await page.goto(LIST)
-  await expect(
-    page.getByTestId('dealer-vehicle-card').filter({ hasText: title }),
-  ).toBeVisible({ timeout: LIST_BUDGET_MS })
-  const ms = Date.now() - t0
-  test
-    .info()
-    .annotations.push({ type: 'lista-visible-ms', description: `${ms}` })
+    const t0 = Date.now()
+    await page.goto(LIST)
+    await expect(
+      page.getByTestId('dealer-vehicle-card').filter({ hasText: title }),
+    ).toBeVisible({ timeout: LIST_BUDGET_MS })
+    const ms = Date.now() - t0
+    test
+      .info()
+      .annotations.push({ type: 'lista-visible-ms', description: `${ms}` })
+  })
 })

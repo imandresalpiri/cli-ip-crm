@@ -109,7 +109,7 @@ async function downloadedPng(page: Page): Promise<{
   return { name: download.suggestedFilename(), ...size }
 }
 
-test.describe('escritorio', () => {
+test.describe('escritorio', { tag: '@movil' }, () => {
   test.skip(({ isMobile }) => isMobile, 'el celular tiene su propio caso')
 
   test('abre en «Las dos»: dos tarjetas en el nodo exportado, la de 20 arriba', async ({
@@ -289,25 +289,26 @@ test.describe('escritorio', () => {
   })
 })
 
-test('en el celular (390 px) el modal con «Las dos» no ensancha la página', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(!isMobile, 'sólo tiene sentido en el proyecto móvil')
-  await openFromCard(page, 20)
-  await expect(exportCards(page)).toHaveCount(2)
-  const overflow = () =>
-    page.evaluate(() => ({
-      scroll: document.documentElement.scrollWidth,
-      client: document.documentElement.clientWidth,
-    }))
-  const open = await overflow()
-  expect(open.scroll).toBeLessThanOrEqual(open.client)
-  await page.screenshot({ path: `${SHOTS}/movil-las-dos.png` })
+test(
+  'en el celular (390 px) el modal con «Las dos» no ensancha la página',
+  { tag: '@movil' },
+  async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'sólo tiene sentido en el proyecto móvil')
+    await openFromCard(page, 20)
+    await expect(exportCards(page)).toHaveCount(2)
+    const overflow = () =>
+      page.evaluate(() => ({
+        scroll: document.documentElement.scrollWidth,
+        client: document.documentElement.clientWidth,
+      }))
+    const open = await overflow()
+    expect(open.scroll).toBeLessThanOrEqual(open.client)
+    await page.screenshot({ path: `${SHOTS}/movil-las-dos.png` })
 
-  await selector(page).getByRole('radio', { name: '40 pies' }).click()
-  await expect(exportCards(page)).toHaveCount(1)
-  const one = await overflow()
-  expect(one.scroll).toBeLessThanOrEqual(one.client)
-  await page.screenshot({ path: `${SHOTS}/movil-40-tn.png` })
-})
+    await selector(page).getByRole('radio', { name: '40 pies' }).click()
+    await expect(exportCards(page)).toHaveCount(1)
+    const one = await overflow()
+    expect(one.scroll).toBeLessThanOrEqual(one.client)
+    await page.screenshot({ path: `${SHOTS}/movil-40-tn.png` })
+  },
+)

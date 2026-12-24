@@ -212,7 +212,7 @@ async function openEditor(page: Page, id: string) {
   await expect(page.getByTestId('dealer-pair-heading')).toBeVisible()
 }
 
-test.describe('El cotizador de la pareja', () => {
+test.describe('El cotizador de la pareja', { tag: '@movil' }, () => {
   test.skip(({ isMobile }) => isMobile, 'el caso móvil está al final')
   test.beforeEach(() => seedDealerTransport(DESTINOS))
 
@@ -865,7 +865,7 @@ test.describe('El cotizador de la pareja', () => {
   })
 })
 
-test.describe('La tabla de destinos de la pareja', () => {
+test.describe('La tabla de destinos de la pareja', { tag: '@movil' }, () => {
   test.skip(({ isMobile }) => isMobile, 'el caso móvil está al final')
   test.use({ storageState: { cookies: [], origins: [] } })
   test.beforeEach(() => seedDealerTransport(DESTINOS))
@@ -949,64 +949,71 @@ test.describe('La tabla de destinos de la pareja', () => {
   })
 })
 
-test.describe('El cotizador de la pareja en el teléfono', () => {
-  test.skip(({ isMobile }) => !isMobile, 'sólo corre en el proyecto `movil`')
-  test.beforeEach(() => seedDealerTransport(DESTINOS))
+test.describe(
+  'El cotizador de la pareja en el teléfono',
+  { tag: '@movil' },
+  () => {
+    test.skip(({ isMobile }) => !isMobile, 'sólo corre en el proyecto `movil`')
+    test.beforeEach(() => seedDealerTransport(DESTINOS))
 
-  test('a 390 px los dos totales quedan apilados y la página no se ensancha', async ({
-    page,
-  }) => {
-    await openDealer(page)
-    await fillPair(page, { title: titleOf('movil') })
+    test('a 390 px los dos totales quedan apilados y la página no se ensancha', async ({
+      page,
+    }) => {
+      await openDealer(page)
+      await fillPair(page, { title: titleOf('movil') })
 
-    const [t20, t40] = await Promise.all([
-      totalOf(page, 20).boundingBox(),
-      totalOf(page, 40).boundingBox(),
-    ])
-    expect(t20).not.toBeNull()
-    expect(t40).not.toBeNull()
-    // Apilados: la misma columna, el de 40 pies debajo del de 20 pies.
-    expect(Math.abs((t20?.x ?? 0) - (t40?.x ?? 99))).toBeLessThanOrEqual(1)
-    expect((t40?.y ?? 0) >= (t20?.y ?? 0) + (t20?.height ?? 0) - 1).toBe(true)
+      const [t20, t40] = await Promise.all([
+        totalOf(page, 20).boundingBox(),
+        totalOf(page, 40).boundingBox(),
+      ])
+      expect(t20).not.toBeNull()
+      expect(t40).not.toBeNull()
+      // Apilados: la misma columna, el de 40 pies debajo del de 20 pies.
+      expect(Math.abs((t20?.x ?? 0) - (t40?.x ?? 99))).toBeLessThanOrEqual(1)
+      expect((t40?.y ?? 0) >= (t20?.y ?? 0) + (t20?.height ?? 0) - 1).toBe(true)
 
-    // Las dos celdas gemelas también se apilan, y ninguna sale de la pantalla.
-    for (const c of [20, 40]) {
-      const box = await cell(page, `Transporte · ${c} pies`).boundingBox()
+      // Las dos celdas gemelas también se apilan, y ninguna sale de la pantalla.
+      for (const c of [20, 40]) {
+        const box = await cell(page, `Transporte · ${c} pies`).boundingBox()
+        expect(
+          (box?.x ?? 0) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= 390,
+        ).toBe(true)
+      }
+
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+      // Las pills del tipo de vehículo caben en 390 px y quedan arriba de «Grúa».
+      const pills = page.getByRole('group', { name: 'Tipo de vehículo' })
+      const [pillsBox, craneBox] = await Promise.all([
+        pills.boundingBox(),
+        cell(page, 'Grúa').boundingBox(),
+      ])
       expect(
-        (box?.x ?? 0) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= 390,
+        (pillsBox?.x ?? -1) >= 0 &&
+          (pillsBox?.x ?? 0) + (pillsBox?.width ?? 0) <= 390,
       ).toBe(true)
-    }
+      expect((pillsBox?.y ?? 0) + (pillsBox?.height ?? 0)).toBeLessThanOrEqual(
+        craneBox?.y ?? 0,
+      )
+      await page.screenshot({ path: `${SHOTS}/alta-390.png`, fullPage: true })
 
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
-    // Las pills del tipo de vehículo caben en 390 px y quedan arriba de «Grúa».
-    const pills = page.getByRole('group', { name: 'Tipo de vehículo' })
-    const [pillsBox, craneBox] = await Promise.all([
-      pills.boundingBox(),
-      cell(page, 'Grúa').boundingBox(),
-    ])
-    expect(
-      (pillsBox?.x ?? -1) >= 0 &&
-        (pillsBox?.x ?? 0) + (pillsBox?.width ?? 0) <= 390,
-    ).toBe(true)
-    expect((pillsBox?.y ?? 0) + (pillsBox?.height ?? 0)).toBeLessThanOrEqual(
-      craneBox?.y ?? 0,
-    )
-    await page.screenshot({ path: `${SHOTS}/alta-390.png`, fullPage: true })
-
-    // La tabla de destinos también cabe: la fila entera es el botón y la página no se ensancha.
-    await openDestinos(page)
-    const overflowModal = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    )
-    expect(overflowModal).toBeLessThanOrEqual(0)
-    await expect(
-      ratesTable(page).getByRole('button', {
-        name: new RegExp(`^Aplicar ${MIAMI}:`),
-      }),
-    ).toBeVisible()
-    await page.screenshot({ path: `${SHOTS}/destinos-390.png`, fullPage: true })
-  })
-})
+      // La tabla de destinos también cabe: la fila entera es el botón y la página no se ensancha.
+      await openDestinos(page)
+      const overflowModal = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      )
+      expect(overflowModal).toBeLessThanOrEqual(0)
+      await expect(
+        ratesTable(page).getByRole('button', {
+          name: new RegExp(`^Aplicar ${MIAMI}:`),
+        }),
+      ).toBeVisible()
+      await page.screenshot({
+        path: `${SHOTS}/destinos-390.png`,
+        fullPage: true,
+      })
+    })
+  },
+)

@@ -214,7 +214,7 @@ function watchDealerReads(page: Page): { bodies: string[]; urls: string[] } {
 
 // ── La portada ───────────────────────────────────────────────────────────────────────────────────────────────
 
-test.describe('la portada de la ficha en el listado', () => {
+test.describe('la portada de la ficha en el listado', { tag: '@movil' }, () => {
   test('la tarjeta y el drawer de las DOS versiones muestran la portada (sort_order 0, no la primera que devolvió la base)', async ({
     page,
   }) => {
@@ -330,172 +330,192 @@ test.describe('la portada de la ficha en el listado', () => {
 
 // ── Compartir ────────────────────────────────────────────────────────────────────────────────────────────────
 
-test.describe('Compartir: todas las fotos y nunca los datos internos de la ficha', () => {
-  test.describe('escritorio', () => {
-    test.skip(({ isMobile }) => isMobile, 'el celular tiene su propio caso')
+test.describe(
+  'Compartir: todas las fotos y nunca los datos internos de la ficha',
+  { tag: '@movil' },
+  () => {
+    test.describe('escritorio', () => {
+      test.skip(({ isMobile }) => isMobile, 'el celular tiene su propio caso')
 
-    test('abierto desde la de 20: «Las dos» trae las tres fotos en orden; el texto y las tarjetas no filtran nada', async ({
-      page,
-    }) => {
-      const reads = watchDealerReads(page)
-      await openList(page)
-      const modal = await openShareFromCard(page, cardOf(page, TITLE_A, 20))
-      await expect(
-        selector(page).getByRole('radio', { name: 'Las dos' }),
-      ).toHaveAttribute('aria-checked', 'true')
+      test('abierto desde la de 20: «Las dos» trae las tres fotos en orden; el texto y las tarjetas no filtran nada', async ({
+        page,
+      }) => {
+        const reads = watchDealerReads(page)
+        await openList(page)
+        const modal = await openShareFromCard(page, cardOf(page, TITLE_A, 20))
+        await expect(
+          selector(page).getByRole('radio', { name: 'Las dos' }),
+        ).toHaveAttribute('aria-checked', 'true')
 
-      // La imagen: las dos tarjetas de la pareja, sin un solo dato de la ficha.
-      const cards = page.locator('[data-share-export] [data-share-card]')
-      await expect(cards).toHaveCount(2)
-      expect(
-        leaks(await page.locator('[data-share-export]').innerText()),
-      ).toEqual([])
-      await modal.screenshot({
-        path: `${SHOTS}/escritorio-compartir-las-dos.png`,
-      })
+        // La imagen: las dos tarjetas de la pareja, sin un solo dato de la ficha.
+        const cards = page.locator('[data-share-export] [data-share-card]')
+        await expect(cards).toHaveCount(2)
+        expect(
+          leaks(await page.locator('[data-share-export]').innerText()),
+        ).toEqual([])
+        await modal.screenshot({
+          path: `${SHOTS}/escritorio-compartir-las-dos.png`,
+        })
 
-      // Las fotos: todas, la portada primero.
-      await modal.getByRole('button', { name: 'Fotos' }).click()
-      await expect(modal.getByAltText(/^Foto \d+$/)).toHaveCount(3)
-      await expect(modal.getByAltText('Foto 1')).toHaveAttribute('src', COVER)
-      await expect(modal.getByAltText('Foto 2')).toHaveAttribute('src', PHOTO_2)
-      await expect(modal.getByAltText('Foto 3')).toHaveAttribute('src', PHOTO_3)
-      await modal.screenshot({
-        path: `${SHOTS}/escritorio-compartir-fotos.png`,
-      })
-
-      // Las fotos siguen ahí en cada opción del selector («Las dos», «20 pies», «40 pies»).
-      await modal.getByRole('button', { name: 'Cotización' }).first().click()
-      for (const name of ['20 pies', '40 pies', 'Las dos']) {
-        await selector(page).getByRole('radio', { name }).click()
+        // Las fotos: todas, la portada primero.
         await modal.getByRole('button', { name: 'Fotos' }).click()
         await expect(modal.getByAltText(/^Foto \d+$/)).toHaveCount(3)
-        await modal.getByRole('button', { name: 'Cotización' }).first().click()
-      }
+        await expect(modal.getByAltText('Foto 1')).toHaveAttribute('src', COVER)
+        await expect(modal.getByAltText('Foto 2')).toHaveAttribute(
+          'src',
+          PHOTO_2,
+        )
+        await expect(modal.getByAltText('Foto 3')).toHaveAttribute(
+          'src',
+          PHOTO_3,
+        )
+        await modal.screenshot({
+          path: `${SHOTS}/escritorio-compartir-fotos.png`,
+        })
 
-      // El texto: el resumen dealer de siempre (no el de «vehículo de catálogo»), sin nada de la ficha.
-      await modal.getByRole('button', { name: /^texto$/i }).click()
-      const area = modal.locator('textarea').first()
-      await expect(area).toHaveValue(/TOTAL DÓLARES: \$109,600/)
-      const value = await area.inputValue()
-      expect(value).toContain('1 VEHÍCULO CONTENEDOR DE 20 PIES')
-      expect(value).not.toMatch(/Vehículo:|Marca:|Modelo:|Año:/)
-      expect(leaks(value)).toEqual([])
-      await modal.screenshot({
-        path: `${SHOTS}/escritorio-compartir-texto.png`,
+        // Las fotos siguen ahí en cada opción del selector («Las dos», «20 pies», «40 pies»).
+        await modal.getByRole('button', { name: 'Cotización' }).first().click()
+        for (const name of ['20 pies', '40 pies', 'Las dos']) {
+          await selector(page).getByRole('radio', { name }).click()
+          await modal.getByRole('button', { name: 'Fotos' }).click()
+          await expect(modal.getByAltText(/^Foto \d+$/)).toHaveCount(3)
+          await modal
+            .getByRole('button', { name: 'Cotización' })
+            .first()
+            .click()
+        }
+
+        // El texto: el resumen dealer de siempre (no el de «vehículo de catálogo»), sin nada de la ficha.
+        await modal.getByRole('button', { name: /^texto$/i }).click()
+        const area = modal.locator('textarea').first()
+        await expect(area).toHaveValue(/TOTAL DÓLARES: \$109,600/)
+        const value = await area.inputValue()
+        expect(value).toContain('1 VEHÍCULO CONTENEDOR DE 20 PIES')
+        expect(value).not.toMatch(/Vehículo:|Marca:|Modelo:|Año:/)
+        expect(leaks(value)).toEqual([])
+        await modal.screenshot({
+          path: `${SHOTS}/escritorio-compartir-texto.png`,
+        })
+
+        // Por la red: la lectura de Compartir pidió sólo las fotos, y nada de lo interno llegó al navegador.
+        expect(reads.urls.length).toBeGreaterThan(0)
+        expect(
+          reads.urls.some((u) =>
+            /select=images%3Adealer_vehicle_images/.test(u),
+          ),
+        ).toBe(true)
+        await page.waitForTimeout(300)
+        for (const body of reads.bodies) {
+          expect(leaks(body)).toEqual([])
+        }
       })
 
-      // Por la red: la lectura de Compartir pidió sólo las fotos, y nada de lo interno llegó al navegador.
-      expect(reads.urls.length).toBeGreaterThan(0)
-      expect(
-        reads.urls.some((u) => /select=images%3Adealer_vehicle_images/.test(u)),
-      ).toBe(true)
-      await page.waitForTimeout(300)
-      for (const body of reads.bodies) {
-        expect(leaks(body)).toEqual([])
-      }
+      test('abierto desde la de 40 (y desde el drawer): las mismas fotos', async ({
+        page,
+      }) => {
+        await openList(page)
+        const modal = await openShareFromCard(page, cardOf(page, TITLE_A, 40))
+        await modal.getByRole('button', { name: 'Fotos' }).click()
+        await expect(modal.getByAltText(/^Foto \d+$/)).toHaveCount(3)
+        await page.keyboard.press('Escape')
+
+        const drawer = await openDrawer(page, pairA.id40)
+        await drawer
+          .getByRole('button', { name: 'Compartir', exact: true })
+          .click()
+        const modal2 = page
+          .locator('div')
+          .filter({
+            has: page.getByRole('heading', { name: 'Compartir', exact: true }),
+            hasText: 'Creado por',
+          })
+          .last()
+        await modal2.getByRole('button', { name: 'Fotos' }).click()
+        await expect(modal2.getByAltText(/^Foto \d+$/)).toHaveCount(3)
+      })
+
+      test('una ficha archivada comparte sus fotos igual', async ({ page }) => {
+        await openList(page)
+        const modal = await openShareFromCard(page, cardOf(page, TITLE_C, 20))
+        await modal.getByRole('button', { name: 'Fotos' }).click()
+        await expect(modal.getByAltText(/^Foto \d+$/)).toHaveCount(2)
+        await expect(modal.getByAltText('Foto 1')).toHaveAttribute(
+          'src',
+          ARCHIVED_COVER,
+        )
+        await modal.getByRole('button', { name: /^texto$/i }).click()
+        expect(
+          leaks(await modal.locator('textarea').first().inputValue()),
+        ).toEqual([])
+      })
+
+      test('/compartir/[id]: el editor recibe las tres fotos y ni un dato interno de la ficha', async ({
+        page,
+      }) => {
+        for (const id of [pairA.id20, pairA.id40]) {
+          const res = await page.goto(`/compartir/${id}`)
+          expect(res?.status()).toBe(200)
+          await expect(
+            page.getByText('Fotos del vehículo').first(),
+          ).toBeVisible()
+          await expect(page.getByText('(3)').first()).toBeVisible()
+          await expect(page.getByAltText(/^Foto \d+$/)).toHaveCount(3)
+          await expect(page.getByAltText('Foto 1')).toHaveAttribute(
+            'src',
+            COVER,
+          )
+          // Lo que el servidor le pasa al editor (el HTML lleva el payload de la página) y lo que se ve.
+          expect(leaks(await page.content())).toEqual([])
+          expect(leaks(await page.locator('body').innerText())).toEqual([])
+        }
+        await page.screenshot({ path: `${SHOTS}/escritorio-editor.png` })
+      })
+
+      test('/compartir/[id] de una ficha sin fotos dice que no tiene, sin un <img> roto', async ({
+        page,
+      }) => {
+        await page.goto(`/compartir/${pairB.id20}`)
+        await expect(page.getByText('(0)').first()).toBeVisible()
+        await expect(
+          page.getByText('Esta cotización no tiene fotos.'),
+        ).toBeVisible()
+        await expect(page.getByAltText(/^Foto \d+$/)).toHaveCount(0)
+      })
     })
 
-    test('abierto desde la de 40 (y desde el drawer): las mismas fotos', async ({
+    test('en el celular (390 px) el modal con «Las dos» y la ficha con fotos no ensancha la página', async ({
       page,
+      isMobile,
     }) => {
+      test.skip(!isMobile, 'sólo tiene sentido en el proyecto móvil')
       await openList(page)
-      const modal = await openShareFromCard(page, cardOf(page, TITLE_A, 40))
+      const modal = await openShareFromCard(page, cardOf(page, TITLE_A, 20))
+      const overflow = () =>
+        page.evaluate(() => ({
+          scroll: document.documentElement.scrollWidth,
+          client: document.documentElement.clientWidth,
+        }))
+      const imagen = await overflow()
+      expect(imagen.scroll).toBeLessThanOrEqual(imagen.client)
+      await modal.screenshot({ path: `${SHOTS}/movil-compartir-las-dos.png` })
+
       await modal.getByRole('button', { name: 'Fotos' }).click()
       await expect(modal.getByAltText(/^Foto \d+$/)).toHaveCount(3)
-      await page.keyboard.press('Escape')
+      const fotos = await overflow()
+      expect(fotos.scroll).toBeLessThanOrEqual(fotos.client)
+      await modal.screenshot({ path: `${SHOTS}/movil-compartir-fotos.png` })
 
-      const drawer = await openDrawer(page, pairA.id40)
-      await drawer
-        .getByRole('button', { name: 'Compartir', exact: true })
-        .click()
-      const modal2 = page
-        .locator('div')
-        .filter({
-          has: page.getByRole('heading', { name: 'Compartir', exact: true }),
-          hasText: 'Creado por',
-        })
-        .last()
-      await modal2.getByRole('button', { name: 'Fotos' }).click()
-      await expect(modal2.getByAltText(/^Foto \d+$/)).toHaveCount(3)
-    })
-
-    test('una ficha archivada comparte sus fotos igual', async ({ page }) => {
-      await openList(page)
-      const modal = await openShareFromCard(page, cardOf(page, TITLE_C, 20))
-      await modal.getByRole('button', { name: 'Fotos' }).click()
-      await expect(modal.getByAltText(/^Foto \d+$/)).toHaveCount(2)
-      await expect(modal.getByAltText('Foto 1')).toHaveAttribute(
-        'src',
-        ARCHIVED_COVER,
-      )
       await modal.getByRole('button', { name: /^texto$/i }).click()
       expect(
         leaks(await modal.locator('textarea').first().inputValue()),
       ).toEqual([])
     })
-
-    test('/compartir/[id]: el editor recibe las tres fotos y ni un dato interno de la ficha', async ({
-      page,
-    }) => {
-      for (const id of [pairA.id20, pairA.id40]) {
-        const res = await page.goto(`/compartir/${id}`)
-        expect(res?.status()).toBe(200)
-        await expect(page.getByText('Fotos del vehículo').first()).toBeVisible()
-        await expect(page.getByText('(3)').first()).toBeVisible()
-        await expect(page.getByAltText(/^Foto \d+$/)).toHaveCount(3)
-        await expect(page.getByAltText('Foto 1')).toHaveAttribute('src', COVER)
-        // Lo que el servidor le pasa al editor (el HTML lleva el payload de la página) y lo que se ve.
-        expect(leaks(await page.content())).toEqual([])
-        expect(leaks(await page.locator('body').innerText())).toEqual([])
-      }
-      await page.screenshot({ path: `${SHOTS}/escritorio-editor.png` })
-    })
-
-    test('/compartir/[id] de una ficha sin fotos dice que no tiene, sin un <img> roto', async ({
-      page,
-    }) => {
-      await page.goto(`/compartir/${pairB.id20}`)
-      await expect(page.getByText('(0)').first()).toBeVisible()
-      await expect(
-        page.getByText('Esta cotización no tiene fotos.'),
-      ).toBeVisible()
-      await expect(page.getByAltText(/^Foto \d+$/)).toHaveCount(0)
-    })
-  })
-
-  test('en el celular (390 px) el modal con «Las dos» y la ficha con fotos no ensancha la página', async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, 'sólo tiene sentido en el proyecto móvil')
-    await openList(page)
-    const modal = await openShareFromCard(page, cardOf(page, TITLE_A, 20))
-    const overflow = () =>
-      page.evaluate(() => ({
-        scroll: document.documentElement.scrollWidth,
-        client: document.documentElement.clientWidth,
-      }))
-    const imagen = await overflow()
-    expect(imagen.scroll).toBeLessThanOrEqual(imagen.client)
-    await modal.screenshot({ path: `${SHOTS}/movil-compartir-las-dos.png` })
-
-    await modal.getByRole('button', { name: 'Fotos' }).click()
-    await expect(modal.getByAltText(/^Foto \d+$/)).toHaveCount(3)
-    const fotos = await overflow()
-    expect(fotos.scroll).toBeLessThanOrEqual(fotos.client)
-    await modal.screenshot({ path: `${SHOTS}/movil-compartir-fotos.png` })
-
-    await modal.getByRole('button', { name: /^texto$/i }).click()
-    expect(leaks(await modal.locator('textarea').first().inputValue())).toEqual(
-      [],
-    )
-  })
-})
+  },
+)
 
 // ── La pestaña Cotizaciones de la ficha ───────────────────────────────────────────────────────────────────────
 
-test.describe('la pestaña Cotizaciones de la ficha', () => {
+test.describe('la pestaña Cotizaciones de la ficha', { tag: '@movil' }, () => {
   const FICHA_TAB = `${DEALER_VEHICLE_PREFIX} pestaña`
   const NAMES = [1, 2, 3, 4, 5].map((n) => `${DEALER_PAIR_PREFIX} par ${n}`)
   let fichaId = ''

@@ -38,7 +38,7 @@ async function open(page: Page, query = '') {
   ).toHaveText(fx.name)
 }
 
-test.describe('el dueño', () => {
+test.describe('el dueño', { tag: '@movil' }, () => {
   test('la cabecera dice qué es, la columna 3 cuánto cuesta y cuándo cierra', async ({
     page,
   }) => {
@@ -240,7 +240,7 @@ test.describe('el dueño', () => {
   })
 })
 
-test.describe('un asesor', () => {
+test.describe('un asesor', { tag: '@movil' }, () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
   test('no ve Pagos ni Eliminar, y sus bloques no se dibujan', async ({
@@ -294,7 +294,7 @@ test.describe('un asesor', () => {
   })
 })
 
-test.describe('en el celular', () => {
+test.describe('en el celular', { tag: '@movil' }, () => {
   test('390 px: una columna, en orden y sin desborde', async ({
     page,
     isMobile,

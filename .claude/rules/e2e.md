@@ -20,6 +20,7 @@ paths:
   `next dev`, para depurar: ahí la suite es inestable y esconde bugs que sólo existen compilados.
 - **Sin reintentos**: no se suben tiempos de espera ni se marca nada como flaky. No hay baseline que regenerar; `e2e/fixtures/db.ts`
   siembra y limpia sus datos por `psql` en el contenedor de la base.
+- Un spec que mira el ancho lleva `tag: '@movil'` en su `test.describe` (o en cada `test` suelto): `movil` corre sólo lo etiquetado (`grep: /@movil/`), así que `--project=movil` de un spec sin etiqueta no corre nada. Las fixtures nuevas van en `e2e/fixtures/<tema>.ts`, no en `db.ts` (una guarda falla si éste suma una `export function`).
 - Los `test.skip` por `isMobile` de los specs que corren en `chromium` y `movil` están así a propósito: no son fallos.
 - Abrir o cerrar un drawer, guardar o navegar se espera por un **estado observable**, nunca por `networkidle`.
 - Si se corta a mano, el `next-server` del puerto puede quedar vivo: bajarlo por su PID exacto, nunca con `pkill`.

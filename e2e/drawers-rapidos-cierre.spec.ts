@@ -119,104 +119,108 @@ async function expectSinRastro(
   await expect(dialog).toBeHidden()
 }
 
-test.describe('Cajón «Relaciones» de la página del vehículo', () => {
-  for (const view of RELACIONES) {
-    test.describe(view.name, () => {
-      test('abre con lo del registro sembrado y «Volver» deja la URL como estaba', async ({
-        page,
-      }) => {
-        const { dialog, before } = await openRelaciones(page)
-
-        await view.row(dialog).click()
-        await expect(page).toHaveURL(new RegExp(`[?&]rel=${view.rel}`))
-        await expect(
-          dialog.getByRole('button', { name: 'Volver' }),
-        ).toBeVisible()
-        for (const text of view.proper()) {
-          await expect(dialog).toContainText(text)
-        }
-
-        await dialog.getByRole('button', { name: 'Volver' }).click()
-        await expect(view.row(dialog)).toBeVisible()
-        await expect(page).toHaveURL(before)
-      })
-
-      for (const how of ['x', 'escape'] as const) {
-        test(`${how === 'x' ? 'la X' : 'Escape'} cierra el cajón con el detalle abierto: la URL queda como estaba, al reabrir está la lista y Atrás no vuelve a la sub-vista`, async ({
+test.describe(
+  'Cajón «Relaciones» de la página del vehículo',
+  { tag: '@movil' },
+  () => {
+    for (const view of RELACIONES) {
+      test.describe(view.name, () => {
+        test('abre con lo del registro sembrado y «Volver» deja la URL como estaba', async ({
           page,
         }) => {
           const { dialog, before } = await openRelaciones(page)
+
           await view.row(dialog).click()
           await expect(page).toHaveURL(new RegExp(`[?&]rel=${view.rel}`))
+          await expect(
+            dialog.getByRole('button', { name: 'Volver' }),
+          ).toBeVisible()
           for (const text of view.proper()) {
             await expect(dialog).toContainText(text)
           }
 
-          await closeDrawer(page, dialog, how)
-          await expectSinRastro(page, dialog, before, view.row)
+          await dialog.getByRole('button', { name: 'Volver' }).click()
+          await expect(view.row(dialog)).toBeVisible()
+          await expect(page).toHaveURL(before)
         })
+
+        for (const how of ['x', 'escape'] as const) {
+          test(`${how === 'x' ? 'la X' : 'Escape'} cierra el cajón con el detalle abierto: la URL queda como estaba, al reabrir está la lista y Atrás no vuelve a la sub-vista`, async ({
+            page,
+          }) => {
+            const { dialog, before } = await openRelaciones(page)
+            await view.row(dialog).click()
+            await expect(page).toHaveURL(new RegExp(`[?&]rel=${view.rel}`))
+            for (const text of view.proper()) {
+              await expect(dialog).toContainText(text)
+            }
+
+            await closeDrawer(page, dialog, how)
+            await expectSinRastro(page, dialog, before, view.row)
+          })
+        }
+      })
+    }
+
+    test('un clic en el fondo cierra el cajón con el detalle abierto: la URL queda como estaba, al reabrir está la lista y Atrás no vuelve a la sub-vista', async ({
+      page,
+    }) => {
+      const { dialog, before } = await openRelaciones(page)
+      await RELACIONES[0].row(dialog).click()
+      await expect(page).toHaveURL(/[?&]rel=lead/)
+
+      await closeDrawer(page, dialog, 'fondo')
+      await expectSinRastro(page, dialog, before, RELACIONES[0].row)
+    })
+
+    test('el cajón se cierra con X, Escape y fondo también desde el maestro, sin tocar la URL', async ({
+      page,
+    }) => {
+      for (const how of ['x', 'escape', 'fondo'] as const) {
+        const { dialog, before } = await openRelaciones(page)
+        await closeDrawer(page, dialog, how)
+        await expect(page).toHaveURL(before)
       }
     })
-  }
 
-  test('un clic en el fondo cierra el cajón con el detalle abierto: la URL queda como estaba, al reabrir está la lista y Atrás no vuelve a la sub-vista', async ({
-    page,
-  }) => {
-    const { dialog, before } = await openRelaciones(page)
-    await RELACIONES[0].row(dialog).click()
-    await expect(page).toHaveURL(/[?&]rel=lead/)
+    // Los enlaces de adentro: un clic, una navegación. El cuerpo vive dentro del cajón y de la URL de la ficha.
+    test('«Nueva cotización» del cliente abre el cotizador con un clic real', async ({
+      page,
+    }) => {
+      const { dialog } = await openRelaciones(page)
+      await RELACIONES[0].row(dialog).click()
+      await dialog.getByRole('tab', { name: 'Cotizaciones' }).click()
+      // La pestaña escribe `ltab` en la URL con un retraso (nuqs): un clic en el enlace antes de eso lo pisa el `replaceState`.
+      await expect(page).toHaveURL(/[?&]ltab=cotizaciones/)
+      await dialog.getByRole('link', { name: 'Nueva cotización' }).click()
+      await page.waitForURL(/\/cotizaciones\/nuevo\?.*lead_id=/)
+      expect(new URL(page.url()).pathname).toBe('/cotizaciones/nuevo')
+      expect(new URL(page.url()).searchParams.get('lead_id')).toBe(fx.leadId)
+    })
 
-    await closeDrawer(page, dialog, 'fondo')
-    await expectSinRastro(page, dialog, before, RELACIONES[0].row)
-  })
+    test('«Cotizar de nuevo» de la cotización abre el cotizador con un clic real', async ({
+      page,
+    }) => {
+      const { dialog } = await openRelaciones(page)
+      await RELACIONES[1].row(dialog).click()
+      await dialog.getByRole('link', { name: /Cotizar de nuevo/ }).click()
+      await page.waitForURL(/\/cotizaciones\/nuevo\?/)
+      expect(new URL(page.url()).pathname).toBe('/cotizaciones/nuevo')
+    })
 
-  test('el cajón se cierra con X, Escape y fondo también desde el maestro, sin tocar la URL', async ({
-    page,
-  }) => {
-    for (const how of ['x', 'escape', 'fondo'] as const) {
-      const { dialog, before } = await openRelaciones(page)
-      await closeDrawer(page, dialog, how)
-      await expect(page).toHaveURL(before)
-    }
-  })
-
-  // Los enlaces de adentro: un clic, una navegación. El cuerpo vive dentro del cajón y de la URL de la ficha.
-  test('«Nueva cotización» del cliente abre el cotizador con un clic real', async ({
-    page,
-  }) => {
-    const { dialog } = await openRelaciones(page)
-    await RELACIONES[0].row(dialog).click()
-    await dialog.getByRole('tab', { name: 'Cotizaciones' }).click()
-    // La pestaña escribe `ltab` en la URL con un retraso (nuqs): un clic en el enlace antes de eso lo pisa el `replaceState`.
-    await expect(page).toHaveURL(/[?&]ltab=cotizaciones/)
-    await dialog.getByRole('link', { name: 'Nueva cotización' }).click()
-    await page.waitForURL(/\/cotizaciones\/nuevo\?.*lead_id=/)
-    expect(new URL(page.url()).pathname).toBe('/cotizaciones/nuevo')
-    expect(new URL(page.url()).searchParams.get('lead_id')).toBe(fx.leadId)
-  })
-
-  test('«Cotizar de nuevo» de la cotización abre el cotizador con un clic real', async ({
-    page,
-  }) => {
-    const { dialog } = await openRelaciones(page)
-    await RELACIONES[1].row(dialog).click()
-    await dialog.getByRole('link', { name: /Cotizar de nuevo/ }).click()
-    await page.waitForURL(/\/cotizaciones\/nuevo\?/)
-    expect(new URL(page.url()).pathname).toBe('/cotizaciones/nuevo')
-  })
-
-  test('«Nueva cotización» de la ficha comercial abre el cotizador con un clic real', async ({
-    page,
-  }) => {
-    const { dialog } = await openRelaciones(page)
-    await RELACIONES[2].row(dialog).click()
-    await dialog.getByRole('tab', { name: 'Cotizaciones' }).click()
-    await expect(page).toHaveURL(/[?&]ftab=cotizaciones/)
-    await dialog.getByRole('link', { name: 'Nueva cotización' }).click()
-    await page.waitForURL(/\/cotizaciones\/nuevo\?/)
-    expect(new URL(page.url()).pathname).toBe('/cotizaciones/nuevo')
-  })
-})
+    test('«Nueva cotización» de la ficha comercial abre el cotizador con un clic real', async ({
+      page,
+    }) => {
+      const { dialog } = await openRelaciones(page)
+      await RELACIONES[2].row(dialog).click()
+      await dialog.getByRole('tab', { name: 'Cotizaciones' }).click()
+      await expect(page).toHaveURL(/[?&]ftab=cotizaciones/)
+      await dialog.getByRole('link', { name: 'Nueva cotización' }).click()
+      await page.waitForURL(/\/cotizaciones\/nuevo\?/)
+      expect(new URL(page.url()).pathname).toBe('/cotizaciones/nuevo')
+    })
+  },
+)
 
 // ── Selectores del cotizador USA (vistas 4 y 5) ──────────────────────────────────────────────────────────────────
 
@@ -300,7 +304,7 @@ async function prepareCotizador(page: Page): Promise<string> {
   return page.url()
 }
 
-test.describe('Selectores del cotizador USA', () => {
+test.describe('Selectores del cotizador USA', { tag: '@movil' }, () => {
   test('Cliente: «Ver detalle» abre el cuerpo del lead y «Volver» deja la lista y la URL como estaban', async ({
     page,
   }) => {

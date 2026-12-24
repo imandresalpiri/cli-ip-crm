@@ -109,7 +109,7 @@ async function changeState(
   await page.getByRole('button', { name: 'Mover sin nota' }).click()
 }
 
-test.describe('como dueño', () => {
+test.describe('como dueño', { tag: '@movil' }, () => {
   test.beforeAll(() => {
     fx = createTarjetaMenuFixture()
   })
@@ -413,7 +413,7 @@ test.describe('como dueño', () => {
   })
 })
 
-test.describe('como asesor', () => {
+test.describe('como asesor', { tag: '@movil' }, () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
   test.beforeAll(() => {
