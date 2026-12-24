@@ -6,8 +6,7 @@ Bitácora de auditoría del sistema (`/actividad`, solo owner/admin): qué
 cambió, quién lo hizo y sobre qué registro, leyendo `audit_logs` (66 valores
 de `log_action`, escritos por triggers SQL en casi todas las tablas de
 negocio). La lista agrupa por día; cada fila abre un drawer con el detalle
-completo — antes/después campo por campo — que hasta ahora quedaba oculto
-detrás de un resumen de una línea.
+completo: antes/después campo por campo.
 
 ## Estructura de carpetas
 
