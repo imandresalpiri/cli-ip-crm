@@ -13,7 +13,6 @@ import {
 import { CatalogVehicleModal } from '@/features/cotizaciones/china/components/quote/catalog-vehicle-modal'
 import { ChinaVehicleCard } from '@/features/catalogo/components/china-vehicle-card'
 import { useCurrentReturnTo } from '@/hooks/use-return-to'
-import { withReturnTo } from '@/lib/return-to'
 import { useVisitedSnapshot } from '@/lib/visited-store'
 import { chinaWebVisibility } from '@/features/catalogo/lib/web-visibility'
 import type {
@@ -57,6 +56,8 @@ export function ChinaCatalogClient({
   condition,
   canManage,
   showChina,
+  quoteReady,
+  canPublish,
 }: {
   categories: CatalogCategory[]
   q: string
@@ -77,6 +78,9 @@ export function ChinaCatalogClient({
    * junto con `is_public`, `is_active` y la categoría activa.
    */
   showChina: boolean
+  quoteReady: boolean
+  /** `vehicles.showcase.write`: habilitar o quitar de la web, y el enlace del badge a la Vitrina de la ficha. */
+  canPublish: boolean
 }) {
   const router = useRouter()
   // La página vive en la URL (`?page=`) para que volver de una ficha deje la lista igual. Los filtros la borran
@@ -239,7 +243,12 @@ export function ChinaCatalogClient({
                     visitedAt != null && visitedAt === lastVisitedAt
                   }
                   webVisibility={visibilityOf(v)}
-                  href={withReturnTo(`/vehiculos/china/${v.id}`, returnTo)}
+                  returnTo={returnTo}
+                  categories={categories}
+                  quoteReady={quoteReady}
+                  canManage={canManage}
+                  canPublish={canPublish}
+                  onChanged={() => setRefreshToken((t) => t + 1)}
                 />
               )
             })}

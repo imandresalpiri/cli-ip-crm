@@ -9159,3 +9159,160 @@ export function createDetalleOtros(): DetalleOtrosFixture {
     dealerBare,
   }
 }
+
+// ── T41: la tarjeta de vehículo con origen, menú ☰ y estado con clic (e2e/vehiculos-tarjeta-menu.spec.ts) ──
+
+export const TARJETA_MENU_PREFIX = 'E2E TM'
+
+export interface TarjetaMenuFixture {
+  /** Un USA del dueño, «En subasta»: el dueño lo mueve, el asesor sólo lo ve. */
+  usaOwner: { id: string; name: string }
+  /** Un USA del dueño sin estado: cualquiera con el flujo del seed lo puede mover a «En subasta». */
+  usaNoState: { id: string; name: string }
+  /** Un USA creado por `asesor1`, sin estado. */
+  usaAdvisor: { id: string; name: string }
+  /** Un USA del dueño con un nombre largo. */
+  usaLong: { id: string; name: string }
+  /** Un USA del dueño sin estado, que el spec manda a la papelera «mientras» otra persona tiene abierta su tarjeta. */
+  usaGone: { id: string; name: string }
+  /** Prefijo común de los USA de relleno (para paginar: 24 filas). */
+  usaPagedQ: string
+  china: { id: string; name: string }
+  office: { id: string; name: string }
+  dealer: { id: string; name: string }
+}
+
+export function cleanupTarjetaMenu(): void {
+  psql(`
+    create temp table _tm_batches as
+      select trash_batch_id as id from vehicles where name like '${TARJETA_MENU_PREFIX}%' and trash_batch_id is not null
+      union
+      select trash_batch_id from catalog_vehicles where description like '${TARJETA_MENU_PREFIX}%' and trash_batch_id is not null
+      union
+      select trash_batch_id from office_vehicles where title like '${TARJETA_MENU_PREFIX}%' and trash_batch_id is not null;
+    delete from audit_logs where target_id in
+      (select id from quotes where title like '${TARJETA_MENU_PREFIX}%');
+    delete from quotes where title like '${TARJETA_MENU_PREFIX}%';
+    delete from vehicles where name like '${TARJETA_MENU_PREFIX}%';
+    delete from catalog_vehicles where description like '${TARJETA_MENU_PREFIX}%';
+    delete from office_vehicles where title like '${TARJETA_MENU_PREFIX}%';
+    delete from dealer_vehicles where title like '${TARJETA_MENU_PREFIX}%';
+    delete from catalog_categories where name like '${TARJETA_MENU_PREFIX}%';
+    delete from trash_batches where id in (select id from _tm_batches);
+    drop table _tm_batches;
+  `)
+}
+
+/** Un vehículo de cada origen más un USA del asesor, sin fotos ni precio; el relleno de USA sirve para paginar. */
+export function createTarjetaMenuFixture(): TarjetaMenuFixture {
+  cleanupTarjetaMenu()
+  const ts = Date.now()
+  const advisorId = `(select id from profiles where email = 'asesor1@importadora.bo')`
+  const initial = `(select id from vehicle_states where is_initial limit 1)`
+  const usa = (name: string, opts: { state: boolean; by: string }) => ({
+    name,
+    id: psql(`
+      insert into vehicles (lot, name, current_state_id, created_by, is_public)
+      values ('E2E-TM-${ts}-' || substr(md5(${sqlText(name)}), 1, 6), ${sqlText(name)},
+              ${opts.state ? initial : 'null'}, ${opts.by}, false)
+      returning id`),
+  })
+  const usaOwner = usa(`${TARJETA_MENU_PREFIX} usa duenio ${ts}`, {
+    state: true,
+    by: OWNER_ID_SQL,
+  })
+  const usaNoState = usa(`${TARJETA_MENU_PREFIX} usa sin estado ${ts}`, {
+    state: false,
+    by: OWNER_ID_SQL,
+  })
+  const usaAdvisor = usa(`${TARJETA_MENU_PREFIX} usa asesor ${ts}`, {
+    state: false,
+    by: advisorId,
+  })
+  const usaLong = usa(
+    `${TARJETA_MENU_PREFIX} usa nombre largo ${'muy '.repeat(40)}${ts}`,
+    { state: true, by: OWNER_ID_SQL },
+  )
+  const usaGone = usa(`${TARJETA_MENU_PREFIX} usa se fue ${ts}`, {
+    state: false,
+    by: OWNER_ID_SQL,
+  })
+  const usaPagedQ = `${TARJETA_MENU_PREFIX} relleno ${ts}`
+  psql(`
+    insert into vehicles (lot, name, created_by, is_public, created_at)
+    select 'E2E-TM-${ts}-P' || n, ${sqlText(usaPagedQ)} || ' ' || lpad(n::text, 3, '0'), ${OWNER_ID_SQL}, false,
+           now() - make_interval(secs => n)
+      from generate_series(1, 24) n
+  `)
+
+  const categoryId = psql(`
+    insert into catalog_categories (name, created_by, is_active)
+    values ('${TARJETA_MENU_PREFIX} categoría ${ts}', ${OWNER_ID_SQL}, true) returning id`)
+  const china = {
+    name: `${TARJETA_MENU_PREFIX} china ${ts}`,
+    id: psql(`
+      insert into catalog_vehicles (category_id, description, brand, model, created_by, is_public)
+      values ('${categoryId}', '${TARJETA_MENU_PREFIX} china ${ts}', 'E2E', 'TM', ${OWNER_ID_SQL}, false)
+      returning id`),
+  }
+  const office = {
+    name: `${TARJETA_MENU_PREFIX} oficina ${ts}`,
+    id: psql(`
+      insert into office_vehicles (brand, title, created_by, is_public)
+      values ('E2E', '${TARJETA_MENU_PREFIX} oficina ${ts}', ${OWNER_ID_SQL}, false)
+      returning id`),
+  }
+  const dealer = {
+    name: `${TARJETA_MENU_PREFIX} dealer ${ts}`,
+    id: seedDealerVehicle({
+      title: `${TARJETA_MENU_PREFIX} dealer ${ts}`,
+      priceNewUsd: 9000,
+    }),
+  }
+  return {
+    usaOwner,
+    usaNoState,
+    usaAdvisor,
+    usaLong,
+    usaGone,
+    usaPagedQ,
+    china,
+    office,
+    dealer,
+  }
+}
+
+/** La fila de un USA para comprobar lo que dejó una acción de la tarjeta: estado (nombre), vitrina y papelera. */
+export function tarjetaMenuUsaRow(id: string): {
+  state: string | null
+  isPublic: boolean
+  trashed: boolean
+  name: string
+} {
+  return JSON.parse(
+    psql(`
+      select row_to_json(t) from (
+        select (select name from vehicle_states s where s.id = v.current_state_id) as state,
+               v.is_public as "isPublic", v.deleted_at is not null as trashed, v.name
+          from vehicles v where v.id = '${id}'
+      ) t`),
+  )
+}
+
+/** `is_active` de una ficha dealer. */
+export function dealerIsActive(id: string): boolean {
+  return (
+    psql(`select is_active from dealer_vehicles where id = '${id}'`) === 't'
+  )
+}
+
+/** `deleted_at is not null` de una fila de China u Oficina. */
+export function rootTrashed(
+  table: 'catalog_vehicles' | 'office_vehicles',
+  id: string,
+): boolean {
+  return (
+    psql(`select deleted_at is not null from ${table} where id = '${id}'`) ===
+    't'
+  )
+}

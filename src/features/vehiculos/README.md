@@ -95,6 +95,10 @@ parsean. El modo fixture es sólo del e2e y exige `APIBARA_FIXTURE=1` **y** `E2E
 
 - Fotos de la card, en los cuatro orígenes (`components/ui/photo-carousel`): la foto abre el visor, el resto la ficha, y al abrir el
   listado se baja una sola por tarjeta.
+- La card lleva el origen sobre la foto, el ☰ de la ficha (`components/ui/vehicle-card`; qué opciones salen por rol y origen lo
+  dice `buildCardMenuEntries`) y el estado con clic: los destinos se calculan una vez por página (`getListStateTargets`) y los
+  motivos de bloqueo se piden al abrir «Cambiar estado», de ese vehículo (`loadStateChangeBlockers`). «Estado en la web» abre la
+  ficha en `?vtab=vitrina` sólo con `vehicles.showcase.write`.
 - La card abre `/vehiculos/usa/[id]`; `VehicleQuickDrawer` queda para chat, cotizador y logística.
 - La card tiene altura fija y trae como máximo 3 cotizaciones por vehículo; lo demás se pide on-demand desde la ficha o el drawer
   (`queries/*.client.ts`), sin engordar la query de la lista.

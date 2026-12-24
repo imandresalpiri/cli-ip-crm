@@ -6,7 +6,6 @@ import { Handshake, Loader2, Plus, Search } from 'lucide-react'
 import { EmptyState } from '@/components/ui/ui'
 import { useUrlState } from '@/hooks/use-url-state'
 import { useCurrentReturnTo } from '@/hooks/use-return-to'
-import { withReturnTo } from '@/lib/return-to'
 import { useDealerCardPhotos } from '@/features/catalogo/hooks/use-dealer-card-photos'
 import { useDealerVehicleList } from '@/features/catalogo/hooks/use-dealer-vehicle-list'
 import { DEALER_CLEARABLE_FILTER_PARAMS } from '@/features/catalogo/lib/catalog-filters'
@@ -46,6 +45,7 @@ export function DealerCatalogClient({
   type,
   filters,
   canManage,
+  quoteReady,
 }: {
   q: string
   status: DealerStatus
@@ -54,6 +54,7 @@ export function DealerCatalogClient({
   /** Los filtros de ficha (marca … color), ya validados por la página (`parseDealerFilters`). */
   filters: DealerListFilters
   canManage: boolean
+  quoteReady: boolean
 }) {
   // La URL del listado (filtros y lotes): la ficha la recibe como `returnTo` y «Volver» la restaura.
   const returnTo = useCurrentReturnTo()
@@ -234,7 +235,10 @@ export function DealerCatalogClient({
                 key={v.id}
                 vehicle={v}
                 photos={photos.get(v.id)}
-                href={withReturnTo(`/vehiculos/dealer/${v.id}`, returnTo)}
+                returnTo={returnTo}
+                quoteReady={quoteReady}
+                canManage={canManage}
+                onChanged={refreshList}
               />
             ))}
           </div>

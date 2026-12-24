@@ -237,7 +237,7 @@ const FILTER_RPC_PARAMS = [
 
 /** Los títulos de las tarjetas dibujadas, en orden. */
 function titlesOf(page: Page): Promise<string[]> {
-  return cards(page).locator('p.truncate.font-semibold').allTextContents()
+  return cards(page).getByTestId('dealer-card-title').allTextContents()
 }
 
 async function openNewModal(page: Page): Promise<Locator> {
@@ -674,7 +674,7 @@ test('«Cargar más» pagina por cursor hasta 120 sin repetir ni saltar, y despu
 
   // Ni repetidas ni saltadas: son la 001 a la 120, en orden; la 121 no se dibuja.
   const titles = await cards(page)
-    .locator('p.truncate.font-semibold')
+    .getByTestId('dealer-card-title')
     .allTextContents()
   expect(titles).toEqual(
     Array.from(

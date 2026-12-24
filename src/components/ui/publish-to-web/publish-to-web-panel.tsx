@@ -6,6 +6,11 @@ import { Globe, Loader2, Lock, Star, TriangleAlert } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { useConfirm } from '@/components/ui/use-confirm'
 import { Field } from '@/components/ui/ui'
+import {
+  PUBLISH_CONFIRM_LABEL,
+  PUBLISH_CONFIRM_TITLE,
+  publishConfirmMessage,
+} from './publish-confirm'
 import type { PublishPatch, PublishResult, WebVisibility } from './types'
 
 /**
@@ -119,14 +124,10 @@ export function PublishToWebPanel({
 
   async function togglePublished(next: boolean) {
     if (next) {
-      const ok = await confirm(
-        visibility.blockers.length > 0
-          ? `Esto lo manda a elimportadordevehiculos.com, público para cualquiera. Ojo: hoy no se vería igual — ${visibility.blockers
-              .map((b) => b.label)
-              .join(' ')}`
-          : 'Esto lo manda a elimportadordevehiculos.com, donde lo ve cualquiera sin iniciar sesión. ¿Publicarlo?',
-        { title: 'Publicar en el sitio', confirmLabel: 'Publicar' },
-      )
+      const ok = await confirm(publishConfirmMessage(visibility), {
+        title: PUBLISH_CONFIRM_TITLE,
+        confirmLabel: PUBLISH_CONFIRM_LABEL,
+      })
       if (!ok) {
         return
       }

@@ -15,6 +15,9 @@ export function StateChanger({
   blockedReasons,
   onChange,
   variant = 'default',
+  className,
+  onOpen,
+  reasonsStatus = 'ready',
 }: {
   current: VehicleState | null
   targets: VehicleState[]
@@ -38,11 +41,29 @@ export function StateChanger({
    * píldora y un botón «Cambiar estado» al lado.
    */
   variant?: 'default' | 'pill'
+  /** Clase del contenedor: en una tarjeta de listado, `relative z-10` para quedar sobre el enlace que la cubre. */
+  className?: string | undefined
+  /**
+   * Se llama al abrir «Cambiar estado»: la tarjeta de un listado pide ahí los motivos de bloqueo de ESE vehículo, en vez de
+   * pedirlos para todas las tarjetas.
+   */
+  onOpen?: (() => void) | undefined
+  /**
+   * `'loading'`: los motivos de bloqueo todavía no llegaron; los destinos no se pueden elegir (se vería habilitado uno que la
+   * base rechaza). `'failed'`: no se pudieron leer; se avisa y se deja elegir, porque el rechazo de la base sigue mandando.
+   */
+  reasonsStatus?: 'ready' | 'loading' | 'failed'
 }) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { promptText, dialog } = usePrompt()
+
+  function openModal() {
+    setError(null)
+    setOpen(true)
+    onOpen?.()
+  }
 
   async function pick(target: VehicleState) {
     setError(null)
@@ -66,13 +87,13 @@ export function StateChanger({
   }
 
   return (
-    <div>
+    <div className={className}>
       {dialog}
       <div className="flex items-center gap-2">
         {variant === 'pill' && targets.length > 0 ? (
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={openModal}
             aria-label="Cambiar estado"
             title="Cambiar estado"
             className="inline-flex items-center gap-1 rounded-full hover:opacity-85"
@@ -84,10 +105,7 @@ export function StateChanger({
           <StatePill name={current?.name ?? null} color={current?.color} />
         )}
         {variant === 'default' && targets.length > 0 && (
-          <button
-            onClick={() => setOpen(true)}
-            className="btn btn-ghost btn-sm"
-          >
+          <button onClick={openModal} className="btn btn-ghost btn-sm">
             <ArrowRightLeft size={14} /> Cambiar estado
           </button>
         )}
@@ -103,6 +121,21 @@ export function StateChanger({
           <p className="px-2 py-1 text-xs text-(--color-ink-faint)">
             Transiciones disponibles:
           </p>
+          {reasonsStatus === 'loading' && (
+            <p
+              role="status"
+              className="flex items-center gap-1.5 px-2 text-xs text-(--color-ink-faint)"
+            >
+              <Loader2 size={12} className="animate-spin" /> Revisando qué falta
+              para cada destino…
+            </p>
+          )}
+          {reasonsStatus === 'failed' && (
+            <p role="alert" className="px-2 text-xs text-(--color-rust)">
+              No se pudo revisar qué falta para cada destino. Si falta algo, la
+              base lo dirá al confirmar.
+            </p>
+          )}
           {targets.map((t) => {
             const reason = blockedReasons?.[t.id]
             const blocked = reason != null
@@ -110,7 +143,9 @@ export function StateChanger({
               <button
                 key={t.id}
                 onClick={() => !blocked && pick(t)}
-                disabled={pending !== null || blocked}
+                disabled={
+                  pending !== null || blocked || reasonsStatus === 'loading'
+                }
                 title={blocked ? reason : undefined}
                 className={`flex w-full items-center justify-between rounded px-2 py-2 text-left text-sm ${
                   blocked

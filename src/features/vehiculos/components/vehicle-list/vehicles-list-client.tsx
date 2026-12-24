@@ -1,7 +1,6 @@
 'use client'
 
 import { useCurrentReturnTo } from '@/hooks/use-return-to'
-import { withReturnTo } from '@/lib/return-to'
 import { useVisitedSnapshot } from '@/lib/visited-store'
 import type {
   ExchangeMode,
@@ -10,6 +9,7 @@ import type {
 import type { Vehicle, VehicleState } from '@/types/database'
 import type { ResSummary } from '@/features/vehiculos/types'
 import { usaWebVisibility } from '@/features/vehiculos/lib/web-visibility'
+import { NO_STATE_KEY } from '@/features/vehiculos/lib/state-targets'
 import { vehicleImageUrls } from '@/features/vehiculos/lib/vehicle-images'
 import { VehicleCard } from './vehicle-card'
 
@@ -21,6 +21,11 @@ export function VehiclesListClient({
   exchangeMode = 'both',
   showUsa,
   now,
+  quoteReady,
+  canPublish,
+  canManageAll,
+  currentUserId,
+  stateTargetIds,
 }: {
   list: Vehicle[]
   stateMap: Map<string, VehicleState>
@@ -31,6 +36,14 @@ export function VehiclesListClient({
   showUsa: boolean
   /** El «ahora» de la vitrina, en epoch ms, fijado por el Server Component (¿cerró la subasta?). */
   now: number
+  quoteReady: boolean
+  /** `vehicles.showcase.write`. */
+  canPublish: boolean
+  /** Dueño o admin: editan y mandan a la papelera cualquier vehículo; un asesor, sólo el que dio de alta. */
+  canManageAll: boolean
+  currentUserId: string
+  /** `targetStateIdsByCurrent`: a qué fases puede mover quien mira, por fase actual. */
+  stateTargetIds: Record<string, string[]>
 }) {
   // La URL del listado (filtros y página): la ficha la recibe como `returnTo` y «Volver» la restaura.
   const returnTo = useCurrentReturnTo()
@@ -85,7 +98,13 @@ export function VehiclesListClient({
             visitedAt={visitedAt}
             isLastVisited={visitedAt != null && visitedAt === lastVisitedAt}
             webVisibility={webVisibility}
-            href={withReturnTo(`/vehiculos/usa/${v.id}`, returnTo)}
+            returnTo={returnTo}
+            quoteReady={quoteReady}
+            canEdit={canManageAll || v.created_by === currentUserId}
+            canPublish={canPublish}
+            stateTargets={(
+              stateTargetIds[v.current_state_id ?? NO_STATE_KEY] ?? []
+            ).flatMap((id) => stateMap.get(id) ?? [])}
           />
         )
       })}

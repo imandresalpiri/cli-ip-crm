@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fetchDealerVehiclesPage } from '@/features/catalogo/queries/dealer-vehicles.client'
 import {
   appendDealerPage,
+  dealerBatchesOf,
   dealerSearchState,
   nextPageLimit,
   renderCapReached,
@@ -40,7 +41,7 @@ export interface DealerVehicleList {
   /** El estado de «Cargar más». */
   more: 'idle' | 'loading' | 'error'
   loadMore: () => Promise<void>
-  /** Vuelve a pedir la primera página (tras crear o editar, o tras un error). */
+  /** Vuelve a pedir lo que hay a la vista, con sus lotes (tras crear, editar o archivar, o tras un error). */
   refresh: () => void
 }
 
@@ -99,6 +100,10 @@ export function useDealerVehicleList({
   const generation = useRef(0)
   const [mounted] = useState(() => ({ query, pages: initialPages }))
   const leftMountedQuery = useRef(false)
+  // Los lotes a conservar en el próximo pedido: `refresh()` los fija con lo que hay a la vista, para que archivar o editar una
+  // ficha de la tercera tanda no devuelva la lista a la primera (y con ella el desplazamiento).
+  const keepBatches = useRef<number | null>(null)
+  const loadedCount = useRef(0)
 
   useEffect(() => {
     if (!enabled || mode === 'too-short') {
@@ -107,7 +112,9 @@ export function useDealerVehicleList({
     generation.current += 1
     let active = true
     leftMountedQuery.current ||= query !== mounted.query
-    const batches = leftMountedQuery.current ? 1 : mounted.pages
+    const batches =
+      keepBatches.current ?? (leftMountedQuery.current ? 1 : mounted.pages)
+    keepBatches.current = null
 
     // Un pedido por lote; más de uno sólo al restaurar lotes que no entran en una página de la RPC.
     async function fetchFirst() {
@@ -191,7 +198,14 @@ export function useDealerVehicleList({
     }
   }, [rows, q, status, type, rpcFilters, query])
 
-  const refresh = useCallback(() => setRefreshToken((t) => t + 1), [])
+  useEffect(() => {
+    loadedCount.current = rows.length
+  }, [rows])
+
+  const refresh = useCallback(() => {
+    keepBatches.current = Math.max(1, dealerBatchesOf(loadedCount.current))
+    setRefreshToken((t) => t + 1)
+  }, [])
 
   return {
     mode,

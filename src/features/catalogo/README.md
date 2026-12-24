@@ -90,6 +90,8 @@ Tabla propia: no va a la papelera (se archiva; se borra sólo sin cotizaciones) 
   (un `Date` pierde microsegundos y repite o salta filas). El e2e exige una RPC y una consulta de fotos.
 - Cotas sólo en `lib/dealer-vehicle-limits.ts` (paridad con el SQL): página, tope de la RPC, tope de dibujo (al llegar, pide afinar
   la búsqueda), fotos por ficha y mínimo de letras para buscar.
+- La tarjeta de los tres orígenes (China, Oficina, dealer) lleva el mismo ☰ que la ficha (`components/ui/vehicle-card`); dealer ofrece
+  Archivar/Desarchivar en lugar de papelera y no tiene vitrina; tras archivar o editar, `refresh()` conserva los lotes ya cargados.
 - Las demás fotos de la tarjeta se piden aparte, una consulta por tanda (`hooks/use-dealer-card-photos`), nunca una por tarjeta.
 - Ninguna revalidación alcanza esa lista: tras mutar se vuelve a pedir (`refreshToken`), sin `router.refresh()`.
 - Los lotes de «Cargar más» se guardan en `?page=`, para que volver de una ficha deje la lista igual.
