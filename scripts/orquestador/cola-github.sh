@@ -213,6 +213,16 @@ revisar_cerrados() { # " números de los abiertos "
       integrada "$id" "$pr"
       continue
     fi
+    # Sin `pr` anotado (la sesión puede seguir viva cuando el PR se integra): el PR integrado de la rama de la tarea, el más reciente.
+    # Si GitHub no responde, no se decide en esta vuelta.
+    if [ -z "$pr" ]; then
+      pr=$(ghr pr list --head "$(campo "$(spec_de "$id")" rama)" --state merged --json number --jq '[.[].number] | max // empty') || return 1
+      if [ -n "$pr" ]; then
+        est_set "$id" pr "$pr"
+        integrada "$id" "$pr"
+        continue
+      fi
+    fi
     vivo "$id" && cortar_sesion "$id"
     est_set "$id" estado omitida
     log "$id: su issue #$n se cerró a mano sin integrarse: queda omitida"
