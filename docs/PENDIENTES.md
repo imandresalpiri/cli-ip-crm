@@ -210,6 +210,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - `preparar.sh` falla si toma un carril recién soltado (el puerto de correo sigue ocupado) o sin red tras un reinicio: reintenta a
   los 5 min (kit)
 - `publicar.sh` no avisa antes de que el cuerpo pase el tope de 65.536 caracteres de GitHub: lo descubre `gh` al fallar (kit)
+- Una sesión que ya escribió su `RESULTADO` y sigue viva (tareas en segundo plano) no se registra hasta que sale: T41, 25 min (kit)
 - El generador de la semilla de referencia no está versionado (`supabase/seed/README.md`)
 - ESLint no impide que `src/components/ui` importe de `@/features`
 - Subir `@supabase/supabase-js` a 2.107 o más y `@supabase/ssr` a 0.12, y quitar `lockAcquireTimeout` (decide la persona)
