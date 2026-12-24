@@ -157,7 +157,7 @@ Las de lo que entra solo a la cola no son de estado, y el espejo no las toca:
 - Un issue con el bloque yaml roto, o con la rama de otra tarea viva, queda en `cola:borrador` con un comentario que dice qué arreglar.
 - Adopción: una tarea local sin issue (de antes) se publica como issue y toma su número (su archivo, su estado y los `depende` que
   la nombran pasan a `T<n>`). Sólo las pendientes: las que ya empezaron terminan como locales.
-- Un issue cerrado a mano sin `cola:integrada` → la tarea queda omitida (si su PR ya se integró, integrada).
+- Un issue cerrado a mano sin `cola:integrada` → la tarea queda omitida (si su PR ya se integró, integrada; con `pr` vacío se busca el PR integrado de su rama, el más reciente).
 - Sin red o con el límite de la API, el espejo se salta y la cola local sigue; la vuelta siguiente lo reintenta. Nada local se pierde.
 
 **Comentarios.** El orquestador comenta en el issue, siempre empezando con `🤖 orquestador:`, al lanzar, al abrir el PR (con el

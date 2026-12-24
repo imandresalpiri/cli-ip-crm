@@ -98,6 +98,32 @@ it(
 )
 
 it(
+  'cola en issues › un issue cerrado con el PR de la rama integrado y `pr` vacío queda integrada; con un PR cerrado sin integrar, omitida',
+  () => {
+    const t = escenario()
+    t.issue(21, cuerpo('feat/veintiuno'))
+    t.issue(22, cuerpo('feat/veintidos'))
+    t.orq('espejo')
+    t.ponerEst('T21', 'estado', 'trabajando')
+    t.ponerEst('T22', 'estado', 'trabajando')
+    t.cambiarGh((g) => {
+      g.issues[21]!.state = 'closed'
+      g.issues[22]!.state = 'closed'
+      g.prs['Cuenta/tienda-app'] = [
+        { number: 50, rama: 'feat/veintiuno', estado: 'MERGED' },
+        { number: 51, rama: 'feat/veintiuno', estado: 'MERGED' },
+        { number: 52, rama: 'feat/veintidos', estado: 'CLOSED' },
+      ]
+    })
+    t.orq('espejo')
+    expect(t.est('T21', 'estado')).toBe('integrado')
+    expect(t.est('T21', 'pr')).toBe('51')
+    expect(t.est('T22', 'estado')).toBe('omitida')
+  },
+  TIEMPO,
+)
+
+it(
   'cola en issues › sin red el espejo no rompe nada: la cola local sigue y lo pendiente se publica cuando vuelve',
   () => {
     const t = escenario()
