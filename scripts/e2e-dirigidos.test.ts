@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   BLOQUES_DEL_COMPLETO,
   claveDe,
+  conSinCommitear,
   e2eDelCambio,
   salidaDeGithub,
 } from './e2e-dirigidos.mjs'
@@ -24,6 +25,7 @@ const TEXTOS: Record<string, string> = {
   'e2e/repuestos-cotizador.spec.ts':
     "await page.goto('/cotizaciones-repuestos/nueva')",
   'e2e/pagos-admin.spec.ts': "await request.post('/api/logistica/pagos')",
+  'e2e/papelera-vehiculos.spec.ts': "await page.goto('/vehiculos/usa')",
   'e2e/fixtures/db.ts': "import { CONTENEDOR_DB } from './stack'",
   'e2e/fixtures/mail.ts': "import { URL_MAILPIT } from './stack'",
   'e2e/fixtures/stack.ts':
@@ -105,6 +107,36 @@ describe('e2e-dirigidos.mjs', () => {
     ])
   })
 
+  it('el completo lista en `locales` los specs que nombran lo tocado', () => {
+    const r = elegir(
+      'src/components/ui/Modal.tsx',
+      'src/app/(dashboard)/vehiculos/usa/[id]/page.tsx',
+    )
+    expect(r.modo).toBe('completo')
+    expect(r.specs).toEqual([])
+    expect(r.locales).toEqual(['e2e/papelera-vehiculos.spec.ts'])
+  })
+
+  it('el completo sin spec que nombre lo tocado: locales vacío', () => {
+    expect(elegir('src/components/ui/Modal.tsx').locales).toEqual([])
+  })
+
+  it('el árbol sucio suma sus archivos y no repite', () => {
+    const sucios = ['src/app/(dashboard)/leads/page.tsx', 'docs/x.md']
+    expect(conSinCommitear(['docs/x.md'], sucios)).toEqual([
+      'docs/x.md',
+      'src/app/(dashboard)/leads/page.tsx',
+    ])
+    expect(elegir(...conSinCommitear([], sucios)).specs).toEqual([
+      'e2e/leads-ambito-volumen.spec.ts',
+      'e2e/riesgo-leads-detalle.spec.ts',
+    ])
+  })
+
+  it('un spec borrado en el árbol sucio no se lista', () => {
+    expect(elegir('e2e/borrado.spec.ts').modo).toBe('ninguno')
+  })
+
   it('un spec que cambió corre él', () => {
     expect(elegir('e2e/pagos-admin.spec.ts').specs).toEqual([
       'e2e/pagos-admin.spec.ts',
@@ -152,6 +184,19 @@ describe('e2e-dirigidos.mjs', () => {
 })
 
 describe('e2e-dirigidos.mjs › la salida para GitHub', () => {
+  it('la salida del completo no cambia con `locales`', () => {
+    expect(
+      salidaDeGithub({
+        modo: 'completo',
+        motivo: '',
+        specs: [],
+        locales: ['e2e/a.spec.ts'],
+      }),
+    ).toBe(
+      `e2e_modo=completo\ne2e_specs=\ne2e_bloques=[1,2,3,4,5,6,7,8]\ne2e_de=${String(BLOQUES_DEL_COMPLETO)}`,
+    )
+  })
+
   it('el completo va en 8 bloques; los dirigidos, uno cada 20 specs y hasta 4', () => {
     expect(salidaDeGithub({ modo: 'completo', motivo: '', specs: [] })).toBe(
       `e2e_modo=completo\ne2e_specs=\ne2e_bloques=[1,2,3,4,5,6,7,8]\ne2e_de=${String(BLOQUES_DEL_COMPLETO)}`,

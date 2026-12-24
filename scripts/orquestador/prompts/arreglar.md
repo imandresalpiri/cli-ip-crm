@@ -42,7 +42,7 @@ Primero entiende el estado: `git log --oneline origin/main..HEAD`, `git status -
 - Verifica (Nivel 1): primero lo que cayó en el CI (el comando o el e2e que falló, solo, hasta que pase) y al final, una vez y en segundo
   plano, `bash scripts/flujo/verificar.sh` (lint, tipos, la suite y el mapa en paralelo; no corre si el árbol ya pasó). Además lo de
   base si tocaste `supabase/`, y los e2e que cayeron más los dirigidos (`node scripts/e2e-dirigidos.mjs --rango origin/main...HEAD`:
-  dice cuáles y por qué), en una sola corrida en segundo plano. Si fue un
+  dice cuáles y por qué; con «completo», los `locales` que lista, en `chromium` y, si tocaste interfaz, en `movil`), en una sola corrida en segundo plano. Si fue un
   choque con main y tu lado sólo cambió docs al resolverlo: sólo `bash scripts/flujo/verificar.sh`, sin e2e. Si todo lo que chocó son `.md`
   (docs, README de features, reglas): sólo `bash scripts/mapa.sh --check`, ni `verificar.sh` ni e2e. En un doc, resuelve con lo de
   main más tu línea nueva; no podes ni reescribas líneas ajenas. Lo temporal va en `$TMPDIR`, nunca en `/tmp`.
