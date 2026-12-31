@@ -13,6 +13,7 @@ import { requireProfile } from '@/features/auth/lib/auth'
 import { getPerspective } from '@/lib/layout/perspective'
 import { getEffectivePermissions } from '@/features/auth/lib/permissions'
 import { getLiveMode } from '@/lib/layout/live'
+import { censurarVin } from '@/features/vehiculos/lib/censurar-vin'
 import { BackLink } from '@/components/ui/back-link'
 import { MarkVisited } from '@/components/ui/mark-visited'
 import { OriginTag } from '@/components/ui/origin-tag'
@@ -165,7 +166,7 @@ export default async function OfficeVehicleDetailPage({
   ]
 
   const identifiers = [
-    ...(vehicle.vin ? [`VIN: ${vehicle.vin}`] : []),
+    ...(vehicle.vin ? [`VIN: ${censurarVin(vehicle.vin, live)}`] : []),
     ...(vehicle.plate ? [`Placa: ${vehicle.plate}`] : []),
   ]
 

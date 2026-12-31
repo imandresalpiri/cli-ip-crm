@@ -30,6 +30,7 @@ ninguna pantalla lo escribe.
 - `@/features/vehiculos`: la papelera (`use-trash-confirm`) y `CotizacionesTab`. China, Oficina y dealer la montan como sección de
   su ficha (la compone la página). `vehiculos` no importa nada de acá.
 - `@/features/configuracion`: `lib/quote-settings` (`queries/dealer-quotes-context`).
+- `@/features/live` (`useLive`) y `vehiculos/lib/censurar-vin`: el VIN en el drawer de Oficina.
 - `@/features/auth` (`requireProfile`, `checkAdminOrOwner`, `requireRole`, permisos efectivos), `@/lib/images/*`,
   `@/lib/layout/perspective`, `@/lib/return-to`.
 

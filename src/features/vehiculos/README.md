@@ -21,6 +21,8 @@ modal. El formulario se arma con los descriptores de `lib/form-fields.ts`, y las
 
 Lo que otras features toman de acá:
 
+- `lib/censurar-vin.ts`: todo VIN en pantalla con el Live pasa por acá (fichas, drawers y cotizador, también en `catalogo` y
+  `cotizaciones`).
 - `VehicleCombobox` (`components/subs/`): `chat`, `leads`, `logistica` y `repuestos`. Admite `excludeIds` y una fuente `search`
   propia (`logistica` ofrece sólo vehículos en una fase activa).
 - `VehicleQuickDrawer` y `VehicleQuickDrawerBody`: `chat`, `cotizaciones` y `logistica`.

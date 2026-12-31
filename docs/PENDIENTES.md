@@ -93,6 +93,8 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 
 ## Vehículos, catálogo y papelera
 
+- Con el Live, el VIN sale entero en los campos de edición (USA, Oficina, dealer), el diff y aviso de VIN del scrape y la vista
+  previa del PDF (decide la persona)
 - `setVehicleDocumentStatus` da éxito con 0 filas (falta `.select()`)
 - `vehicle_documents` borrado suave no limpia Storage y no hay barrido de huérfanos de `vehicle-files`
 - Restaurar de la papelera no recalcula el precio público: queda sin precio hasta reguardar la ficha (el comentario de
