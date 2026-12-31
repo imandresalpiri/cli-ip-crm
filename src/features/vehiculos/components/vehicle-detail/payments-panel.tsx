@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useState } from 'react'
-import { Check, Loader2, Wallet, RotateCcw, Wrench } from 'lucide-react'
+import { Check, Loader2, RotateCcw, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { Field } from '@/components/ui/ui'
 import { useConfirm } from '@/components/ui/use-confirm'
@@ -132,17 +132,19 @@ export function PaymentsPanel({
   return (
     <div className="space-y-4">
       {dialog}
-      <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 font-semibold">
-          <Wallet size={16} className="text-(--color-copper)" /> Pagos
-          {pendingRefunds > 0 && (
+      {/* El título «Pagos» lo pone el bloque que lo envuelve (un acordeón de la columna de la derecha). */}
+      {(pendingRefunds > 0 || leadId) && (
+        <div className="flex items-center justify-between gap-2">
+          {pendingRefunds > 0 ? (
             <span className="badge badge-rust text-[0.65rem]">
               {pendingRefunds} dev. pend.
             </span>
+          ) : (
+            <span />
           )}
-        </h2>
-        {leadId && <AddPayment action={onAddPayment} leadId={leadId} />}
-      </div>
+          {leadId && <AddPayment action={onAddPayment} leadId={leadId} />}
+        </div>
+      )}
 
       {bodyworkLine && (
         <p

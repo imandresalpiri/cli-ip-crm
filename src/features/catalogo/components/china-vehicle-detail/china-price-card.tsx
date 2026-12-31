@@ -1,6 +1,7 @@
 'use client'
 
-import { Card } from '@/components/ui/ui'
+import { Tag } from 'lucide-react'
+import { DetailSideBlock } from '@/components/detail-page'
 import { fmtUsd } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import { updateVehicle } from '@/features/cotizaciones/catalog-actions'
@@ -38,51 +39,56 @@ export function ChinaPriceCard({
   const { draft } = price
 
   return (
-    <Card className="space-y-3 p-4">
-      {!price.editing && (
-        <div>
-          <p className="kicker mb-1">Precio FOB</p>
-          {draft.fob_usd != null ? (
-            <p className="tabular text-xl font-semibold text-(--color-copper)">
-              {fmtUsd(draft.fob_usd)}
-            </p>
-          ) : (
-            <p className="text-sm text-(--color-ink-faint)">Sin precio FOB</p>
-          )}
-          {draft.purchase_price_china != null && (
-            <p className="tabular mt-1 text-xs text-(--color-ink-soft)">
-              Compra China {fmtUsd(draft.purchase_price_china)}
-            </p>
-          )}
-        </div>
-      )}
+    <DetailSideBlock
+      title="Precio"
+      icon={<Tag size={15} className="shrink-0 text-(--color-copper)" />}
+    >
+      <div className="space-y-3">
+        {!price.editing && (
+          <div>
+            <p className="kicker mb-1">Precio FOB</p>
+            {draft.fob_usd != null ? (
+              <p className="tabular text-xl font-semibold text-(--color-copper)">
+                {fmtUsd(draft.fob_usd)}
+              </p>
+            ) : (
+              <p className="text-sm text-(--color-ink-faint)">Sin precio FOB</p>
+            )}
+            {draft.purchase_price_china != null && (
+              <p className="tabular mt-1 text-xs text-(--color-ink-soft)">
+                Compra China {fmtUsd(draft.purchase_price_china)}
+              </p>
+            )}
+          </div>
+        )}
 
-      {canManage && (
-        <PriceEditor
-          fields={[
-            {
-              name: 'purchase_price_china',
-              label: 'Precio compra China',
-              currency: 'USD',
-              value: draft.purchase_price_china,
-            },
-            {
-              name: 'fob_usd',
-              label: 'FOB',
-              currency: 'USD',
-              value: draft.fob_usd,
-            },
-          ]}
-          editing={price.editing}
-          saving={price.saving}
-          error={price.error}
-          onStartEdit={price.startEdit}
-          onCancelEdit={price.cancel}
-          onFieldChange={price.change}
-          onSave={price.submit}
-        />
-      )}
-      {dialog}
-    </Card>
+        {canManage && (
+          <PriceEditor
+            fields={[
+              {
+                name: 'purchase_price_china',
+                label: 'Precio compra China',
+                currency: 'USD',
+                value: draft.purchase_price_china,
+              },
+              {
+                name: 'fob_usd',
+                label: 'FOB',
+                currency: 'USD',
+                value: draft.fob_usd,
+              },
+            ]}
+            editing={price.editing}
+            saving={price.saving}
+            error={price.error}
+            onStartEdit={price.startEdit}
+            onCancelEdit={price.cancel}
+            onFieldChange={price.change}
+            onSave={price.submit}
+          />
+        )}
+        {dialog}
+      </div>
+    </DetailSideBlock>
   )
 }

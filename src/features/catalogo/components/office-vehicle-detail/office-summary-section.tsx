@@ -1,4 +1,5 @@
 import { fmtDate, fmtDateTime } from '@/lib/dates'
+import { AccordionSection } from '@/components/ui/accordion-section'
 import { FactList } from '@/features/catalogo/components/vehicle-detail/fact-list'
 import { SpecGrid } from '@/features/catalogo/components/vehicle-detail/spec-grid'
 import type { OfficeVehicleCard } from '@/features/catalogo/types'
@@ -105,16 +106,22 @@ export function OfficeSummarySection({
   ]
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {v.description && (
         <p className="whitespace-pre-line text-sm text-(--color-ink-soft)">
           {v.description}
         </p>
       )}
 
-      <SpecGrid rows={rows} wide />
+      {rows.length > 0 && (
+        <AccordionSection title="Especificaciones" size="sm">
+          <SpecGrid rows={rows} wide />
+        </AccordionSection>
+      )}
 
-      <FactList rows={facts} />
+      <AccordionSection title="Datos" size="sm">
+        <FactList rows={facts} />
+      </AccordionSection>
     </div>
   )
 }

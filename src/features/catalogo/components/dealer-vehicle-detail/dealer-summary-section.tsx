@@ -1,4 +1,5 @@
 import { ExternalLink } from 'lucide-react'
+import { AccordionSection } from '@/components/ui/accordion-section'
 import { fmtDateTime } from '@/lib/dates'
 import { FactList } from '@/features/catalogo/components/vehicle-detail/fact-list'
 import { SpecGrid } from '@/features/catalogo/components/vehicle-detail/spec-grid'
@@ -36,19 +37,25 @@ export function DealerSummarySection({
   ]
 
   return (
-    <div className="space-y-4">
-      <SpecGrid rows={rows} />
+    <div className="space-y-3">
+      {rows.length > 0 && (
+        <AccordionSection title="Especificaciones" size="sm">
+          <SpecGrid rows={rows} />
+        </AccordionSection>
+      )}
 
       {v.listing_url && (
-        <a
-          href={v.listing_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-1.5 truncate text-sm text-(--color-copper-ink) underline-offset-2 hover:underline"
-        >
-          <ExternalLink size={13} className="shrink-0" />
-          <span className="truncate">Ver el anuncio del dealer</span>
-        </a>
+        <AccordionSection title="Anuncio de origen" size="sm">
+          <a
+            href={v.listing_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 truncate text-sm text-(--color-copper-ink) underline-offset-2 hover:underline"
+          >
+            <ExternalLink size={13} className="shrink-0" />
+            <span className="truncate">Ver el anuncio del dealer</span>
+          </a>
+        </AccordionSection>
       )}
 
       {v.note && (
@@ -57,7 +64,9 @@ export function DealerSummarySection({
         </p>
       )}
 
-      <FactList rows={facts} />
+      <AccordionSection title="Datos" size="sm">
+        <FactList rows={facts} />
+      </AccordionSection>
     </div>
   )
 }

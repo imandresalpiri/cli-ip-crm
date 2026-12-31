@@ -112,7 +112,12 @@ test.describe('China', () => {
     await expect(
       main.getByRole('button', { name: 'Editar precio' }),
     ).toBeVisible()
-    // La categoría, con su enlace al listado filtrado, está en el Resumen.
+    // La categoría, con su enlace al listado filtrado, está en el Resumen, en el grupo «Datos» (cerrado por defecto).
+    const datos = page.locator('#detail-section-resumen summary', {
+      hasText: 'Datos',
+    })
+    await expect(datos).toHaveAttribute('aria-expanded', 'false')
+    await datos.click()
     await expect(
       main.getByRole('link', { name: fx.china.categoryName }),
     ).toHaveAttribute('href', /origen=china&categoria=/)
@@ -321,6 +326,12 @@ test.describe('dealer', () => {
     await expect(
       main.getByRole('link', { name: 'Cotizar a precio usado' }),
     ).toBeVisible()
+    // El anuncio de origen va en su grupo del Resumen, cerrado por defecto.
+    await page
+      .locator('#detail-section-resumen summary', {
+        hasText: 'Anuncio de origen',
+      })
+      .click()
     await expect(
       main.getByRole('link', { name: 'Ver el anuncio del dealer' }),
     ).toBeVisible()

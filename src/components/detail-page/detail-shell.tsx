@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useUrlState } from '@/hooks/use-url-state'
+import { cn } from '@/lib/utils'
 import { DetailSectionsContext } from './detail-sections-context'
 import { DetailSectionStrip } from './detail-section-strip'
 import { LazyMount } from './lazy-mount'
@@ -16,6 +17,16 @@ const LEAVING_MS = 3000
 const sectionDomId = (key: string) => `detail-section-${key}`
 
 /**
+ * Las columnas de los lados en tres columnas: pegadas bajo lo fijo de arriba (con el mismo respiro que separa la cabecera de
+ * la grilla) y, si son más altas que lo que queda de ventana, con su propio scroll vertical en vez de cortarse. El margen
+ * negativo con su relleno deja ver la sombra de las tarjetas, que el scroll recortaría. El alto máximo descuenta también el
+ * relleno de abajo de la página (4 rem): una columna fija no baja del fondo de la grilla, y sin ese descuento, al llegar a la
+ * última sección, la de la derecha subiría por debajo de la cabecera.
+ */
+const SIDE_COLUMN =
+  '@4xl:sticky @4xl:top-[calc(var(--detail-stack)+1rem)] @4xl:-mx-1 @4xl:max-h-[calc(100dvh-var(--detail-stack)-5rem)] @4xl:overflow-y-auto @4xl:px-1 @4xl:pb-1 @4xl:[scrollbar-width:thin]'
+
+/**
  * El casco de un detalle de vehículo, con huecos que llena cada página:
  *
  * ```
@@ -28,7 +39,8 @@ const sectionDomId = (key: string) => `detail-section-${key}`
  *
  * El número de columnas lo da el ANCHO DEL CASCO, no el de la ventana (container queries): con el menú del CRM abierto hay
  * menos sitio que con él cerrado. Tres columnas desde 56 rem; dos (secciones a la izquierda, media + summary + aside a la
- * derecha) desde 42 rem; una por debajo, en el orden `media → summary → sections → aside`.
+ * derecha) desde 42 rem; una por debajo, en el orden `media → summary → sections → aside`. En tres columnas, media y la
+ * columna de la derecha quedan fijas al bajar (con scroll propio si no caben); la tira se pega justo bajo la cabecera.
  *
  * La sección que se está viendo se marca en la tira al bajar; un clic lleva a ella y guarda su clave en `urlParam`, de modo
  * que un enlace con `?vtab=vitrina` abre en esa sección. No importa features: todo lo que se dibuja llega por los huecos.
@@ -59,6 +71,7 @@ export function DetailShell({
   const rootRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)
   const stripRef = useRef<HTMLElement>(null)
+  const stripBoxRef = useRef<HTMLDivElement>(null)
   const pinRef = useRef<{ key: string; until: number } | null>(null)
   const leavingUntil = useRef(0)
 
@@ -90,18 +103,23 @@ export function DetailShell({
     [goTo, keys],
   )
 
-  // La altura de la cabecera fija decide dónde se pega la tira; se escribe en una variable CSS sin volver a dibujar nada.
+  // Las alturas de la cabecera fija y de la tira deciden dónde se pegan la tira y las columnas, y dónde queda el título de una
+  // sección al saltar a ella; se escriben en variables CSS sin volver a dibujar nada.
   useEffect(() => {
-    const el = headerRef.current
+    const header = headerRef.current
+    const strip = stripBoxRef.current
     const root = rootRef.current
-    if (!el || !root) {
+    if (!header || !strip || !root) {
       return
     }
-    const write = () =>
-      root.style.setProperty('--detail-header-h', `${el.offsetHeight}px`)
+    const write = () => {
+      root.style.setProperty('--detail-header-h', `${header.offsetHeight}px`)
+      root.style.setProperty('--detail-strip-h', `${strip.offsetHeight}px`)
+    }
     write()
     const ro = new ResizeObserver(write)
-    ro.observe(el)
+    ro.observe(header)
+    ro.observe(strip)
     return () => ro.disconnect()
   }, [])
 
@@ -234,28 +252,51 @@ export function DetailShell({
 
   return (
     <DetailSectionsContext.Provider value={api}>
+      {/* `--detail-stack`: dónde termina lo que queda fijo arriba (la barra del CRM y, en pantallas altas, la cabecera). */}
       <div
         ref={rootRef}
-        className="@container space-y-4"
-        style={{ '--detail-header-h': '0px' } as React.CSSProperties}
+        className="@container space-y-4 [--detail-stack:4rem] lg:[--detail-stack:calc(5rem+var(--detail-header-h))]"
+        style={
+          {
+            '--detail-header-h': '0px',
+            '--detail-strip-h': '0px',
+          } as React.CSSProperties
+        }
       >
-        {/* Fija sólo en pantallas altas: en un teléfono una cabecera de tres líneas fija se come la pantalla. */}
-        <div
-          ref={headerRef}
-          className="card relative z-20 px-4 py-4 backdrop-blur lg:sticky lg:top-20"
-        >
-          {header}
+        {/* Fija sólo en pantallas altas: en un teléfono una cabecera de tres líneas fija se come la pantalla. La franja de
+            arriba (`before:`, con el fondo de la página y detrás de la tarjeta) tapa lo que sube entre la barra del CRM y la
+            cabecera, también tras sus esquinas redondeadas. */}
+        <div className="relative z-20 lg:sticky lg:top-20 lg:before:absolute lg:before:inset-x-0 lg:before:-top-4 lg:before:bottom-1/2 lg:before:bg-(--color-section-bg)">
+          <div
+            ref={headerRef}
+            data-testid="detail-header"
+            className="card relative px-4 py-4 backdrop-blur"
+          >
+            {header}
+          </div>
         </div>
 
         {notices}
 
         <div className="flex flex-col gap-4 @2xl:grid @2xl:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] @2xl:grid-rows-[auto_1fr] @2xl:items-start @4xl:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_minmax(0,17rem)] @4xl:grid-rows-1">
-          <div className="order-1 min-w-0 @2xl:col-start-2 @2xl:row-start-1 @4xl:col-start-1">
+          {/* En tres columnas, las de los lados quedan a la vista al bajar; si no caben en la ventana, con su propio scroll. */}
+          <div
+            className={cn(
+              'order-1 min-w-0 @2xl:col-start-2 @2xl:row-start-1 @4xl:col-start-1',
+              SIDE_COLUMN,
+            )}
+          >
             {media}
           </div>
 
           {/* `contents` en una columna: summary y aside se reparten alrededor de las secciones. Desde dos columnas es una caja. */}
-          <div className="contents @2xl:col-start-2 @2xl:row-start-2 @2xl:flex @2xl:min-w-0 @2xl:flex-col @2xl:gap-4 @4xl:col-start-3 @4xl:row-start-1">
+          <div
+            data-testid="detail-side-column"
+            className={cn(
+              'contents @2xl:col-start-2 @2xl:row-start-2 @2xl:flex @2xl:min-w-0 @2xl:flex-col @2xl:gap-4 @4xl:col-start-3 @4xl:row-start-1',
+              SIDE_COLUMN,
+            )}
+          >
             <div className="order-2 min-w-0">{summary}</div>
             {aside != null && (
               <div className="order-4 min-w-0 space-y-4 empty:hidden">
@@ -265,7 +306,11 @@ export function DetailShell({
           </div>
 
           <div className="order-3 min-w-0 space-y-4 @2xl:col-start-1 @2xl:row-span-2 @2xl:row-start-1 @4xl:col-start-2 @4xl:row-span-1">
-            <div className="sticky top-16 z-10 -mx-1 bg-(--color-section-bg) px-1 pt-1 lg:top-[calc(5rem+var(--detail-header-h)+0.5rem)]">
+            {/* Pegada a lo fijo de arriba, sin hueco, y opaca: nada del contenido se ve pasar por encima ni por debajo. */}
+            <div
+              ref={stripBoxRef}
+              className="sticky top-(--detail-stack) z-10 -mx-1 bg-(--color-section-bg) px-1 pt-1 lg:pt-0"
+            >
               <DetailSectionStrip
                 ref={stripRef}
                 sections={sections}
@@ -279,7 +324,7 @@ export function DetailShell({
                 key={s.key}
                 id={sectionDomId(s.key)}
                 aria-labelledby={`${sectionDomId(s.key)}-title`}
-                className="card scroll-mt-32 p-4 lg:scroll-mt-[calc(5rem+var(--detail-header-h)+4rem)]"
+                className="card scroll-mt-[calc(var(--detail-stack)+var(--detail-strip-h)+0.5rem)] p-4"
               >
                 <h2
                   id={`${sectionDomId(s.key)}-title`}

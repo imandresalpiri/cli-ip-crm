@@ -115,6 +115,7 @@ La ficha USA va en tres columnas, armada con `DetailShell` (`@/components/detail
 (origen, estado en la web, Cotizar, estado, ☰ con Editar/Eliminar), fotos, tira de secciones (Resumen · Cotizaciones · Seguimientos ·
 Vitrina; `?vtab=` la sigue) y, a la derecha, precio y cierre de subasta (`lib/auction-countdown.ts`), Pagos (admin y owner) y
 Vinculados (`lib/linked-leads.ts`: cliente, intereses y reservas en una tarjeta por lead). La logística **de lectura**
+En tres columnas, fotos y derecha quedan fijas al bajar; los grupos del Resumen son acordeones cerrados y cada bloque de la derecha, uno abierto (`DetailSideBlock`).
 (`getVehicleLogisticsReference`), el transporte y los repuestos abren en un panel lateral. Documentos, gastos, margen, notas y bitácora viven en la ficha logística, que da 404
 sin acceso al vehículo. Ambas tienen el `StateChanger`. Las dos avisan:
 

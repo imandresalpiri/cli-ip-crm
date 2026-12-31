@@ -1,4 +1,5 @@
-import { Card } from '@/components/ui/ui'
+import { Tag } from 'lucide-react'
+import { DetailSideBlock } from '@/components/detail-page'
 import { DealerPriceSummary } from '@/features/catalogo/components/dealer-price-summary'
 import type { DealerVehicle } from '@/types/database'
 
@@ -8,9 +9,11 @@ import type { DealerVehicle } from '@/types/database'
  */
 export function DealerPriceCard({ vehicle }: { vehicle: DealerVehicle }) {
   return (
-    <Card className="space-y-1 p-4">
-      <p className="kicker mb-1">Precio sugerido</p>
+    <DetailSideBlock
+      title="Precio sugerido"
+      icon={<Tag size={15} className="shrink-0 text-(--color-copper)" />}
+    >
       <DealerPriceSummary vehicle={vehicle} size="md" stacked />
-    </Card>
+    </DetailSideBlock>
   )
 }
