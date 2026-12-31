@@ -138,8 +138,11 @@ test.describe('los drawers y detalles con el Live', { tag: '@movil' }, () => {
     await drawer
       .getByRole('button', { name: 'Ver detalle', exact: true })
       .click()
-    await expect(page.getByText(masked(usa.vin))).toBeVisible()
+    const vin = page.getByText(masked(usa.vin))
+    await expect(vin).toBeVisible()
     await expect(page.getByText(usa.vin)).toHaveCount(0)
+    // La celda no corta la máscara: los 4 visibles se leen también en móvil.
+    expect(await vin.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
   })
 
   test('el detalle de Oficina en el cotizador', async ({ page }) => {
