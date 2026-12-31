@@ -11,7 +11,8 @@ import { loginAs } from './fixtures/login'
 /**
  * El detalle de un vehículo de USA (`/vehiculos/usa/[id]`) en tres columnas: cabecera fija, fotos, secciones una debajo de la
  * otra con su tira, y a la derecha el precio y cierre, los pagos, los vinculados y los enlaces a los paneles laterales.
- * En 390 px todo cabe en una sola columna.
+ * En tres columnas, fotos y derecha quedan fijas al bajar; los grupos del Resumen son acordeones cerrados y los bloques de la
+ * derecha, abiertos. En 390 px todo cabe en una sola columna.
  */
 test.describe.configure({ mode: 'serial' })
 
@@ -237,6 +238,61 @@ test.describe('el dueño', { tag: '@movil' }, () => {
       .getByRole('link', { name: fx.clientName })
       .click()
     await expect(page).toHaveURL(/\/leads\//)
+  })
+})
+
+test.describe('al bajar por la ficha', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('fotos y precio siguen a la vista, la tira va pegada a la cabecera y los acordeones empiezan como se pidió', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'las columnas fijas son del modo de tres columnas')
+    await open(page)
+    const main = page.getByRole('main')
+
+    // Los grupos del Resumen empiezan cerrados, con su título a la vista; los bloques de la derecha, abiertos.
+    const resumen = page.locator('#detail-section-resumen summary')
+    await expect(resumen.first()).toBeVisible()
+    expect(await resumen.count()).toBeGreaterThan(1)
+    for (const s of await resumen.all()) {
+      await expect(s).toHaveAttribute('aria-expanded', 'false')
+    }
+    const side = page.getByTestId('detail-side-column').locator('summary')
+    expect(await side.count()).toBeGreaterThan(2)
+    for (const s of await side.all()) {
+      await expect(s).toHaveAttribute('aria-expanded', 'true')
+    }
+    // Un clic abre un grupo del Resumen.
+    await resumen.first().click()
+    await expect(resumen.first()).toHaveAttribute('aria-expanded', 'true')
+
+    // Hasta el fondo: la última sección.
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    )
+    await expect(
+      page.getByRole('heading', { name: 'Vitrina', level: 2 }),
+    ).toBeInViewport()
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
+
+    const header = (await page.getByTestId('detail-header').boundingBox())!
+    const photo = main.getByRole('button', {
+      name: `Ver la foto de ${fx.name}`,
+    })
+    const price = page.getByRole('region', { name: 'Precio y cierre' })
+    for (const el of [photo, price]) {
+      const box = (await el.boundingBox())!
+      expect(box.y).toBeGreaterThanOrEqual(header.y + header.height)
+      expect(box.y).toBeLessThan(900)
+    }
+    await expect(photo).toBeInViewport()
+    await expect(price).toBeInViewport()
+
+    // La tira, justo bajo la cabecera: sin hueco por donde se vea pasar el contenido.
+    const nav = (await strip(page).boundingBox())!
+    expect(Math.abs(nav.y - (header.y + header.height))).toBeLessThanOrEqual(1)
   })
 })
 
