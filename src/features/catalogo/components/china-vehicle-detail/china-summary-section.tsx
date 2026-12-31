@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { AccordionSection } from '@/components/ui/accordion-section'
 import { fmtDateTime } from '@/lib/dates'
 import { FactList } from '@/features/catalogo/components/vehicle-detail/fact-list'
 import { SpecGrid } from '@/features/catalogo/components/vehicle-detail/spec-grid'
@@ -101,8 +102,12 @@ export function ChinaSummarySection({
   ]
 
   return (
-    <div className="space-y-4">
-      <SpecGrid rows={rows} />
+    <div className="space-y-3">
+      {rows.length > 0 && (
+        <AccordionSection title="Especificaciones" size="sm">
+          <SpecGrid rows={rows} />
+        </AccordionSection>
+      )}
 
       {v.note && (
         <p className="rounded-lg border border-(--color-line) bg-(--color-surface-2) p-3 text-sm text-(--color-ink-soft)">
@@ -110,7 +115,9 @@ export function ChinaSummarySection({
         </p>
       )}
 
-      <FactList rows={facts} />
+      <AccordionSection title="Datos" size="sm">
+        <FactList rows={facts} />
+      </AccordionSection>
     </div>
   )
 }

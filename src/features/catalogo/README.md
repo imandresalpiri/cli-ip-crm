@@ -45,6 +45,7 @@ ninguna pantalla lo escribe.
 - La ficha va en tres columnas con `DetailShell` (`@/components/detail-page`, el mismo de USA) y guarda su sección en `?vtab=`; un
   bloque que el origen no tiene no se dibuja. Las fotos van en la columna 1: no hay sección Fotos, y «Cambiar fotos» abre el editor
   de cada origen (`vehicle-detail/editor-context.tsx`) sólo a dueño y admin.
+- Los grupos del Resumen son acordeones cerrados; cada bloque de la columna 3 (precio, `SideCard`), uno abierto (`DetailSideBlock`).
 - Cada origen tiene su `storageKey` de `FilterShell` (`lib/catalog-filters.ts`) para que sus filtros recordados no se mezclen.
 - Salir de la ficha por un enlace con el precio sin guardar pide confirmar (`hooks/use-unsaved-price-guard.ts`); el «Atrás» del
   navegador no se cubre.
