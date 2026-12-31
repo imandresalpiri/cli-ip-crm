@@ -3,7 +3,7 @@ import {
   cleanupVehiculosFiltros,
   seedVehiculosFiltros,
   type VehiculosFiltrosFixture,
-} from './fixtures/db'
+} from './fixtures/vehiculos-filtros'
 
 /**
  * El panel de filtros del inventario: en USA, cinco grupos en orden, un solo precio (compra inmediata y, sin ella, valor de
