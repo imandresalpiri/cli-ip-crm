@@ -1,16 +1,22 @@
-import { describe, expect, it } from 'vitest'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { afterAll, describe, expect, it } from 'vitest'
 
 import {
+  avisoDeDbFixtures,
   BLOQUES_DEL_COMPLETO,
   claveDe,
   conSinCommitear,
   e2eDelCambio,
   salidaDeGithub,
 } from './e2e-dirigidos.mjs'
+import { TOPE_DB_FIXTURES } from './lib/tope-db-fixtures.mjs'
 import { nivelDe } from './nivel.mjs'
 
 // Qué e2e corre un PR (scripts/e2e-dirigidos.mjs y scripts/nivel.mjs), con un repo de mentira: unos specs, sus textos y unas
-// fixtures. Puro: sin git ni disco.
+// fixtures. Puro, sin git ni disco, salvo el aviso de db.ts, que corre el script en un repo temporal.
 const TEXTOS: Record<string, string> = {
   'e2e/leads-ambito-volumen.spec.ts':
     "import { CONTENEDOR_DB } from './fixtures/stack'\nawait page.goto('/leads')",
@@ -212,5 +218,97 @@ describe('e2e-dirigidos.mjs › la salida para GitHub', () => {
     expect(
       salidaDeGithub({ modo: 'dirigidos', motivo: '', specs: specs(200) }),
     ).toContain('e2e_de=4')
+  })
+})
+
+describe('e2e-dirigidos.mjs › db.ts sumó fixtures', () => {
+  const funciones = (n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => `export async function f${String(i)}() {}`,
+    ).join('\n')
+
+  const carpetas: string[] = []
+  afterAll(() => {
+    for (const c of carpetas) {
+      rmSync(c, { recursive: true, force: true })
+    }
+  })
+
+  // Un repo con un spec que importa db.ts, commiteado con `antes` funciones; `ahora` queda en el disco sin commitear.
+  const correr = (antes: number, ahora: string | null, ...args: string[]) => {
+    const repo = mkdtempSync(join(tmpdir(), 'e2e-dirigidos-'))
+    carpetas.push(repo)
+    // Sin las GIT_* de un gancho: apuntarían al repo de verdad.
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')),
+    ) as NodeJS.ProcessEnv
+    const git = (...a: string[]) =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], {
+        cwd: repo,
+        env,
+        stdio: 'pipe',
+      })
+    const db = join(repo, 'e2e/fixtures/db.ts')
+    mkdirSync(join(repo, 'e2e/fixtures'), { recursive: true })
+    writeFileSync(join(repo, 'e2e/a.spec.ts'), "import './fixtures/db'\n")
+    writeFileSync(db, funciones(antes))
+    git('init', '-q')
+    git('add', '.')
+    git('-c', 'commit.gpgsign=false', 'commit', '-qm', 'x')
+    if (ahora === null) {
+      rmSync(db)
+    } else {
+      writeFileSync(db, ahora)
+    }
+    return spawnSync(
+      process.execPath,
+      [
+        resolve(import.meta.dirname, 'e2e-dirigidos.mjs'),
+        '--rango',
+        'HEAD...HEAD',
+        ...args,
+      ],
+      { cwd: repo, env, encoding: 'utf8' },
+    )
+  }
+
+  it('una función de más: avisa en la primera línea y sale distinto de 0', () => {
+    const r = correr(TOPE_DB_FIXTURES, funciones(TOPE_DB_FIXTURES + 1))
+    expect(r.status).toBe(1)
+    expect(r.stderr.split('\n')[0]).toBe(
+      'db.ts sumó 1 fixtures: van en `e2e/fixtures/<tema>.ts`; muévelas antes de correr',
+    )
+  })
+
+  it.each([
+    ['cambia sin sumar funciones', `// nota\n${funciones(TOPE_DB_FIXTURES)}`],
+    ['baja la cuenta', funciones(TOPE_DB_FIXTURES - 1)],
+    ['no existe', null],
+  ])('db.ts %s: sin aviso y elige como siempre', (_caso, ahora) => {
+    const r = correr(TOPE_DB_FIXTURES, ahora)
+    expect(r.status).toBe(0)
+    expect(r.stderr).not.toContain('sumó')
+    expect(JSON.parse(r.stdout)).toMatchObject({ specs: ['e2e/a.spec.ts'] })
+  })
+
+  it('con --github la salida no cambia', () => {
+    const r = correr(
+      TOPE_DB_FIXTURES,
+      funciones(TOPE_DB_FIXTURES + 1),
+      '--github',
+    )
+    expect(r.status).toBe(0)
+    expect(r.stderr).toBe('e2e: ninguno (nada que toque la app)\n')
+    expect(r.stdout).toBe(
+      'e2e_modo=ninguno\ne2e_specs=\ne2e_bloques=[1]\ne2e_de=1\n',
+    )
+  })
+
+  it('avisoDeDbFixtures: cuenta las de más; sin db.ts, nada', () => {
+    expect(avisoDeDbFixtures(funciones(TOPE_DB_FIXTURES + 3))).toContain(
+      'sumó 3 fixtures',
+    )
+    expect(avisoDeDbFixtures(null)).toBeNull()
   })
 })
