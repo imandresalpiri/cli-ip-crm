@@ -106,6 +106,7 @@ paginada escondería fichas. `parseDealerFilters` descarta lo inválido; sólo v
 (`dealerFiltersToRpcArgs`) y la clave de consulta sale de `dealerFiltersKey`. Las opciones vienen de `dealer_filter_facets()`; la
 comparación es exacta, sin normalizar mayúsculas. Los multivalor van en CSV y una coma dentro de un valor viaja codificada
 (`encodeDealerFilterValue`). `dealerPriceMatches` es el espejo de la regla de precio de la RPC.
+Las listas de marca, modelo y ficha técnica (China y dealer) llevan buscador siempre.
 
 ### Precios y «Cotizar»
 
