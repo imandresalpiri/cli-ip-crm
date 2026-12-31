@@ -1,5 +1,6 @@
 // Una sesión de `claude -p` (su stream-json, estado/<ID>/<nombre>.jsonl) en lo que necesita el resumen de la tanda (resumen-tanda.mjs):
-// minutos, costo, turnos y costo por modelo de sus eventos `{"type":"result",…}`, y cada comando de Bash con lo que tardó (del
+// minutos, costo, turnos y costo por modelo de sus eventos `{"type":"result",…}`, su reloj (del primer al último `timestamp`, con las
+// esperas de las tareas en segundo plano, que `duration_ms` no trae), si se cortó sin ningún `result`, y cada comando de Bash con lo que tardó (del
 // `timestamp` del tool_use al de su tool_result, si los dos lo traen). Una sesión que sigue después de una tarea en segundo plano deja
 // un `result` por tramo (la que el orquestador sigue con `--resume` es otro archivo, `sesion-<n>-seguir`, con los suyos): `duration_ms` y `num_turns` son del tramo (se suman); `total_cost_usd` y `modelUsage`, de toda la sesión (vale
 // el último). Además, el contexto de cada turno (la suma de los tokens de entrada, de escritura y de lectura de caché del `usage` de cada
@@ -10,7 +11,7 @@
  * @typedef {{ comando: string, segundos?: number }} Bash
  * @typedef {{ turnos: number, suma: number, max: number, sobre: number }} Contexto  turnos con `usage`, suma y máximo de su contexto, y
  *   cuántos pasaron de UMBRAL_CONTEXTO
- * @typedef {{ nombre: string, minutos?: number, costo?: number, turnos?: number, modelos: Record<string, number>, bash: Bash[], contexto?: Contexto, compactaciones: number }} Sesion
+ * @typedef {{ nombre: string, minutos?: number, reloj?: number, cortada: boolean, costo?: number, turnos?: number, modelos: Record<string, number>, bash: Bash[], contexto?: Contexto, compactaciones: number }} Sesion
  */
 
 /** Tokens de contexto desde los que un turno cuenta como «alto» (el tope de AUTOCOMPACT_SESION en config.env). */
@@ -47,6 +48,9 @@ export function leerSesion(nombre, texto) {
   let ms = 0
   let turnos = 0
   let compactaciones = 0
+  let eventos = 0
+  let primero = Infinity
+  let ultimo = -Infinity
   /** @type {Set<string>} */
   const vistos = new Set()
   /** @type {Contexto} */
@@ -67,6 +71,11 @@ export function leerSesion(nombre, texto) {
     }
     const cuando =
       typeof e.timestamp === 'string' ? Date.parse(e.timestamp) : NaN
+    eventos++
+    if (Number.isFinite(cuando)) {
+      primero = Math.min(primero, cuando)
+      ultimo = Math.max(ultimo, cuando)
+    }
     const contenido = Array.isArray(e.message?.content) ? e.message.content : []
     if (e.type === 'result') {
       final = e
@@ -114,6 +123,8 @@ export function leerSesion(nombre, texto) {
   return {
     nombre,
     minutos: final ? ms / 60000 : undefined,
+    reloj: Number.isFinite(primero) ? (ultimo - primero) / 60000 : undefined,
+    cortada: !final && eventos > 0,
     costo: numero(final?.total_cost_usd),
     turnos: final ? turnos : undefined,
     modelos,

@@ -110,11 +110,16 @@ function celdaDeContexto(s) {
   return `ctx ${c ? `${miles(c.suma / c.turnos)}/${miles(c.max)}` : '—'}${comp}`
 }
 
-/** Una sesión en una celda: «tarea 58 min · $9.08 · 145 t · ctx 480k/876k». Puro. @param {Sesion} s */
+/** Una sesión en una celda: «tarea 58 min · reloj 1 h 40 · $9.08 · 145 t · ctx 480k/876k», o «tarea cortada · reloj 6 min · ctx …» si
+ * no dejó evento final (sin costo: no se estima). Puro. @param {Sesion} s */
 function celdaDeSesion(s) {
   const nombre = s.nombre.replace(/^sesion-\d+-/, '')
   const turnos = s.turnos === undefined ? '' : ` · ${s.turnos} t`
-  return `${nombre} ${s.minutos === undefined ? '—' : duracion(s.minutos)} · ${dolares(s.costo)}${turnos} · ${celdaDeContexto(s)}`
+  const reloj = `reloj ${duracion(s.reloj ?? NaN)}`
+  const medido = s.cortada
+    ? `cortada · ${reloj}`
+    : `${duracion(s.minutos ?? NaN)} · ${reloj} · ${dolares(s.costo)}${turnos}`
+  return `${nombre} ${medido} · ${celdaDeContexto(s)}`
 }
 
 /** La línea de totales del contexto: promedio por turno, turnos sobre el umbral y compactaciones, de todas las sesiones. Puro.
@@ -226,6 +231,11 @@ export function armarResumen(tareas) {
       ? (Math.max(...fines) - Math.min(...inicios)) / 60000
       : NaN
   const minutos = todas.reduce((a, s) => a + (s.minutos ?? 0), 0)
+  const deReloj = todas.reduce((a, s) => a + (s.reloj ?? 0), 0)
+  const cortadas = todas.filter((s) => s.cortada).length
+  const sinCosto = cortadas
+    ? ` + ${cortadas} ${cortadas === 1 ? 'sesión cortada' : 'sesiones cortadas'} sin costo`
+    : ''
   // Las sesiones por su nombre (sesion-<n>-<tipo>): cuentan también las que no gastaron un intento (un reinicio, el límite del plan,
   // un choque con main), que los contadores de estado/ no ven.
   const deTipo = (/** @type {string} */ tipo) =>
@@ -242,7 +252,7 @@ export function armarResumen(tareas) {
   const texto = [
     '### Totales',
     '',
-    `- ${tareas.length} tareas · reloj de la tanda ${duracion(reloj)} · ${duracion(minutos)} de sesiones · ${dolares(costo)}`,
+    `- ${tareas.length} tareas · reloj de la tanda ${duracion(reloj)} · sesiones: ${duracion(minutos)} activos · ${duracion(deReloj)} de reloj · ${dolares(costo)}${sinCosto}`,
     `- Por modelo: ${modelos.length ? modelos.map(([m, v]) => `${m} ${Math.round((100 * v) / (sumaModelos || 1))} %`).join(' · ') : '—'}`,
     `- Retomas ${tareas.reduce((a, t) => a + t.retomas, 0)} · arreglos ${tareas.reduce((a, t) => a + t.arreglos, 0)} · trabadas ${tareas.filter((t) => t.log.trabas.length).length} (lo que gastó un intento)`,
     `- Sesiones: ${sesionesDe('tarea')} · ${sesionesDe('retomar')} · ${sesionesDe('seguir')} · ${sesionesDe('arreglar')}`,
@@ -266,7 +276,7 @@ export function armarResumen(tareas) {
     '',
     '### Tareas, de la más cara a la más barata',
     '',
-    'Plan y sesiones: minutos · costo · turnos · contexto (promedio/máximo por turno) y compactaciones. RET/ARR: retomas y arreglos.',
+    'Plan y sesiones: minutos activos · reloj (con las esperas) · costo · turnos · contexto (promedio/máximo por turno) y compactaciones. RET/ARR: retomas y arreglos.',
     '',
     '| Tarea | PR | Lanzada → integrada | Plan | Sesiones | RET/ARR | |',
     '| --- | --- | --- | --- | --- | --- | --- |',

@@ -309,7 +309,9 @@ con la cola en issues, nunca en el kit ni en un repo en construcción (ése tien
   mejora del flujo).
   Lleva la lista de tareas y el resumen de `resumen-tanda.mjs` (primero lo de toda la tanda: los totales con las sesiones de retomar,
   de seguir y de arreglar, las trabas, los arreglos, los choques y los comandos más repetidos y más lentos; al final, cada tarea de la más cara
-  a la más barata, que es lo que se recorta). Avisa «Tanda cerrándose».
+  a la más barata, que es lo que se recorta).
+  Cada sesión lleva sus minutos activos y su reloj (con las esperas); la cortada sin `result` no tiene costo y los totales la cuentan.
+  Avisa «Tanda cerrándose».
 - **Al integrarse el cierre:** la tanda siguiente cuenta desde ahí y se podan los transcriptos de las sesiones de la tanda
   (`sesion-*.jsonl`, `plan.jsonl` y sus `.err`); queda lo chico (estado, pr, logs, prompts, plan.md). Omitido (cerraste su issue),
   sólo vuelve a contar. Mientras hay un cierre en camino, el aviso «Cola terminada» lo dice.
