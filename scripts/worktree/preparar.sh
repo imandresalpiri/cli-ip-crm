@@ -13,7 +13,8 @@
 # puertos (scripts/lib/stack-local.mjs). 3) `supabase start` del carril, sin Studio, imgproxy ni logs. 4) `.env`, por lista blanca: lo de
 # Supabase sale de `supabase status` del carril y lo demás son valores de prueba (scripts/lib/env-de-prueba.mjs). El `.env` de la
 # principal NO se lee: puede apuntar a producción o tener claves de apibara, DeepSeek, VAPID o WhatsApp. Nada se imprime. 5) La base
-# del carril, reseteada (`pnpm db:reset`, que exige el carril). Si algo falla desde 3), baja el stack y suelta la letra.
+# del carril, reseteada (`pnpm db:reset`, que exige el carril). Si algo falla desde 3), baja el stack y suelta la letra. 6) docs/MAPA.md
+# (scripts/mapa.sh); si falla, avisa y el carril queda listo.
 # Quitarlo: scripts/worktree/quitar.sh.
 set -euo pipefail
 RAIZ=$(git rev-parse --show-toplevel)
@@ -82,7 +83,27 @@ soltar_al_fallar() {
   rm -f .env.carril .env
 }
 trap soltar_al_fallar EXIT
-if sb status >/dev/null 2>&1; then
+
+# Tras un reinicio, Docker levanta solo los contenedores del carril y la base tarda: `status` falla y `start` también («already
+# running»). Con contenedores de ESTE project_id se espera a la base (60 s); si no llega a sana, se bajan y se arranca de cero (la
+# base se resetea igual más abajo). Con Docker apagado `docker ps` falla: no se espera y `start` da su mensaje.
+esperar_a_la_base() {
+  local hay i
+  hay=$(docker ps -a --filter "label=com.supabase.cli.project=$SUPABASE_PROJECT_ID" --format '{{.Names}}' 2>/dev/null) || return 1
+  [ -n "$hay" ] || return 1
+  echo "· stack $SUPABASE_PROJECT_ID a medio arrancar: espero a su base (hasta 60 s)"
+  for ((i = 0; i < 60; i++)); do
+    if [ "$(docker inspect -f '{{.State.Health.Status}}' "supabase_db_$SUPABASE_PROJECT_ID" 2>/dev/null)" = healthy ]; then
+      if sb status >/dev/null 2>&1; then return 0; fi
+    fi
+    sleep 1
+  done
+  echo "· la base no llegó a estar sana: bajo el stack y arranco de cero"
+  "$SUPABASE" stop --no-backup >/dev/null 2>&1 || true
+  return 1
+}
+
+if sb status >/dev/null 2>&1 || esperar_a_la_base; then
   echo "✓ stack $SUPABASE_PROJECT_ID ya estaba arriba"
 else
   sb start -x studio,imgproxy,logflare,vector >/dev/null
@@ -97,5 +118,12 @@ echo "✓ .env"
 pnpm --silent db:reset >/dev/null 2>&1 || pnpm --silent db:reset >/dev/null
 echo "✓ base del carril reseteada"
 trap - EXIT
+
+# 6) El mapa, que no se versiona y las sesiones leen primero. Sin él el carril sirve igual.
+if bash scripts/mapa.sh >/dev/null; then
+  echo "✓ docs/MAPA.md"
+else
+  echo "! no pude generar docs/MAPA.md (arriba, por qué): el carril queda listo; repítelo con bash scripts/mapa.sh." >&2
+fi
 echo
 echo "Listo. App: pnpm dev (http://localhost:$PUERTO_APP) · e2e: pnpm test:e2e <spec> (puerto $E2E_PORT) · quitar: bash scripts/worktree/quitar.sh"
