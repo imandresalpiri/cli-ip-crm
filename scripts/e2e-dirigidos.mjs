@@ -7,12 +7,17 @@
 // tocado: la feature `src/features/<f>/` (su nombre o su alias al empezar el del spec, `features/<f>/` o la ruta `/<f>` en su texto),
 // la ruta `src/app/(<grupo>)/<r>/` (`/<r>`) o la de la API `src/app/api/<r>/` (`/api/<r>`). Un archivo de `src/` que no lleva a ningún
 // spec pide el completo: mejor sobrar que faltar. En el completo, `locales` lista los specs que nombran lo tocado (el CI corre todos).
-// Sin `--github` se suman los cambios sin commitear del worktree. Se prueba en `e2e-dirigidos.test.ts`.
+// Sin `--github` se suman los cambios sin commitear del worktree y, si `e2e/fixtures/db.ts` sumó fixtures sobre su tope, lo avisa en la
+// primera línea y sale con 1: moverlas antes de correr evita elegir casi toda la suite. Se prueba en `e2e-dirigidos.test.ts`.
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
+import {
+  funcionesExportadas,
+  TOPE_DB_FIXTURES,
+} from './lib/tope-db-fixtures.mjs'
 import { esDocumento, nivelDe } from './nivel.mjs'
 
 // Lo que mueve a todos los specs a la vez: el runner y su servidor, el login del setup, el reporter, las dependencias, la base
@@ -213,6 +218,15 @@ export function e2eDelCambio(archivos, specs, leer, fixtures = []) {
   }
 }
 
+/** El aviso si `db.ts` exporta más funciones que su tope, o null (también si no existe: `texto` null). Puro. */
+export function avisoDeDbFixtures(texto) {
+  const demas =
+    texto === null ? 0 : funcionesExportadas(texto) - TOPE_DB_FIXTURES
+  return demas > 0
+    ? `db.ts sumó ${String(demas)} fixtures: van en \`e2e/fixtures/<tema>.ts\`; muévelas antes de correr`
+    : null
+}
+
 /** Suma a los archivos del rango los sin commitear (sin repetir). Puro. */
 export function conSinCommitear(archivos, sucios) {
   return [...new Set([...archivos, ...sucios])]
@@ -264,6 +278,18 @@ function principal(argv) {
   const github = argv.includes('--github')
   let sucios = []
   if (!github) {
+    // Lo que hay en el disco, no en la cabeza del rango: cuenta también lo que falta commitear.
+    let db = null
+    try {
+      db = readFileSync('e2e/fixtures/db.ts', 'utf8')
+    } catch {
+      // Sin db.ts no hay nada que contar.
+    }
+    const aviso = avisoDeDbFixtures(db)
+    if (aviso) {
+      console.error(aviso)
+      process.exitCode = 1
+    }
     try {
       sucios = [
         ...git('diff', '--name-only', 'HEAD').split('\n'),

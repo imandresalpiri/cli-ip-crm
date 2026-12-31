@@ -12,6 +12,10 @@ pre-commit:
       # --no-warn-ignored: en stage puede haber archivos que eslint ignora a propósito (los tipos generados).
       run: pnpm exec eslint --fix --max-warnings 0 --no-warn-ignored {staged_files}
       stage_fixed: true
+    # Sólo con db.ts en stage: que una fixture de más se sepa al commitear y no al final de la tarea.
+    - name: db-fixtures
+      glob: 'e2e/fixtures/db.ts'
+      run: pnpm exec vitest run scripts/guardas/db-fixtures-congelado.test.ts
     - name: typecheck
       run: pnpm typecheck
 
