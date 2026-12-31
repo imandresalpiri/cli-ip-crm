@@ -21,3 +21,5 @@ Una trampa por línea: la regla que la evita, sin la historia. Si es un defecto 
 - Filas creadas en un mismo `INSERT` comparten `created_at`: todo orden paginado desempata por `id`, o repite y salta filas.
 - El cuerpo de un PR no pasa de 65.536 caracteres en GitHub: el SQL largo de una migración (la vuelta atrás) va en el primer
   comentario del PR y el cuerpo lo dice (kit)
+- `getByRole('button', { name })` busca por parte del nombre y una fila de un selector también es un botón: con `exact: true`.
+- Con el Modo Live encendido, a 390 px la ventana de la cámara tapa la página: un e2e la minimiza antes de tocar lo de abajo.

@@ -4,13 +4,15 @@
 > código lo dice `docs/MAPA.md`; lo que falta, `docs/PENDIENTES.md`; cómo se trabaja, `docs/FLUJO.md`. Las versiones anteriores, en el
 > tag `docs-hasta-2026-12`.
 
-**Última actualización:** 2026-12-23
+**Última actualización:** 2026-12-31
 
 ## Funcionando en `main`
 
 - CRM de una importadora de vehículos y repuestos: 21 features en `src/features/`, cada una con su `README.md`.
 - Cotizador de cuatro orígenes (USA, China, Oficina y Compra dealer USA) con tarjetas y vistas para compartir.
-- Vehículos de los cuatro orígenes con ficha en su página, en tres columnas, y tarjetas con origen, ☰ y estado con clic (USA).
+- Vehículos de los cuatro orígenes con ficha en su página, en tres columnas (fotos y derecha fijas al bajar, grupos en acordeones), y
+  tarjetas con origen, ☰ y estado con clic (USA). El filtro de USA usa un solo precio y listas con buscador.
+- Modo Live (presentación) con el VIN censurado en fichas, paneles y cotizador.
 - Sitio público (`cli-ip-web`) servido por el schema `web`, con contrato versionado (`contratos/web@1.json`); la rueda de contactos
   web se elige por rol y por persona y cualquier rol con perfil público aparece como asesor.
 - Flujos por origen con requisitos y roles por transición, logística y aduana, repuestos, vencimientos de documentos y pagos.

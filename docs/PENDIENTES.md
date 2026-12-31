@@ -18,7 +18,6 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - El cron de demora USA no está programado en el repo: ver producción y decidir (decide la persona) (prod: la persona)
 - `notify_stalled_logistics_vehicles` no está agendada en ninguna migración vigente (decide la persona)
 - Policies de Storage duplicadas (`catalog_*`, `quote_files_*`): quitar una es un `DROP` (decide la persona) (prod: la persona)
-- Confirmar `vehicles.port_id` cargado: `/vehiculos` lo filtra y ninguna pantalla lo escribe (decide la persona) (prod: la persona)
 - `20261222130000_perfil_publico_cualquier_rol` va ANTES que el código (si no, Equipo dice que aparece quien el sitio no lista),
   tras la consulta del PR #44 de quién empieza a aparecer: un dueño o admin publicado con handle y WhatsApp sale (prod: la persona)
 
@@ -198,9 +197,9 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - La redacción de un pedido cortada por el límite queda sin estado antes de escribir la pausa (`pedidos.sh`)
 - El CI no comprueba que una migración nueva vaya después de la última integrada: falta `orden-de-migraciones`, que nombran
   `scripts/kit/flujo.txt` y `scripts/orquestador/sin-sesion.sh`
-- 42 usos de `waitForLoadState('networkidle')` en e2e
+- 40 usos de `waitForLoadState('networkidle')` en e2e
 - `repuestos-costos.spec.ts` reportado inestable; sin verificar
-- `selector-fecha-scroll.spec.ts` fuera del proyecto `movil` y sin caso de scroll táctil
+- `selector-fecha-scroll.spec.ts` sin la etiqueta `@movil` y sin caso de scroll táctil
 - `CountryDialCodeSelect` sin e2e
 - El manifiesto y los contratos del kit no admiten lo que ip adaptó: nombres `cli-ip-*` y correr sin `tsx`, `zod` ni PGlite (kit)
 - `contrato:usar` no reconoce un cliente creado con `db: { schema: 'web' }`, como los del sitio (kit)
@@ -209,8 +208,12 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - El resumen de la tanda no separa las llamadas de los subagentes: una tarea cara no se explica (kit)
 - El resumen de la tanda omite las tareas `cierre: verificar`: su costo y la espera que causan no se ven (kit)
 - El hook de secretos frena comandos inocuos: `printenv TMPDIR`, `env | cut -d= -f1`, un `grep` con `\|export` en el patrón (kit)
-- `preparar.sh` falla si toma un carril recién soltado (el puerto de correo sigue ocupado) o sin red tras un reinicio: reintenta a
-  los 5 min (kit)
+- `preparar.sh` falla si toma un carril recién soltado (el puerto de correo sigue ocupado): reintenta a los 5 min (kit)
+- Tras un reinicio, `preparar.sh` puede callar unos 8 min después de arrancar el stack; causa sin confirmar (¿el llavero bloqueado?) (kit)
+- Los e2e de una tarea corren tres veces (la sesión, el PR y la cola) y son la mitad del reloj de una sesión; acotar los locales
+  arriesga arreglos en el CI: falta medir qué encuentra cada vuelta (kit)
+- El hook de comandos peligrosos frena un `grep` cuyo patrón nombra la CLI de Supabase (kit)
+- `.claude/settings.local.json` está versionado y es de una máquina: sacarlo lo borra de cada checkout al hacer pull (decide la persona)
 - `publicar.sh` no avisa antes de que el cuerpo pase el tope de 65.536 caracteres de GitHub: lo descubre `gh` al fallar (kit)
 - Una sesión que ya escribió su `RESULTADO` y sigue viva (tareas en segundo plano) no se registra hasta que sale: T41, 25 min (kit)
 - El generador de la semilla de referencia no está versionado (`supabase/seed/README.md`)
@@ -222,6 +225,7 @@ Lo descubierto y no hecho, una línea cada uno. Se borra la línea al cerrarlo. 
 - Cuatro textos de pantalla nombran docs borrados: `china-web-showcase.tsx`, `vehicle-web-showcase.tsx`, `sitio-web-screen.tsx`
   y `bulk-candidates-section.tsx` (cambiar el texto es un cambio de interfaz)
 - Sin llamadores: `vehicle_transport_contact_options` y `getContactOptionsByPurpose`
+- `vehicles.port_id` sin uso: ninguna pantalla lo lee ni lo escribe; sólo lo cuenta el aviso al borrar un puerto (`port-actions.ts`)
 - `p_eta_warn_days` y `app_settings.logistics_eta_warn_days` quedaron sin uso
 - El aviso de flujos dice «no piden ningún documento» aunque cuenta cualquier requisito (`flow-model.ts`)
 - Comentarios que afirman algo que el código no hace: el aviso de demora «agendado», el barrido de huérfanos del bucket `dealer`
