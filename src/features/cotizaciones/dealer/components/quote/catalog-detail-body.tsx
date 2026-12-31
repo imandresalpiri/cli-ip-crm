@@ -7,6 +7,8 @@ import { dealerTypeLabel } from '@/features/catalogo/lib/dealer-type-label'
 import { DealerPriceSummary } from '@/features/catalogo/components/dealer-price-summary'
 import { fetchDealerVehicleDetail } from '@/features/catalogo/queries/dealer-vehicles.client'
 import type { DealerVehicleDetail } from '@/features/catalogo/types'
+import { useLive } from '@/features/live/components/live-provider'
+import { censurarVin } from '@/features/vehiculos/lib/censurar-vin'
 
 /**
  * Detalle de sólo lectura de una ficha del catálogo dealer, para el maestro-detalle
@@ -31,6 +33,7 @@ export function DealerCatalogDetailBody({
   >(null)
   const [attempt, setAttempt] = useState(0)
   const [photoIndex, setPhotoIndex] = useState<number | null>(null)
+  const live = useLive()
 
   useEffect(() => {
     let active = true
@@ -106,7 +109,7 @@ export function DealerCatalogDetailBody({
       ? [['Millas', v.mileage_mi.toLocaleString('es-BO')] as [string, string]]
       : []),
     ...(v.color ? [['Color', v.color] as [string, string]] : []),
-    ...(v.vin ? [['VIN', v.vin] as [string, string]] : []),
+    ...(v.vin ? [['VIN', censurarVin(v.vin, live)] as [string, string]] : []),
     ...(v.dealer_name ? [['Dealer', v.dealer_name] as [string, string]] : []),
     ...(v.dealer_location
       ? [['Ubicación', v.dealer_location] as [string, string]]
