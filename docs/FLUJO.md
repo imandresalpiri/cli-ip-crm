@@ -76,7 +76,7 @@ Una tarea que toca interfaz deja el antes y el después de cada pantalla que cam
 `scripts/flujo/verificar.sh` corre lint, tipos, `pnpm test` y `bash scripts/mapa.sh --check` en paralelo (más `shellcheck` si la rama
 toca un `.sh`) y guarda el árbol que pasó: con el mismo árbol dice «ya verificado» sin correr nada (`--forzar` lo corre igual). En un carril, después de un
 `pnpm test:e2e`, resetea la base (`pnpm db:reset`) antes de `pnpm test`. Los e2e
-dirigidos: `node scripts/e2e-dirigidos.mjs --rango origin/main...HEAD` dice cuáles y por qué; se corren con `pnpm test:e2e <specs>`. Con «completo» agrega `locales`: los specs que nombran lo tocado, para correrlos antes de publicar (el CI corre todos). Suma los cambios sin commitear.
+dirigidos: `node scripts/e2e-dirigidos.mjs --rango origin/main...HEAD` dice cuáles y por qué; se corren con `pnpm test:e2e <specs>`. Con «completo» agrega `locales`: los specs que nombran lo tocado, para correrlos antes de publicar (el CI corre todos). Suma los cambios sin commitear y, si `e2e/fixtures/db.ts` sumó fixtures, lo dice en la primera línea y sale con 1: se mueven antes de correr.
 
 Lo largo (la verificación, los e2e) se lanza en segundo plano y se espera su aviso: `.claude/hooks/bloquear-esperas.sh` (parte de
 `bloquear-peligrosos.sh`, sobre `Bash` y `Monitor`) rechaza un bucle de espera con `sleep` en primer plano.
@@ -84,7 +84,7 @@ Lo largo (la verificación, los e2e) se lanza en segundo plano y se espera su av
 ## Ganchos, hook y CI
 
 - **Ganchos de git** (`lefthook.yml`): `pre-commit` corre `prettier --write` + `eslint --fix --max-warnings 0` sobre lo staged y
-  `pnpm typecheck` global; `commit-msg` corre commitlint (`commitlint.config.mjs`: `tipo(scope): descripción`, scopes = las features +
+  `pnpm typecheck` global (y, con `e2e/fixtures/db.ts` en stage, la guarda que lo congela); `commit-msg` corre commitlint (`commitlint.config.mjs`: `tipo(scope): descripción`, scopes = las features +
   `ui db e2e rbac docs ci deps app flujo`).
 - **Hook de Claude Code** (`.claude/hooks/bloquear-peligrosos.sh`, casos en `scripts/guardas/bloquear-peligrosos.casos.ts`): bloquea
   **todo lo remoto** (la principal está enlazada a producción), un `supabase` directo fuera de un carril con el candado, `docker` sobre

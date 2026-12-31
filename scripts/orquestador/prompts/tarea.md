@@ -55,7 +55,7 @@ persona. Si la tarea no se puede hacer bien sin una, termina trabada y di cuál,
   `bash scripts/mapa.sh --check`, más `shellcheck` si la rama toca un `.sh`; y si el árbol es el que ya pasó, dice «ya verificado» y no
   corre nada; `--forzar` lo corre igual). No repitas los comandos sueltos ni lo corras tras cada commit.
 - Los e2e de lo tocado, sin elegirlos a mano: `node scripts/e2e-dirigidos.mjs --rango origin/main...HEAD` dice cuáles corre el CI y por
-  qué. Si son dirigidos, córrelos (`pnpm test:e2e <specs>`, en `chromium` y, si tocaste interfaz, también en `movil`) en **una** corrida
+  qué. Si sale con error porque `db.ts` sumó fixtures, muévelas a `e2e/fixtures/<tema>.ts` y repítelo antes de correr nada. Si son dirigidos, córrelos (`pnpm test:e2e <specs>`, en `chromium` y, si tocaste interfaz, también en `movil`) en **una** corrida
   en segundo plano. Si dice «completo», corre los `locales` que lista (los que nombran lo tocado; en `chromium` y, si tocaste interfaz, en `movil`; una corrida en segundo plano): la suite entera la corre el CI. Los specs que tu rama
   agrega o cambia pasan tres veces seguidas sin reintento (`--repeat-each=3`); si uno cae al repetir, es de tu rama: arréglalo antes de
   publicar.
