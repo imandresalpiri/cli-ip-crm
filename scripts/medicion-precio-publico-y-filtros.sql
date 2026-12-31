@@ -64,7 +64,7 @@ values ('single', :'owner_id', now() + interval '30 days') returning id as batch
 alter table public.vehicles disable trigger user;
 \timing on
 insert into public.vehicles (lot, name, created_by, platform, buy_now_price, public_price_usd,
-                             fuel_type, drivetrain, title_code, created_at,
+                             fuel_type, drivetrain, title_code, created_at, estimated_retail_value,
                              deleted_at, deleted_by, trash_batch_id)
 select
   case when s.i % 2 = 1 then (70000000 + s.i)::text else (45100000 + s.i * 3)::text end,
@@ -83,6 +83,7 @@ select
        when s.i <= 300 then (array['JK', 'FD', 'WD'])[1 + s.i % 3]
        else (array['CT', 'SV', 'SC', 'RB', 'PR', 'CL', 'NR', 'MV', 'BS'])[1 + s.i % 9] end,
   now() - make_interval(secs => :filas - s.i),
+  case when s.i % 10 < 9 then 5000 + (s.i * 53) % 60000 end,
   case when s.i % 20 = 0 then now() end,
   case when s.i % 20 = 0 then :'owner_id'::uuid end,
   case when s.i % 20 = 0 then :'batch_id'::uuid end
@@ -247,6 +248,33 @@ select octet_length(to_jsonb(x)::text) as bytes,
        cardinality(x.title_codes) || ' de ' || r.t as title_encontrados
   from public.vehicle_filter_facets() x, reales r;
 \endif
+
+-- ── 2f. El filtro «Precio» del listado ──────────────────────────────────────
+-- Un solo rango: compra inmediata o, sin ella, valor de mercado (`priceRangeOrFilter`). Se compara con el rango de
+-- antes, sólo sobre compra inmediata, en sus dos lecturas: la página y el conteo exacto.
+\echo
+\echo --- 2f. «Precio» ANTES: sólo compra inmediata (página y conteo)
+explain (analyze, buffers, summary on)
+select * from public.vehicles
+ where deleted_at is null and buy_now_price >= 10000 and buy_now_price <= 20000
+ order by created_at desc limit 20;
+explain (analyze, buffers, summary on)
+select count(*) from public.vehicles
+ where deleted_at is null and buy_now_price >= 10000 and buy_now_price <= 20000;
+
+\echo
+\echo --- 2g. «Precio» DESPUÉS: compra inmediata o valor de mercado (página y conteo)
+explain (analyze, buffers, summary on)
+select * from public.vehicles
+ where deleted_at is null
+   and ((buy_now_price >= 10000 and buy_now_price <= 20000)
+     or (buy_now_price is null and estimated_retail_value >= 10000 and estimated_retail_value <= 20000))
+ order by created_at desc limit 20;
+explain (analyze, buffers, summary on)
+select count(*) from public.vehicles
+ where deleted_at is null
+   and ((buy_now_price >= 10000 and buy_now_price <= 20000)
+     or (buy_now_price is null and estimated_retail_value >= 10000 and estimated_retail_value <= 20000));
 
 -- ── 3. Recalcular todo el precio público de USA ─────────────────────────────
 \echo

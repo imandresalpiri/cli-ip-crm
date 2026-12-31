@@ -145,6 +145,8 @@ export function buildDealerFilterGroups(
     label: string,
     param: string,
     values: string[] | undefined,
+    // «Marca y modelo» lleva buscador siempre; el resto, con la lista larga.
+    searchable = (values?.length ?? 0) > 8,
   ): FilterGroupDef['fields'] =>
     values && values.length > 0
       ? [
@@ -156,7 +158,7 @@ export function buildDealerFilterGroups(
               value: encodeDealerFilterValue(v),
               label: v,
             })),
-            searchable: values.length > 8,
+            searchable,
             collapseAfter: 8,
           },
         ]
@@ -200,8 +202,8 @@ export function buildDealerFilterGroups(
       id: 'marca',
       label: 'Marca y modelo',
       fields: [
-        ...multi('Marca', P.brand, facets?.brands),
-        ...multi('Modelo', P.model, facets?.models),
+        ...multi('Marca', P.brand, facets?.brands, true),
+        ...multi('Modelo', P.model, facets?.models, true),
       ],
     },
     {
@@ -428,6 +430,7 @@ export function buildChinaFilterGroups(
           label: 'Marca',
           param: P.brand,
           options: brands.map((b) => ({ value: b, label: b })),
+          searchable: true,
           collapseAfter: 8,
         },
       ],
@@ -448,6 +451,7 @@ export function buildChinaFilterGroups(
         kind: 'multi',
         label: 'Combustible',
         param: P.fuel,
+        searchable: true,
         options: Constants.public.Enums.catalog_fuel_type.map((v) => ({
           value: v,
           label: CATALOG_FUEL_TYPE_LABEL[v],
@@ -457,6 +461,7 @@ export function buildChinaFilterGroups(
         kind: 'multi',
         label: 'Tracción',
         param: P.drivetrain,
+        searchable: true,
         options: Constants.public.Enums.catalog_drivetrain.map((v) => ({
           value: v,
           label: CATALOG_DRIVETRAIN_LABEL[v],
@@ -466,6 +471,7 @@ export function buildChinaFilterGroups(
         kind: 'multi',
         label: 'Transmisión',
         param: P.transmission,
+        searchable: true,
         options: Constants.public.Enums.transmission_type.map((v) => ({
           value: v,
           label: CATALOG_TRANSMISSION_LABEL[v],
@@ -475,6 +481,7 @@ export function buildChinaFilterGroups(
         kind: 'multi',
         label: 'Carrocería',
         param: P.bodyStyle,
+        searchable: true,
         options: Constants.public.Enums.catalog_body_style.map((v) => ({
           value: v,
           label: CATALOG_BODY_STYLE_LABEL[v],

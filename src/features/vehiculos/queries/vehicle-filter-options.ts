@@ -1,11 +1,10 @@
 import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
-import type { Port, VehicleState } from '@/types/database'
+import type { VehicleState } from '@/types/database'
 
 export interface VehicleFilterOptions {
   states: Pick<VehicleState, 'id' | 'name' | 'color'>[]
-  ports: Pick<Port, 'id' | 'name'>[]
   fuelTypes: string[]
   drivetrains: string[]
   titleCodes: string[]
@@ -13,7 +12,7 @@ export interface VehicleFilterOptions {
 
 /**
  * Catálogos del panel de filtros de inventario. Todo pasa por RLS: si el
- * usuario no ve puertos o estados, esos grupos simplemente no se renderizan.
+ * usuario no ve los estados, ese grupo simplemente no se renderiza.
  *
  * Los valores de texto libre (`fuel_type`, `drivetrain`, `title_code`) salen
  * de `vehicle_filter_facets()` (migración 20261030170000): los valores
@@ -28,13 +27,12 @@ export interface VehicleFilterOptions {
 export async function getVehicleFilterOptions(): Promise<VehicleFilterOptions> {
   const supabase = await createClient()
 
-  const [statesRes, portsRes, facetsRes] = await Promise.all([
+  const [statesRes, facetsRes] = await Promise.all([
     supabase
       .from('vehicle_states')
       .select('id, name, color')
       .eq('is_active', true)
       .order('sort_order'),
-    supabase.from('ports').select('id, name').order('name'),
     supabase.rpc('vehicle_filter_facets').single(),
   ])
 
@@ -47,7 +45,6 @@ export async function getVehicleFilterOptions(): Promise<VehicleFilterOptions> {
 
   return {
     states: statesRes.data ?? [],
-    ports: portsRes.data ?? [],
     fuelTypes: cleaned(facets?.fuel_types),
     drivetrains: cleaned(facets?.drivetrains),
     titleCodes: cleaned(facets?.title_codes),

@@ -26,7 +26,10 @@ import {
   type SaleStatus,
   type TransmissionType,
 } from '@/types/database'
-import type { FilterGroupDef } from '@/components/ui/filters/types'
+import type {
+  FilterGroupDef,
+  FilterOptionItem,
+} from '@/components/ui/filters/types'
 import type { VehicleFilterOptions } from '@/features/vehiculos/queries/vehicle-filter-options'
 
 export const VEHICLE_FILTER_PARAMS = {
@@ -38,8 +41,6 @@ export const VEHICLE_FILTER_PARAMS = {
   auctionTo: 'cierre_hasta',
   priceMin: 'precio_min',
   priceMax: 'precio_max',
-  retailMin: 'retail_min',
-  retailMax: 'retail_max',
   yearMin: 'anio_min',
   yearMax: 'anio_max',
   mileageMin: 'km_min',
@@ -50,8 +51,6 @@ export const VEHICLE_FILTER_PARAMS = {
   titleCode: 'titulo',
   runAndDrive: 'anda',
   hasKey: 'llave',
-  port: 'puerto',
-  hasLead: 'lead',
 } as const
 
 const toOptions = (values: string[]) =>
@@ -66,8 +65,6 @@ export interface VehicleFilters {
   auctionTo: string | null
   priceMin: number | null
   priceMax: number | null
-  retailMin: number | null
-  retailMax: number | null
   yearMin: number | null
   yearMax: number | null
   mileageMin: number | null
@@ -78,8 +75,6 @@ export interface VehicleFilters {
   titleCode: string[]
   runAndDrive: boolean | null
   hasKey: boolean | null
-  ports: string[]
-  hasLead: boolean | null
 }
 
 /**
@@ -102,8 +97,6 @@ export function parseVehicleFilters(sp: FilterSearchParams): VehicleFilters {
     auctionTo: parseDateTo(sp[P.auctionTo]),
     priceMin: parseNumberParam(sp[P.priceMin]),
     priceMax: parseNumberParam(sp[P.priceMax]),
-    retailMin: parseNumberParam(sp[P.retailMin]),
-    retailMax: parseNumberParam(sp[P.retailMax]),
     yearMin: parseNumberParam(sp[P.yearMin]),
     yearMax: parseNumberParam(sp[P.yearMax]),
     mileageMin: parseNumberParam(sp[P.mileageMin]),
@@ -117,20 +110,54 @@ export function parseVehicleFilters(sp: FilterSearchParams): VehicleFilters {
     titleCode: parseList(sp[P.titleCode]),
     runAndDrive: parseBoolParam(sp[P.runAndDrive]),
     hasKey: parseBoolParam(sp[P.hasKey]),
-    ports: parseList(sp[P.port]),
-    hasLead: parseBoolParam(sp[P.hasLead]),
   }
 }
 
 /**
- * Orden del panel: primero lo que más se usa para acotar inventario (precio,
- * año/millaje, condición), después la clasificación interna (estado actual,
- * subasta) y al final la ficha técnica y la logística.
+ * El rango del filtro «Precio» como argumento de `.or()` de PostgREST (`null` sin rango): la compra inmediata en rango, o
+ * sin compra inmediata y el valor de mercado en rango. Sólo entran números ya parseados.
  */
+export function priceRangeOrFilter(
+  min: number | null,
+  max: number | null,
+): string | null {
+  if (min == null && max == null) {
+    return null
+  }
+  const range = (column: string) => [
+    ...(min != null ? [`${column}.gte.${min}`] : []),
+    ...(max != null ? [`${column}.lte.${max}`] : []),
+  ]
+  const buyNow = range('buy_now_price')
+  const retail = ['buy_now_price.is.null', ...range('estimated_retail_value')]
+  return `and(${buyNow.join(',')}),and(${retail.join(',')})`
+}
+
+/** Grupos del panel, en el orden en que se muestran. */
 export function buildVehicleFilterGroups(
   options: VehicleFilterOptions,
 ): FilterGroupDef[] {
   const P = VEHICLE_FILTER_PARAMS
+
+  // Toda lista de la ficha técnica lleva buscador. Sin opciones no se dibuja.
+  const fichaList = (
+    label: string,
+    param: string,
+    values: FilterOptionItem[],
+    collapseAfter?: number,
+  ): FilterGroupDef['fields'] =>
+    values.length > 0
+      ? [
+          {
+            kind: 'multi',
+            label,
+            param,
+            options: values,
+            searchable: true,
+            ...(collapseAfter ? { collapseAfter } : {}),
+          },
+        ]
+      : []
 
   const groups: FilterGroupDef[] = [
     {
@@ -140,18 +167,9 @@ export function buildVehicleFilterGroups(
       fields: [
         {
           kind: 'range',
-          label: 'Compra inmediata (USD)',
+          label: 'Precio (USD)',
           minParam: P.priceMin,
           maxParam: P.priceMax,
-          unit: '$',
-          placeholderMin: 'Mín.',
-          placeholderMax: 'Máx.',
-        },
-        {
-          kind: 'range',
-          label: 'Valor de mercado (USD)',
-          minParam: P.retailMin,
-          maxParam: P.retailMax,
           unit: '$',
           placeholderMin: 'Mín.',
           placeholderMax: 'Máx.',
@@ -160,7 +178,7 @@ export function buildVehicleFilterGroups(
     },
     {
       id: 'vehiculo',
-      label: 'Año y millaje',
+      label: 'Año, millaje y condición',
       defaultOpen: true,
       fields: [
         {
@@ -178,12 +196,6 @@ export function buildVehicleFilterGroups(
           maxParam: P.mileageMax,
           step: '1000',
         },
-      ],
-    },
-    {
-      id: 'condicion',
-      label: 'Condición',
-      fields: [
         {
           kind: 'bool',
           label: 'Enciende y anda',
@@ -200,30 +212,6 @@ export function buildVehicleFilterGroups(
         },
       ],
     },
-  ]
-
-  if (options.states.length > 0) {
-    groups.push({
-      id: 'estado',
-      label: 'Estado actual',
-      defaultOpen: true,
-      fields: [
-        {
-          kind: 'multi',
-          label: 'Estado actual',
-          param: P.state,
-          options: options.states.map((s) => ({
-            value: s.id,
-            label: s.name,
-            color: s.color,
-          })),
-          collapseAfter: 8,
-        },
-      ],
-    })
-  }
-
-  groups.push(
     {
       id: 'subasta',
       label: 'Subasta',
@@ -259,84 +247,52 @@ export function buildVehicleFilterGroups(
         },
       ],
     },
-    {
-      id: 'ficha',
-      label: 'Ficha técnica',
+  ]
+
+  if (options.states.length > 0) {
+    groups.push({
+      id: 'estado',
+      label: 'Estado actual',
+      defaultOpen: true,
       fields: [
-        ...(options.fuelTypes.length > 0
-          ? [
-              {
-                kind: 'multi' as const,
-                label: 'Combustible',
-                param: P.fuel,
-                options: toOptions(options.fuelTypes),
-                collapseAfter: 6,
-              },
-            ]
-          : []),
         {
           kind: 'multi',
-          label: 'Transmisión',
-          param: P.transmission,
-          // La opción vacía del formulario ('—') no es un filtro.
-          options: TRANSMISSION_OPTIONS.filter((o) => o.value !== '').map(
-            (o) => ({ value: o.value, label: o.label }),
-          ),
-        },
-        ...(options.drivetrains.length > 0
-          ? [
-              {
-                kind: 'multi' as const,
-                label: 'Tren motriz',
-                param: P.drivetrain,
-                options: toOptions(options.drivetrains),
-                collapseAfter: 6,
-              },
-            ]
-          : []),
-        ...(options.titleCodes.length > 0
-          ? [
-              {
-                kind: 'multi' as const,
-                label: 'Título',
-                param: P.titleCode,
-                options: toOptions(options.titleCodes),
-                searchable: options.titleCodes.length > 10,
-                collapseAfter: 8,
-              },
-            ]
-          : []),
-      ],
-    },
-    {
-      id: 'logistica',
-      label: 'Logística y cliente',
-      fields: [
-        ...(options.ports.length > 0
-          ? [
-              {
-                kind: 'multi' as const,
-                label: 'Puerto',
-                param: P.port,
-                options: options.ports.map((p) => ({
-                  value: p.id,
-                  label: p.name,
-                })),
-                searchable: options.ports.length > 10,
-                collapseAfter: 8,
-              },
-            ]
-          : []),
-        {
-          kind: 'bool',
-          label: 'Cliente asignado',
-          param: P.hasLead,
-          trueLabel: 'Con lead',
-          falseLabel: 'Sin lead',
+          label: 'Estado actual',
+          param: P.state,
+          options: options.states.map((s) => ({
+            value: s.id,
+            label: s.name,
+            color: s.color,
+          })),
+          collapseAfter: 8,
         },
       ],
-    },
-  )
+    })
+  }
+
+  groups.push({
+    id: 'ficha',
+    label: 'Ficha técnica',
+    fields: [
+      ...fichaList('Combustible', P.fuel, toOptions(options.fuelTypes), 6),
+      ...fichaList(
+        'Transmisión',
+        P.transmission,
+        // La opción vacía del formulario ('—') no es un filtro.
+        TRANSMISSION_OPTIONS.filter((o) => o.value !== '').map((o) => ({
+          value: o.value,
+          label: o.label,
+        })),
+      ),
+      ...fichaList(
+        'Tren motriz',
+        P.drivetrain,
+        toOptions(options.drivetrains),
+        6,
+      ),
+      ...fichaList('Título', P.titleCode, toOptions(options.titleCodes), 8),
+    ],
+  })
 
   return groups
 }

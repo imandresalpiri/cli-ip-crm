@@ -93,6 +93,7 @@ parsean. El modo fixture es sólo del e2e y exige `APIBARA_FIXTURE=1` **y** `E2E
 
 ## Listado y drawer
 
+- El filtro «Precio» mira la compra inmediata y, sin ella, el valor de mercado (`priceRangeOrFilter`).
 - Fotos de la card, en los cuatro orígenes (`components/ui/photo-carousel`): la foto abre el visor, el resto la ficha, y al abrir el
   listado se baja una sola por tarjeta.
 - La card lleva el origen sobre la foto, el ☰ de la ficha (`components/ui/vehicle-card`; qué opciones salen por rol y origen lo
