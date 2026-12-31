@@ -1,4 +1,5 @@
 import { ExternalLink } from 'lucide-react'
+import { AccordionSection } from '@/components/ui/accordion-section'
 import { fmtDate, fmtDateTime } from '@/lib/dates'
 import { fmtUsd } from '@/lib/utils'
 import {
@@ -19,6 +20,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   )
 }
 
+/** Un grupo del Resumen: un acordeón cerrado por defecto, con el título siempre a la vista. */
 function Group({
   title,
   children,
@@ -27,10 +29,9 @@ function Group({
   children: React.ReactNode
 }) {
   return (
-    <div>
-      <h3 className="kicker mb-1">{title}</h3>
+    <AccordionSection title={title} size="sm">
       <dl className="divide-y divide-(--color-line)">{children}</dl>
-    </div>
+    </AccordionSection>
   )
 }
 
@@ -85,7 +86,7 @@ export function VehicleSummarySection({
   const description = describe(vehicle)
   const platform = platformName(vehicle)
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {description && (
         <p className="text-sm text-(--color-ink-soft)">{description}</p>
       )}
@@ -156,27 +157,28 @@ export function VehicleSummarySection({
       )}
 
       {(vehicle.source_url || vehicle.auction_note) && (
-        <div className="space-y-2">
-          <h3 className="kicker">Origen de los datos</h3>
-          {vehicle.source_url && (
-            <a
-              href={vehicle.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex max-w-full items-center gap-1.5 text-sm text-(--color-copper-ink) hover:underline"
-            >
-              <ExternalLink size={13} className="shrink-0" />
-              <span className="truncate">
-                {platform ? `Ver en ${platform}` : 'Ver el origen'}
-              </span>
-            </a>
-          )}
-          {vehicle.auction_note && (
-            <p className="text-sm text-(--color-ink-soft)">
-              {vehicle.auction_note}
-            </p>
-          )}
-        </div>
+        <AccordionSection title="Origen de los datos" size="sm">
+          <div className="space-y-2">
+            {vehicle.source_url && (
+              <a
+                href={vehicle.source_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-full items-center gap-1.5 text-sm text-(--color-copper-ink) hover:underline"
+              >
+                <ExternalLink size={13} className="shrink-0" />
+                <span className="truncate">
+                  {platform ? `Ver en ${platform}` : 'Ver el origen'}
+                </span>
+              </a>
+            )}
+            {vehicle.auction_note && (
+              <p className="text-sm text-(--color-ink-soft)">
+                {vehicle.auction_note}
+              </p>
+            )}
+          </div>
+        </AccordionSection>
       )}
 
       <Group title="Metadatos">

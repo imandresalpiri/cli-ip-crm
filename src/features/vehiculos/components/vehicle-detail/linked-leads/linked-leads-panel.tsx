@@ -2,7 +2,11 @@
 
 import { useMemo, useState } from 'react'
 import { Heart, Link2, Plus, CalendarCheck } from 'lucide-react'
-import { DetailMenu, type DetailMenuItem } from '@/components/detail-page'
+import {
+  DetailMenu,
+  DetailSideBlock,
+  type DetailMenuItem,
+} from '@/components/detail-page'
 import {
   buildLinkedLeads,
   LINKED_LEADS_VISIBLE,
@@ -94,73 +98,71 @@ export function LinkedLeadsPanel({
   ]
 
   return (
-    <section className="card space-y-3 p-4" aria-label="Vinculados">
-      <div className="flex items-center gap-2">
-        <h2 className="flex items-center gap-2 font-semibold">
-          <Link2 size={16} className="text-(--color-copper)" /> Vinculados
-        </h2>
-        {linked.length > 0 && (
-          <span className="rounded-full bg-(--color-surface-3) px-2 py-0.5 text-xs text-(--color-ink-soft)">
-            {linked.length}
-          </span>
-        )}
-        <div className="ml-auto">
+    <DetailSideBlock
+      title="Vinculados"
+      icon={<Link2 size={15} className="shrink-0 text-(--color-copper)" />}
+      meta={linked.length > 0 ? linked.length : undefined}
+    >
+      <div className="space-y-3">
+        <div className="flex justify-end">
+          {/* El panel se dibuja en el `body`: el acordeón y la columna con scroll propio recortan lo que sobresale. */}
           <DetailMenu
             items={items}
             label="Agregar vinculado"
             icon={<Plus size={15} />}
+            portal
           />
         </div>
+
+        {linked.length === 0 ? (
+          <p className="text-sm text-(--color-ink-faint)">
+            Sin cliente, interesados ni reservas.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {shown.map((l) => (
+              <LinkedLeadCard
+                key={l.leadId}
+                lead={l}
+                handlers={handlers}
+                canUnlink={isAdminOrOwner}
+                isOwner={isOwner}
+                isAdminOrOwner={isAdminOrOwner}
+                currentUserId={currentUserId}
+              />
+            ))}
+          </ul>
+        )}
+        {hidden > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowAll(true)}
+            className="btn btn-ghost btn-sm w-full"
+          >
+            Ver {hidden} más
+          </button>
+        )}
+
+        <AddInterestModal
+          open={adding === 'interest'}
+          onClose={() => setAdding(null)}
+          candidates={candidates}
+          onAdd={onAddInterest}
+        />
+        <AddReservationModal
+          open={adding === 'reservation'}
+          onClose={() => setAdding(null)}
+          leads={leads}
+          onCreate={onCreateReservation}
+        />
+        <LinkClientModal
+          open={adding === 'client'}
+          onClose={() => setAdding(null)}
+          leads={leads}
+          hasClient={currentLeadId != null}
+          onLink={onLinkClient}
+        />
       </div>
-
-      {linked.length === 0 ? (
-        <p className="text-sm text-(--color-ink-faint)">
-          Sin cliente, interesados ni reservas.
-        </p>
-      ) : (
-        <ul className="space-y-2">
-          {shown.map((l) => (
-            <LinkedLeadCard
-              key={l.leadId}
-              lead={l}
-              handlers={handlers}
-              canUnlink={isAdminOrOwner}
-              isOwner={isOwner}
-              isAdminOrOwner={isAdminOrOwner}
-              currentUserId={currentUserId}
-            />
-          ))}
-        </ul>
-      )}
-      {hidden > 0 && (
-        <button
-          type="button"
-          onClick={() => setShowAll(true)}
-          className="btn btn-ghost btn-sm w-full"
-        >
-          Ver {hidden} más
-        </button>
-      )}
-
-      <AddInterestModal
-        open={adding === 'interest'}
-        onClose={() => setAdding(null)}
-        candidates={candidates}
-        onAdd={onAddInterest}
-      />
-      <AddReservationModal
-        open={adding === 'reservation'}
-        onClose={() => setAdding(null)}
-        leads={leads}
-        onCreate={onCreateReservation}
-      />
-      <LinkClientModal
-        open={adding === 'client'}
-        onClose={() => setAdding(null)}
-        leads={leads}
-        hasClient={currentLeadId != null}
-        onLink={onLinkClient}
-      />
-    </section>
+    </DetailSideBlock>
   )
 }

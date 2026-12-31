@@ -1,4 +1,5 @@
-import { Card } from '@/components/ui/ui'
+import { Tag } from 'lucide-react'
+import { DetailSideBlock } from '@/components/detail-page'
 import { fmtUsd, fmtBob } from '@/lib/utils'
 import { AuctionCountdown } from './auction-countdown'
 import type { Vehicle, VehicleEstimate } from '@/types/database'
@@ -24,37 +25,42 @@ export function VehiclePriceClosing({
     exchangeMode === 'unified'
   const showOfficial = exchangeMode === 'both' || exchangeMode === 'official'
   return (
-    <Card className="space-y-3 p-4">
-      <div>
-        <p className="kicker mb-1">Precio estimado</p>
-        {estimate ? (
-          <div>
-            {showBlue && (
-              <p className="tabular text-xl font-semibold text-(--color-copper)">
-                {fmtUsd(estimate.total_usd_blue)}
-              </p>
-            )}
-            {showOfficial && (
-              <p className="tabular text-xs text-(--color-ink-faint)">
-                {fmtBob(estimate.total_bob)}
-              </p>
-            )}
-          </div>
-        ) : (
-          <p className="text-sm text-(--color-ink-faint)">
-            Sin precio estimado
-          </p>
-        )}
+    <DetailSideBlock
+      title="Precio y cierre"
+      icon={<Tag size={15} className="shrink-0 text-(--color-copper)" />}
+    >
+      <div className="space-y-3">
+        <div>
+          <p className="kicker mb-1">Precio estimado</p>
+          {estimate ? (
+            <div>
+              {showBlue && (
+                <p className="tabular text-xl font-semibold text-(--color-copper)">
+                  {fmtUsd(estimate.total_usd_blue)}
+                </p>
+              )}
+              {showOfficial && (
+                <p className="tabular text-xs text-(--color-ink-faint)">
+                  {fmtBob(estimate.total_bob)}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-(--color-ink-faint)">
+              Sin precio estimado
+            </p>
+          )}
+        </div>
+        <div className="border-t border-(--color-line) pt-3">
+          <p className="kicker mb-1">Fin de subasta</p>
+          <AuctionCountdown
+            endAt={vehicle.auction_end_at}
+            endUtc={vehicle.auction_end_utc}
+            date={vehicle.auction_date}
+            initialNow={now}
+          />
+        </div>
       </div>
-      <div className="border-t border-(--color-line) pt-3">
-        <p className="kicker mb-1">Fin de subasta</p>
-        <AuctionCountdown
-          endAt={vehicle.auction_end_at}
-          endUtc={vehicle.auction_end_utc}
-          date={vehicle.auction_date}
-          initialNow={now}
-        />
-      </div>
-    </Card>
+    </DetailSideBlock>
   )
 }

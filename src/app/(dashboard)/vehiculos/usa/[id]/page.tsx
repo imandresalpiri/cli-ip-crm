@@ -7,6 +7,8 @@ import {
   Ship,
   Wrench,
   Globe,
+  PanelRight,
+  Wallet,
 } from 'lucide-react'
 import { requireProfile } from '@/features/auth/lib/auth'
 import { getPerspective } from '@/lib/layout/perspective'
@@ -21,6 +23,7 @@ import { PublishedBadge } from '@/components/ui/publish-to-web'
 import {
   DetailHeader,
   DetailShell,
+  DetailSideBlock,
   SectionLink,
   SidePanelLink,
   type DetailSectionItem,
@@ -349,7 +352,10 @@ export default async function VehicleDetailPage({
         aside={
           <>
             {isAdminOrOwner && (
-              <section className="card p-4" aria-label="Pagos">
+              <DetailSideBlock
+                title="Pagos"
+                icon={<Wallet size={15} className={iconClass} />}
+              >
                 <PaymentsPanel
                   payments={payments}
                   leadId={vehicle.current_lead_id}
@@ -360,7 +366,7 @@ export default async function VehicleDetailPage({
                   onConfirmPayment={confirmVehiclePayment.bind(null, id)}
                   bodyworkLine={bodyworkPaidLine(bodywork)}
                 />
-              </section>
+              </DetailSideBlock>
             )}
 
             <LinkedLeadsPanel
@@ -387,61 +393,66 @@ export default async function VehicleDetailPage({
             {/* Logística, transporte y repuestos se consultan (y se editan) en un panel lateral, sin salir de la ficha.
                 Logística y transporte son para todos los roles —un asesor tiene que poder ver en qué anda su vehículo—;
                 Repuestos sólo aparece a quien tiene `parts.project.read`. */}
-            <nav aria-label="Más del vehículo" className="card p-2">
-              <SidePanelLink
-                label="Ver en logística"
-                title="Logística"
-                icon={<Truck size={16} className={iconClass} />}
-              >
-                <VehicleLogisticsReference
-                  vehicleId={vehicle.id}
-                  currentState={currentState}
-                  history={history}
-                  createdAt={vehicle.created_at}
-                  steps={logisticsSteps}
-                  reference={logistics}
-                  // Los enlaces a /logistica (el detalle, el grupo de embarque, la declaración) sólo si la sección abre
-                  // para quien mira (por clave, H11) y el vehículo está a su alcance: un enlace que no abre es
-                  // navegación rota.
-                  canOpenLogistics={
-                    effectivePermissions.has('logistics.section.read') &&
-                    logistics.hasAccess
-                  }
-                />
-              </SidePanelLink>
-              <SidePanelLink
-                label="Ver transporte"
-                title="Transporte"
-                icon={<Ship size={16} className={iconClass} />}
-              >
-                <VehicleTransportCardBody
-                  transport={transportCard.transport}
-                  ports={transportCard.ports}
-                  carrier={transportCard.carrier}
-                  offer={transportCard.offer}
-                  phaseLock={transportCard.phaseLock}
-                  containerWindow={transportCard.containerWindow}
-                  canWrite={permissions.canWriteTransport}
-                  onSave={upsertVehicleTransport.bind(null, id)}
-                />
-              </SidePanelLink>
-              {partsCard && (
+            <DetailSideBlock
+              title="Más del vehículo"
+              icon={<PanelRight size={15} className={iconClass} />}
+            >
+              <nav aria-label="Más del vehículo" className="-mx-3 -my-1">
                 <SidePanelLink
-                  label="Ver repuestos"
-                  title="Repuestos"
-                  icon={<Wrench size={16} className={iconClass} />}
+                  label="Ver en logística"
+                  title="Logística"
+                  icon={<Truck size={16} className={iconClass} />}
                 >
-                  <VehiclePartsCardBody
-                    data={partsCard}
-                    vehicle={{
-                      id: vehicle.id,
-                      name: vehicle.name,
-                      lot: vehicle.lot,
-                    }}
+                  <VehicleLogisticsReference
+                    vehicleId={vehicle.id}
+                    currentState={currentState}
+                    history={history}
+                    createdAt={vehicle.created_at}
+                    steps={logisticsSteps}
+                    reference={logistics}
+                    // Los enlaces a /logistica (el detalle, el grupo de embarque, la declaración) sólo si la sección abre
+                    // para quien mira (por clave, H11) y el vehículo está a su alcance: un enlace que no abre es
+                    // navegación rota.
+                    canOpenLogistics={
+                      effectivePermissions.has('logistics.section.read') &&
+                      logistics.hasAccess
+                    }
                   />
                 </SidePanelLink>
-              )}
-            </nav>
+                <SidePanelLink
+                  label="Ver transporte"
+                  title="Transporte"
+                  icon={<Ship size={16} className={iconClass} />}
+                >
+                  <VehicleTransportCardBody
+                    transport={transportCard.transport}
+                    ports={transportCard.ports}
+                    carrier={transportCard.carrier}
+                    offer={transportCard.offer}
+                    phaseLock={transportCard.phaseLock}
+                    containerWindow={transportCard.containerWindow}
+                    canWrite={permissions.canWriteTransport}
+                    onSave={upsertVehicleTransport.bind(null, id)}
+                  />
+                </SidePanelLink>
+                {partsCard && (
+                  <SidePanelLink
+                    label="Ver repuestos"
+                    title="Repuestos"
+                    icon={<Wrench size={16} className={iconClass} />}
+                  >
+                    <VehiclePartsCardBody
+                      data={partsCard}
+                      vehicle={{
+                        id: vehicle.id,
+                        name: vehicle.name,
+                        lot: vehicle.lot,
+                      }}
+                    />
+                  </SidePanelLink>
+                )}
+              </nav>
+            </DetailSideBlock>
           </>
         }
       />
