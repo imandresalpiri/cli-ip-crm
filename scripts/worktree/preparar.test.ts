@@ -29,6 +29,7 @@ const ARCHIVOS = [
   'scripts/lib/stack-local.mjs',
   'scripts/lib/env-de-prueba.mjs',
   'scripts/proyecto/manifiesto.mjs',
+  'scripts/mapa.sh',
   '.proyecto/proyecto.yaml',
   'supabase/config.toml',
 ]
@@ -63,10 +64,12 @@ const SUPABASE_FALSA = `#!/usr/bin/env bash
 echo "supabase $* | \${SUPABASE_PROJECT_ID:-} \${SUPABASE_DB_PORT:-}" >> "$REGISTRO"
 case "$1" in
   --version) echo "${VERSION}" ;;
-  start) [ -z "\${FALLA_START:-}" ] || { echo "address already in use" >&2; exit 1; }; touch "$ESTADO/\${SUPABASE_PROJECT_ID}" ;;
+  start) rm -f "$ESTADO/starting"; [ -z "\${FALLA_START:-}" ] || { echo "address already in use" >&2; exit 1; }; touch "$ESTADO/\${SUPABASE_PROJECT_ID}" ;;
   stop) rm -f "$ESTADO/\${SUPABASE_PROJECT_ID}" ;;
   status)
     [ -f "$ESTADO/\${SUPABASE_PROJECT_ID}" ] || exit 1
+    # Con la base a medio arrancar, como la CLI real, falla.
+    [ ! -f "$ESTADO/starting" ] || exit 1
     if [ "\${2:-}" = -o ]; then
       if [ -n "\${URL_REMOTA:-}" ]; then echo 'API_URL="https://abcd.supabase.co"'; else echo "API_URL=\\"http://127.0.0.1:\${SUPABASE_API_PORT}\\""; fi
       echo 'ANON_KEY="anon-del-carril"'
@@ -74,6 +77,22 @@ case "$1" in
     fi ;;
 esac
 `
+// Docker falso: nunca el de la máquina. Hay contenedores si existe $ESTADO/contenedores-<project_id>; $ESTADO/starting cuenta
+// los `inspect` que faltan para que la base esté sana. DOCKER_APAGADO=1 lo hace fallar.
+const DOCKER_FALSO = `#!/usr/bin/env bash
+echo "docker $*" >> "$REGISTRO"
+[ -z "\${DOCKER_APAGADO:-}" ] || { echo "Cannot connect to the Docker daemon" >&2; exit 1; }
+case "$1" in
+  ps)
+    id=\${4#label=com.supabase.cli.project=}
+    [ ! -f "$ESTADO/contenedores-$id" ] || echo "supabase_db_$id" ;;
+  inspect)
+    n=$(cat "$ESTADO/starting" 2>/dev/null || echo 0)
+    if [ "$n" -gt 1 ]; then echo $((n - 1)) > "$ESTADO/starting"; echo starting; else rm -f "$ESTADO/starting"; echo healthy; fi ;;
+esac
+`
+// \`sleep\` falso: la espera de preparar.sh no tarda de verdad.
+const SLEEP_FALSO = '#!/usr/bin/env bash\n'
 // pnpm falso: `db:reset` pasa por la guarda de verdad (solo-carril.sh), que exige el carril.
 const PNPM_FALSO = `#!/usr/bin/env bash
 echo "pnpm $*" >> "$REGISTRO"
@@ -152,8 +171,14 @@ function nuevaPrincipal() {
   writeFileSync(join(principal, '.env'), ENV_DE_LA_PRINCIPAL)
   const bin = join(t, 'bin')
   mkdirSync(bin)
-  writeFileSync(join(bin, 'pnpm'), PNPM_FALSO)
-  chmodSync(join(bin, 'pnpm'), 0o755)
+  for (const [nombre, guion] of [
+    ['pnpm', PNPM_FALSO],
+    ['docker', DOCKER_FALSO],
+    ['sleep', SLEEP_FALSO],
+  ] as const) {
+    writeFileSync(join(bin, nombre), guion)
+    chmodSync(join(bin, nombre), 0o755)
+  }
   const estado = join(t, 'estado')
   mkdirSync(estado)
   return { t, principal, bin, estado, registro: join(t, 'registro.log') }
@@ -302,6 +327,66 @@ describe('preparar.sh', () => {
       ENV_DE_LA_PRINCIPAL,
     )
     expect(registro(p)).toBe('')
+  })
+
+  // Lo que deja un reinicio: los contenedores del carril a y su base a `inspects` comprobaciones de estar sana.
+  const aMedioArrancar = (p: Principal, inspects: number) => {
+    writeFileSync(join(p.estado, 'contenedores-cli-ip-crm-a'), '')
+    writeFileSync(join(p.estado, 'cli-ip-crm-a'), '')
+    writeFileSync(join(p.estado, 'starting'), String(inspects))
+  }
+  const llamadas = (p: Principal, patron: RegExp) =>
+    registro(p)
+      .split('\n')
+      .filter((l) => patron.test(l))
+
+  it('stack a medio arrancar: espera a que la base esté sana y no llama a start ni a stop', () => {
+    const p = nuevaPrincipal()
+    const a = nuevoWorktree(p, 'a')
+    aMedioArrancar(p, 3)
+    const r = preparar(p, a)
+    expect(r.status, r.stderr).toBe(0)
+    expect(r.stdout).toMatch(/ya estaba arriba/)
+    expect(
+      llamadas(p, /^docker inspect .* supabase_db_cli-ip-crm-a$/),
+    ).toHaveLength(3)
+    expect(llamadas(p, /^supabase (start|stop)/)).toEqual([])
+  })
+
+  it('si la base no llega a estar sana: un stop de su carril y un solo start', () => {
+    const p = nuevaPrincipal()
+    const a = nuevoWorktree(p, 'a')
+    aMedioArrancar(p, 1000)
+    const r = preparar(p, a)
+    expect(r.status, r.stderr).toBe(0)
+    expect(llamadas(p, /^docker inspect/)).toHaveLength(60)
+    expect(llamadas(p, /^supabase (start|stop)/)).toEqual([
+      'supabase stop --no-backup | cli-ip-crm-a 54442',
+      'supabase start -x studio,imgproxy,logflare,vector | cli-ip-crm-a 54442',
+    ])
+  })
+
+  it('con Docker apagado no espera: falla con el mensaje del start', () => {
+    const p = nuevaPrincipal()
+    const a = nuevoWorktree(p, 'a')
+    const r = preparar(p, a, { DOCKER_APAGADO: '1', FALLA_START: '1' })
+    expect(r.status).not.toBe(0)
+    expect(r.stderr).toMatch(/address already in use/)
+    expect(llamadas(p, /^docker inspect/)).toEqual([])
+  })
+
+  it('deja generado docs/MAPA.md; si el mapa falla, avisa y el carril queda listo', () => {
+    const p = nuevaPrincipal()
+    const a = nuevoWorktree(p, 'a')
+    expect(preparar(p, a).status).toBe(0)
+    expect(readFileSync(join(a, 'docs/MAPA.md'), 'utf8')).toContain(
+      '# Mapa del proyecto',
+    )
+    writeFileSync(join(a, 'scripts/mapa.sh'), 'exit 1\n')
+    const r = preparar(p, a)
+    expect(r.status, r.stderr).toBe(0)
+    expect(r.stderr).toMatch(/no pude generar docs\/MAPA\.md/)
+    expect(existsSync(join(a, '.env.carril'))).toBe(true)
   })
 
   it('si el stack no arranca (puerto ocupado), lo baja y suelta la letra', () => {
