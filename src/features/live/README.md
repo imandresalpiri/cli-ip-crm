@@ -66,6 +66,7 @@ Trampas que ya costaron un bug; los comentarios del código dan el detalle.
   `app/globals.css`.
 - `useLive()` lo consumen [`cotizaciones`](../cotizaciones/README.md) y [`vehiculos`](../vehiculos/README.md);
   `components/layout/topbar-app.tsx` monta el toggle.
+- El VIN lo censura `vehiculos/lib/censurar-vin.ts`; `catalogo` también lee `useLive()` para eso.
 
 ## Puntos de extensión
 
