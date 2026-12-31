@@ -64,9 +64,9 @@ Trampas que ya costaron un bug; los comentarios del código dan el detalle.
 
 - `@/lib/layout/{live,live-actions,live-shared,live-camera-store}` y `@/hooks/use-pointer-gesture`; estilos «Modo Live» en
   `app/globals.css`.
-- `useLive()` lo consumen [`cotizaciones`](../cotizaciones/README.md) y [`vehiculos`](../vehiculos/README.md);
-  `components/layout/topbar-app.tsx` monta el toggle.
-- El VIN lo censura `vehiculos/lib/censurar-vin.ts`; `catalogo` también lee `useLive()` para eso.
+- `useLive()` lo consumen [`cotizaciones`](../cotizaciones/README.md), [`vehiculos`](../vehiculos/README.md) y
+  [`catalogo`](../catalogo/README.md); el VIN lo censura `vehiculos/lib/censurar-vin.ts`. `components/layout/topbar-app.tsx` monta el
+  toggle.
 
 ## Puntos de extensión
 
