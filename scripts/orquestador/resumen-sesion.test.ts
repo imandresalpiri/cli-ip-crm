@@ -57,3 +57,41 @@ it('una sesión sin usage no inventa contexto', () => {
   expect(s.contexto).toBeUndefined()
   expect(s.compactaciones).toBe(0)
 })
+
+const evento = (type: string, timestamp: string) =>
+  linea({ type, timestamp, message: { content: [] } })
+
+it('el reloj trae la espera que los minutos no, de todo el archivo y con varios tramos', () => {
+  const s = leerSesion(
+    'sesion-1-tarea',
+    [
+      evento('user', '2026-12-31T10:00:00Z'),
+      linea({ type: 'result', duration_ms: 60_000, num_turns: 1 }),
+      '{rota',
+      // La espera de una tarea en segundo plano, entre dos eventos.
+      evento('user', '2026-12-31T10:40:00Z'),
+      evento('assistant', '2026-12-31T10:41:00Z'),
+      linea({ type: 'result', duration_ms: 120_000, num_turns: 1 }),
+    ].join('\n'),
+  )
+  expect(s.minutos).toBe(3)
+  expect(s.reloj).toBe(41)
+  expect(s.cortada).toBe(false)
+})
+
+it('sin result es una sesión cortada con su reloj; vacía o sin timestamp no inventa nada', () => {
+  const cortada = leerSesion(
+    'sesion-1-tarea',
+    [
+      evento('user', '2026-12-31T10:00:00Z'),
+      evento('assistant', '2026-12-31T10:06:00Z'),
+    ].join('\n'),
+  )
+  expect(cortada).toMatchObject({ reloj: 6, cortada: true })
+  expect(cortada.minutos).toBeUndefined()
+  expect(cortada.costo).toBeUndefined()
+  const vacia = leerSesion('plan', '')
+  expect(vacia.reloj).toBeUndefined()
+  expect(vacia.cortada).toBe(false)
+  expect(leerSesion('plan', linea({ type: 'system' })).reloj).toBeUndefined()
+})

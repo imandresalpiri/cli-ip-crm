@@ -157,18 +157,18 @@ it('por tarea: el ciclo, el plan y cada sesión con minutos, costo y turnos, las
   const { est, cola } = juguete()
   const r = correr('--estado', est, '--cola', cola, 'T1', 'T2', 'T3')
   expect(r).toContain(
-    '| T1 hacer lo primero | #7 | 11-16 10:00 → 11:15 (1 h 15) | 10 min · $2.00 · 10 t · ctx — | tarea 30 min · $6.00 · 40 t · ctx 250k/400k · 1 comp | 0/1 |  |',
+    '| T1 hacer lo primero | #7 | 11-16 10:00 → 11:15 (1 h 15) | 10 min · reloj — · $2.00 · 10 t · ctx — | tarea 30 min · reloj 1 h 00 · $6.00 · 40 t · ctx 250k/400k · 1 comp | 0/1 |  |',
   )
-  // Sin evento final: «—»; trabada, con su motivo sin la coletilla del aviso.
+  // Sin evento final: «cortada» con su reloj; trabada, con su motivo sin la coletilla del aviso.
   expect(r).toContain(
-    '| T2 hacer lo segundo | #8 | 11-16 10:05 → 12:05 (2 h 00) | — | tarea — · — · ctx — | 2/0 | trabada |',
+    '| T2 hacer lo segundo | #8 | 11-16 10:05 → 12:05 (2 h 00) | — | tarea cortada · reloj 0 min · ctx — | 2/0 | trabada |',
   )
   expect(r).toContain('- T2: /tmp sin inodos\n')
   expect(r).toContain('- T1: El CI del PR #7 cayó. Jobs en rojo:')
   // Una tarea sin nada en estado/ ni en la cola no rompe.
   expect(r).toContain('| T3 | — | — → — | — | — | 0/0 |  |')
   expect(r).toContain(
-    '- 3 tareas · reloj de la tanda 2 h 05 · 40 min de sesiones · $8.00',
+    '- 3 tareas · reloj de la tanda 2 h 05 · sesiones: 40 min activos · 1 h 00 de reloj · $8.00 + 1 sesión cortada sin costo\n',
   )
   expect(r).toContain('- Por modelo: opus 63 % · sonnet 38 %')
   expect(r).toContain(
