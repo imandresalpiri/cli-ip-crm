@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { requireProfile } from '@/features/auth/lib/auth'
 import { getPerspective } from '@/lib/layout/perspective'
+import { getLiveMode } from '@/lib/layout/live'
 import { getRoleSubjects } from '@/features/auth/lib/role-subjects'
 import { getEffectivePermissions } from '@/features/auth/lib/permissions'
 import type { ExchangeMode } from '@/features/cotizaciones/types'
@@ -80,6 +81,7 @@ import { getVehiclePartsCard } from '@/features/repuestos/queries/vehicle-parts-
 import { getWebShowcaseSwitches } from '@/features/configuracion/queries/web-showcase'
 import { usaWebVisibility } from '@/features/vehiculos/lib/web-visibility'
 import { vehicleImageUrls } from '@/features/vehiculos/lib/vehicle-images'
+import { censurarVin } from '@/features/vehiculos/lib/censurar-vin'
 import { deriveLogisticsSteps } from '@/features/logistica/lib/stepper-status'
 import { buildStateTargetBlockedReasons } from '@/features/vehiculos/lib/blocked-reasons'
 import { getVehicleStateChangePreview } from '@/features/vehiculos/queries/vehicle-state-preview'
@@ -103,6 +105,7 @@ export default async function VehicleDetailPage({
   ])
   const isOwner = role === 'owner'
   const isAdminOrOwner = role === 'admin' || role === 'owner'
+  const live = await getLiveMode()
   // La pestaña Vitrina y su badge van por clave, no por rol (perspectiva ya aplicada).
   const effectivePermissions = await getEffectivePermissions()
   const canPublish = effectivePermissions.has('vehicles.showcase.write')
@@ -307,7 +310,10 @@ export default async function VehicleDetailPage({
               ) : null
             }
             title={vehicle.name}
-            identifiers={[`VIN: ${vehicle.vin ?? '—'}`, `Lote: ${vehicle.lot}`]}
+            identifiers={[
+              `VIN: ${censurarVin(vehicle.vin, live)}`,
+              `Lote: ${vehicle.lot}`,
+            ]}
             location={vehicle.location}
             actions={
               <>

@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation'
 import { FileText, Info } from 'lucide-react'
 import { requireProfile } from '@/features/auth/lib/auth'
 import { getPerspective } from '@/lib/layout/perspective'
+import { getLiveMode } from '@/lib/layout/live'
+import { censurarVin } from '@/features/vehiculos/lib/censurar-vin'
 import { BackLink } from '@/components/ui/back-link'
 import { MarkVisited } from '@/components/ui/mark-visited'
 import { OriginTag } from '@/components/ui/origin-tag'
@@ -37,6 +39,7 @@ export default async function DealerVehicleDetailPage({
   const profile = await requireProfile()
   const { role } = await getPerspective()
   const canManage = role === 'admin' || role === 'owner'
+  const live = await getLiveMode()
 
   // Un fallo de lectura lanza (lo muestra el `error.tsx` del grupo, con «Reintentar»): sólo `null` es «no existe».
   const [detail, quoteReady, quotes] = await Promise.all([
@@ -105,7 +108,9 @@ export default async function DealerVehicleDetailPage({
                 </>
               }
               title={vehicle.title}
-              identifiers={vehicle.vin ? [`VIN: ${vehicle.vin}`] : []}
+              identifiers={
+                vehicle.vin ? [`VIN: ${censurarVin(vehicle.vin, live)}`] : []
+              }
               location={vehicle.dealer_location}
               actions={
                 <DealerHeaderActions

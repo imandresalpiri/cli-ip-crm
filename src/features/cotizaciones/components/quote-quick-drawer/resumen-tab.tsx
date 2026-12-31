@@ -9,6 +9,7 @@ import { useCanOpenVehicleLogistics } from '@/features/logistica/hooks/use-can-o
 import { useVehiclePhases } from '@/features/logistica/hooks/use-vehicle-phases'
 import { useCurrentReturnTo } from '@/hooks/use-return-to'
 import type { QuoteAppraisalData } from '@/features/share/lib/quote-appraisal'
+import { censurarVin } from '@/features/vehiculos/lib/censurar-vin'
 import {
   rateForMode,
   type QuoteExchangeLabels,
@@ -117,7 +118,7 @@ export function ResumenTab({
               <>
                 <p className="text-(--color-ink-soft)">
                   Lote {appraisal.vehicle.lot || '—'} · VIN{' '}
-                  {appraisal.vehicle.vin ?? '—'}
+                  {censurarVin(appraisal.vehicle.vin, live)}
                 </p>
                 <p className="text-(--color-ink-soft)">
                   {[

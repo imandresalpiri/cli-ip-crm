@@ -3,6 +3,8 @@
 import { Pencil } from 'lucide-react'
 import { fmtUsd } from '@/lib/utils'
 import { PriceEditor } from '@/features/catalogo/components/price-editor'
+import { useLive } from '@/features/live/components/live-provider'
+import { censurarVin } from '@/features/vehiculos/lib/censurar-vin'
 import type { OfficeVehicleCard } from '@/features/catalogo/types'
 
 const CONDITION_LABEL: Record<string, string> = { new: 'Nuevo', used: 'Usado' }
@@ -68,6 +70,7 @@ export function ResumenTab({
   onSave: () => void
   onEdit?: (() => void) | undefined
 }) {
+  const live = useLive()
   const rows: [string, string][] = [
     ...(v.brand ? ([['Marca', v.brand]] as [string, string][]) : []),
     ...(v.model ? ([['Modelo', v.model]] as [string, string][]) : []),
@@ -114,7 +117,9 @@ export function ResumenTab({
       ? ([['Pasajeros', String(v.passengers)]] as [string, string][])
       : []),
     ...(v.plate ? ([['Placa', v.plate]] as [string, string][]) : []),
-    ...(v.vin ? ([['VIN', v.vin]] as [string, string][]) : []),
+    ...(v.vin
+      ? ([['VIN', censurarVin(v.vin, live)]] as [string, string][])
+      : []),
     ...(v.location ? ([['Ubicación', v.location]] as [string, string][]) : []),
     ...(v.has_plates != null
       ? ([['Placado', v.has_plates ? 'Sí' : 'No']] as [string, string][])

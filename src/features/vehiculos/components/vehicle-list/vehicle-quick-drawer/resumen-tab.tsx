@@ -6,6 +6,8 @@ import { fmtDate, fmtDateTime } from '@/lib/dates'
 import type { Vehicle } from '@/types/database'
 import { AuctionTimeValue } from '@/features/vehiculos/components/auction-time-value'
 import { vehicleImageUrls } from '@/features/vehiculos/lib/vehicle-images'
+import { censurarVin } from '@/features/vehiculos/lib/censurar-vin'
+import { useLive } from '@/features/live/components/live-provider'
 import { VehicleSpecsAccordions } from '@/features/vehiculos/components/vehicle-detail-sections'
 
 function Spec({ label, value }: { label: string; value: React.ReactNode }) {
@@ -38,6 +40,7 @@ export function ResumenTab({
   onEdit: () => void
   onOpenPhotos: (images: string[]) => void
 }) {
+  const live = useLive()
   const images = vehicleImageUrls(vehicle)
 
   return (
@@ -70,7 +73,7 @@ export function ResumenTab({
           label="Fin subasta"
           value={<AuctionTimeValue iso={vehicle.auction_end_at} />}
         />
-        <Spec label="VIN" value={vehicle.vin ?? '—'} />
+        <Spec label="VIN" value={censurarVin(vehicle.vin, live)} />
       </div>
 
       <VehicleSpecsAccordions vehicle={vehicle} />
