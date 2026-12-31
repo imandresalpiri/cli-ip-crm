@@ -5,7 +5,10 @@ import { getAppSettingsRow } from '@/lib/app-settings'
 import { QUOTE_LINKS_SELECT } from '@/features/cotizaciones/queries/quote-select'
 import { normalizeSearch } from '@/lib/utils'
 import { escapeLikePattern, quoteFilterValue } from '@/lib/search-pattern'
-import { parseVehicleFilters } from '@/features/vehiculos/lib/vehicles-filters'
+import {
+  parseVehicleFilters,
+  priceRangeOrFilter,
+} from '@/features/vehiculos/lib/vehicles-filters'
 import type { FilterSearchParams } from '@/lib/filter-params'
 import type { Vehicle, VehicleState } from '@/types/database'
 import type {
@@ -96,17 +99,10 @@ export async function getVehiclesListData({
   if (f.auctionTo) {
     query = query.lte('auction_end_at', f.auctionTo)
   }
-  if (f.priceMin != null) {
-    query = query.gte('buy_now_price', f.priceMin)
-  }
-  if (f.priceMax != null) {
-    query = query.lte('buy_now_price', f.priceMax)
-  }
-  if (f.retailMin != null) {
-    query = query.gte('estimated_retail_value', f.retailMin)
-  }
-  if (f.retailMax != null) {
-    query = query.lte('estimated_retail_value', f.retailMax)
+  const price = priceRangeOrFilter(f.priceMin, f.priceMax)
+  if (price) {
+    // Otro `or`: PostgREST lo une con AND al del buscador de arriba.
+    query = query.or(price)
   }
   if (f.yearMin != null) {
     query = query.gte('year', f.yearMin)
@@ -137,14 +133,6 @@ export async function getVehiclesListData({
   }
   if (f.hasKey != null) {
     query = query.eq('has_key', f.hasKey)
-  }
-  if (f.ports.length > 0) {
-    query = query.in('port_id', f.ports)
-  }
-  if (f.hasLead === true) {
-    query = query.not('current_lead_id', 'is', null)
-  } else if (f.hasLead === false) {
-    query = query.is('current_lead_id', null)
   }
 
   if (subasta === 'activa') {
