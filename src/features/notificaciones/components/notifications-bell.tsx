@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Bell, Check } from 'lucide-react'
 import { notificationTypeLabel, relativeTime } from '@/lib/utils'
 import { useClickOutside } from '@/hooks/use-click-outside'
@@ -123,12 +123,12 @@ export function NotificationsBell() {
               ))
             )}
           </div>
-          <Link
+          <IntentLink
             href="/notificaciones"
             className="block border-t border-(--color-line) px-4 py-2.5 text-center text-xs font-medium text-(--color-copper) hover:bg-(--color-surface-2)"
           >
             Ver todas
-          </Link>
+          </IntentLink>
         </div>
       )}
     </div>

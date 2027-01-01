@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowLeft } from 'lucide-react'
 import { ChinaNavList } from './china-nav-list'
 
@@ -25,13 +25,13 @@ export function ChinaSidebar({
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-(--color-line) bg-(--color-surface) lg:flex">
       <div className="flex items-center gap-2 px-4 pt-4 pb-5">
-        <Link
+        <IntentLink
           href="/dashboard"
           className="flex items-center gap-1.5 text-[12.5px] text-(--color-ink-soft) transition-colors hover:text-(--color-ink)"
         >
           <ArrowLeft size={15} className="shrink-0" />
           Panel
-        </Link>
+        </IntentLink>
         <span className="ml-auto text-[10.5px] font-semibold tracking-[0.1em] text-(--color-ink) uppercase">
           China
         </span>

@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ImageOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +35,7 @@ export function GlobalSearchRowShell({
   onNavigate: () => void
 }) {
   return (
-    <Link
+    <IntentLink
       id={rowId}
       href={href}
       role="option"
@@ -70,7 +70,7 @@ export function GlobalSearchRowShell({
           </span>
         )}
       </span>
-    </Link>
+    </IntentLink>
   )
 }
 
