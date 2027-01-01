@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { GripVertical, Pencil, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { withReturnTo } from '@/lib/return-to'
@@ -96,7 +96,7 @@ export function ArticleList({
             </div>
 
             <div className="flex flex-none items-center gap-2">
-              <Link
+              <IntentLink
                 href={withReturnTo(
                   `/configuracion/sitio-web/guias/${article.id}/editar`,
                   currentReturnTo,
@@ -105,7 +105,7 @@ export function ArticleList({
                 aria-label="Editar"
               >
                 <Pencil size={14} />
-              </Link>
+              </IntentLink>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"

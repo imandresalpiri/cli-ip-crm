@@ -26,6 +26,7 @@ paths:
 ## Componentes
 
 - **Un componente por archivo.** Los grupos usan una subcarpeta con `index.ts` de barrel.
+- **Los enlaces de menú y de listado usan `IntentLink` (`ui/intent-link.tsx`), no `next/link`**: precarga sólo con mouse, foco o toque.
 - Componentes grandes con estado: «padre dueño del estado + hijos de presentación» (`share/ShareModal`,
   `oportunidades/pipeline-config`). **Criterio de split = responsabilidad, no tamaño:** un archivo grande y cohesivo se deja intacto.
 - UI compartida por 2+ features va a `src/components/` (`ui/` genérico, `layout/` el chrome de la app); de una sola, dentro de su

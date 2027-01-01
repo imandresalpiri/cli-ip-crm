@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Scale } from 'lucide-react'
 import {
   Table,
@@ -214,12 +214,12 @@ export function ClosedSalesTable({
                 <TableRow key={row.vehicleId}>
                   <TableCell>
                     <div className="min-w-0">
-                      <Link
+                      <IntentLink
                         href={vehicleHref(row.vehicleId)}
                         className="block truncate font-medium hover:text-(--color-copper-ink)"
                       >
                         {row.vehicleName}
-                      </Link>
+                      </IntentLink>
                       <span className="mt-0.5 block truncate text-xs text-(--color-ink-faint)">
                         Lote {row.lot} · {fmtDate(row.saleDate)}
                       </span>

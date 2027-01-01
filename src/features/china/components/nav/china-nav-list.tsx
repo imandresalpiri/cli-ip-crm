@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { usePathname } from 'next/navigation'
 import { navLinkClass } from '@/components/layout/nav-link-class'
 import { isChinaNavActive, visibleChinaNav } from '../../lib/china-nav'
@@ -40,7 +40,7 @@ export function ChinaNavList({
               const active = isChinaNavActive(item.href, pathname)
               return (
                 <li key={item.href}>
-                  <Link
+                  <IntentLink
                     href={item.href}
                     {...(onNavigate ? { onClick: onNavigate } : {})}
                     aria-current={active ? 'page' : undefined}
@@ -50,7 +50,7 @@ export function ChinaNavList({
                     <span className="min-w-0 flex-1 truncate text-[13px]">
                       {item.label}
                     </span>
-                  </Link>
+                  </IntentLink>
                 </li>
               )
             })}

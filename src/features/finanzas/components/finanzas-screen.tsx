@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Lock } from 'lucide-react'
 import { EmptyState } from '@/components/ui/ui'
 import { monthLabel, shiftMonth } from '@/features/dashboard/lib/bolivia-month'
@@ -196,12 +196,12 @@ export async function FinanzasScreen({
         truncated={closed?.truncated ?? false}
         emptyAction={
           month === currentMonth ? (
-            <Link
+            <IntentLink
               href={`/finanzas?${MONTH_PARAM}=${previousMonth}`}
               className="btn btn-secondary btn-sm mt-1"
             >
               Ver {monthName(previousMonth)}
-            </Link>
+            </IntentLink>
           ) : undefined
         }
       />

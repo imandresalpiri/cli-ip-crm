@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ChevronDown } from 'lucide-react'
 import { isNavItemActive, type NavItem } from '@/lib/layout/nav'
 import { CollapsedTooltip } from '@/components/layout/collapsed-tooltip'
@@ -46,7 +46,7 @@ export function NavAccordion({
           <li key={child.href}>
             <CollapsedTooltip label={`${item.label} · ${child.label}`}>
               {(handlers) => (
-                <Link
+                <IntentLink
                   href={child.href}
                   {...(onNavigate ? { onClick: onNavigate } : {})}
                   className={navLinkClass({
@@ -56,7 +56,7 @@ export function NavAccordion({
                   {...handlers}
                 >
                   <child.icon size={20} className="shrink-0" />
-                </Link>
+                </IntentLink>
               )}
             </CollapsedTooltip>
           </li>
@@ -85,7 +85,7 @@ export function NavAccordion({
       <ul className="mt-1.5 ml-4 space-y-1 border-l border-(--color-line) pl-2">
         {subItems.map((child) => (
           <li key={child.href}>
-            <Link
+            <IntentLink
               href={child.href}
               {...(onNavigate ? { onClick: onNavigate } : {})}
               className={navLinkClass({
@@ -95,7 +95,7 @@ export function NavAccordion({
             >
               <child.icon size={16} className="shrink-0" />
               {child.label}
-            </Link>
+            </IntentLink>
           </li>
         ))}
       </ul>

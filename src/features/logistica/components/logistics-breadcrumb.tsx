@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ChevronRight } from 'lucide-react'
 
 export interface LogisticsBreadcrumbSegment {
@@ -37,12 +37,12 @@ export function LogisticsBreadcrumb({
             <ChevronRight size={13} className="text-(--color-ink-faint)" />
           )}
           {segment.href ? (
-            <Link
+            <IntentLink
               href={segment.href}
               className="text-(--color-ink-faint) hover:text-(--color-copper)"
             >
               {segment.label}
-            </Link>
+            </IntentLink>
           ) : (
             <span className="font-medium text-(--color-ink)">
               {segment.label}

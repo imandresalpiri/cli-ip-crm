@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { AlertTriangle, Bell, Clock, LayoutGrid } from 'lucide-react'
 import { Card, StatePill } from '@/components/ui/ui'
 import {
@@ -60,7 +60,7 @@ export function AdminVehicleCard({
   bucket?: WorkBucket | null
   notifCount?: number
 }) {
-  // Solo lee: la card navega con <Link>, así que el marcado lo hace
+  // Solo lee: la card navega con <IntentLink>, así que el marcado lo hace
   // `MarkVisited` al llegar a la ficha del vehículo. Mismo `kind` que el
   // inventario y que logística.
   const visitedAt = useVisitedAt('vehicle', row.vehicleId)
@@ -89,13 +89,13 @@ export function AdminVehicleCard({
         />
       </div>
 
-      <Link
+      <IntentLink
         href={vehicleHref(row.vehicleId)}
         className={`flex min-w-0 items-center gap-1.5 font-semibold hover:text-(--color-copper) ${visitedTitleClass(visitedAt != null)}`}
       >
         {visitedAt != null && <VisitedDot />}
         <span className="truncate">{row.name}</span>
-      </Link>
+      </IntentLink>
 
       <ul className="mt-2 space-y-1">
         {row.signals.map((signal) => (
@@ -112,15 +112,18 @@ export function AdminVehicleCard({
       </ul>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <Link
+        <IntentLink
           href={vehicleHref(row.vehicleId)}
           className="btn btn-sm btn-copper"
         >
           {bucket ? PRIMARY_CTA[bucket] : NEUTRAL_CTA}
-        </Link>
-        <Link href={boardHref(row.lot)} className="btn btn-sm btn-ghost gap-1">
+        </IntentLink>
+        <IntentLink
+          href={boardHref(row.lot)}
+          className="btn btn-sm btn-ghost gap-1"
+        >
           <LayoutGrid size={13} /> Tablero
-        </Link>
+        </IntentLink>
       </div>
     </Card>
   )

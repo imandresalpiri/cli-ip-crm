@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowLeft } from 'lucide-react'
 import { requireProfile, requireRole } from '@/features/auth/lib/auth'
 import { RETURN_TO_PARAM, sanitizeReturnTo } from '@/lib/return-to'
@@ -150,12 +150,12 @@ export default async function EditarCotizacionPage({
         kicker="Cotización"
         title={quote.title ?? quote.vehicle?.name ?? 'Editar cotización'}
         action={
-          <Link
+          <IntentLink
             href={returnTo ?? `/cotizaciones?quote=${quote.id}`}
             className="btn btn-secondary btn-sm"
           >
             <ArrowLeft size={14} /> {returnTo ? 'Volver' : 'Volver al detalle'}
-          </Link>
+          </IntentLink>
         }
       />
 

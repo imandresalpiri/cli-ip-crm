@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import {
   AlertTriangle,
   BookOpen,
@@ -153,27 +153,27 @@ export function SitioWebScreen({ data }: { data: SitioWebData }) {
         subtitle="Contacto, redes, datos legales y qué inventario muestra elimportadordevehiculos.com. El tagline y los parámetros de la cola de asesores no se editan acá."
         action={
           <div className="flex items-center gap-2">
-            <Link
+            <IntentLink
               href="/configuracion/sitio-web/guias"
               className="btn btn-ghost btn-sm"
             >
               <BookOpen size={14} />
               Guías
-            </Link>
-            <Link
+            </IntentLink>
+            <IntentLink
               href="/configuracion/sitio-web/preguntas"
               className="btn btn-ghost btn-sm"
             >
               <HelpCircle size={14} />
               Preguntas frecuentes
-            </Link>
-            <Link
+            </IntentLink>
+            <IntentLink
               href="/configuracion/sitio-web/testimonios"
               className="btn btn-ghost btn-sm"
             >
               <MessageSquareQuote size={14} />
               Testimonios
-            </Link>
+            </IntentLink>
           </div>
         }
       />

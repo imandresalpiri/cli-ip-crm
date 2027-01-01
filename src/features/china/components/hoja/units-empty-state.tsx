@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowRight, FileText, Workflow } from 'lucide-react'
 import type { ChinaPermissions } from '../../types'
 
@@ -38,12 +38,12 @@ export function UnitsEmptyState({
             se entrega, con una fase inicial.
           </p>
           {permissions.canConfigureFlow ? (
-            <Link
+            <IntentLink
               href="/configuracion/flujos?flujo=china"
               className="btn btn-copper btn-sm mt-auto self-start"
             >
               Armar el flujo <ArrowRight size={13} />
-            </Link>
+            </IntentLink>
           ) : (
             <p className="m-0 mt-auto text-[12px] text-(--color-ink-faint)">
               Lo arma el dueño o un administrador.
@@ -60,12 +60,12 @@ export function UnitsEmptyState({
             unidades de la venta.
           </p>
           {permissions.canWrite ? (
-            <Link
+            <IntentLink
               href="/cotizaciones"
               className="btn btn-copper btn-sm mt-auto self-start"
             >
               Ir a las cotizaciones <ArrowRight size={13} />
-            </Link>
+            </IntentLink>
           ) : (
             <p className="m-0 mt-auto text-[12px] text-(--color-ink-faint)">
               Las crea quien tiene permiso para anotar unidades.

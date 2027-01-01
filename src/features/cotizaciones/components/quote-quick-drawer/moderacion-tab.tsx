@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { toast } from 'sonner'
 import {
   ExternalLink,
@@ -135,7 +135,7 @@ export function ModeracionTab({
                     {/* Solo cuando el reporte es de otra cotización del grupo:
                         para la abierta, decirlo sería redundante. */}
                     {isOtherQuote && (
-                      <Link
+                      <IntentLink
                         href={`/cotizaciones?quote=${report.quote_id}`}
                         className="mt-1 inline-flex items-center gap-1 text-xs text-(--color-copper) hover:underline"
                       >
@@ -144,7 +144,7 @@ export function ModeracionTab({
                         {report.quote?.vehicle?.lot
                           ? ` · Lote ${report.quote.vehicle.lot}`
                           : ''}
-                      </Link>
+                      </IntentLink>
                     )}
                   </div>
 

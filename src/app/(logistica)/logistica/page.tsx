@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { permanentRedirect } from 'next/navigation'
 import { CheckCheck, Lock, Truck } from 'lucide-react'
 import { PageHeader, EmptyState } from '@/components/ui/ui'
@@ -204,12 +204,12 @@ function InboxEmptyState({
           }
         : {})}
       action={
-        <Link
+        <IntentLink
           href="/logistica/cadena"
           className="text-sm font-medium text-(--color-copper-ink) hover:underline"
         >
           Ver los {data.scopeTotal} de la cadena
-        </Link>
+        </IntentLink>
       }
     />
   )

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { permanentRedirect } from 'next/navigation'
 import { CheckCheck, FolderOpen, Truck } from 'lucide-react'
 import { PageHeader, EmptyState } from '@/components/ui/ui'
@@ -103,12 +103,12 @@ export default async function LogisticsFilesTasksPage({
           Si buscás un archivo concreto y no una tarea, están agrupados por
           vehículo y por tipo.
         </span>
-        <Link
+        <IntentLink
           href="/logistica/archivos/carpetas"
           className="inline-flex h-8 shrink-0 items-center rounded-lg border border-(--color-line) bg-(--color-surface-2) px-3 text-[12.5px] font-semibold text-(--color-ink-soft) transition-colors hover:bg-(--color-paper-soft)"
         >
           Ver carpetas
-        </Link>
+        </IntentLink>
       </div>
     </section>
   )

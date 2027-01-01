@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { useRouter } from 'next/navigation'
 
 /**
@@ -35,12 +35,12 @@ export function BackLink({
   }
 
   return (
-    <Link
+    <IntentLink
       href={href}
       onClick={handleClick}
       className="relative inline-flex items-center gap-1.5 text-sm text-[var(--color-ink-soft)] after:absolute after:-inset-4 after:content-[''] hover:text-[var(--color-copper)]"
     >
       <span aria-hidden>←</span> {label}
-    </Link>
+    </IntentLink>
   )
 }

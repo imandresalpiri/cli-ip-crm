@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ChevronLeft, Maximize2, Minus } from 'lucide-react'
 import { cn, initials } from '@/lib/utils'
 import { hasOpenModal } from '@/components/ui/modal'
@@ -118,14 +118,14 @@ function ChatWidgetConversation({
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">
           {conversation.display_name}
         </p>
-        <Link
+        <IntentLink
           href={`/chat?c=${conversation.id}`}
           aria-label="Abrir en página completa"
           title="Abrir en página completa"
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-(--color-ink-soft) hover:bg-(--color-surface-2)"
         >
           <Maximize2 size={14} />
-        </Link>
+        </IntentLink>
         <MinimizeButton onClick={onMinimize} />
       </div>
 

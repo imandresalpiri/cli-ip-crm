@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ExternalLink } from 'lucide-react'
 import { Drawer } from '@/components/ui/drawer'
 import { LeadFavoriteButton } from '@/features/leads/components/lead-favorite-button'
@@ -49,12 +49,12 @@ export function LeadQuickDrawer({
                 initialStruck={lead.is_struck_by_me}
               />
             </div>
-            <Link
+            <IntentLink
               href={`/leads/${lead.id}`}
               className="btn btn-copper w-full justify-center gap-2"
             >
               <ExternalLink size={14} /> Ver página completa
-            </Link>
+            </IntentLink>
           </div>
         )
       }

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { cn } from '@/lib/utils'
 import { TONE_FILL, TONE_TEXT, type Tone } from '../lib/tone'
 
@@ -63,12 +63,12 @@ export function DetailList({
                   />
                   <div className="min-w-0">
                     {row.href ? (
-                      <Link
+                      <IntentLink
                         href={row.href}
                         className="block truncate text-sm font-medium hover:text-(--color-copper-ink)"
                       >
                         {row.left}
-                      </Link>
+                      </IntentLink>
                     ) : (
                       <p className="truncate text-sm font-medium">{row.left}</p>
                     )}

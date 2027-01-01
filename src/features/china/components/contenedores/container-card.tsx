@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useMemo, useState, useTransition } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Anchor, Check, Loader2, Pencil } from 'lucide-react'
 import { toast } from 'sonner'
 import { StatePill } from '@/components/ui/ui'
@@ -303,7 +303,7 @@ export function ContainerCard({
                     </td>
                   )}
                   <td className="px-2.5 py-2">
-                    <Link
+                    <IntentLink
                       href={withReturnTo(
                         `/china/unidades/${unit.id}`,
                         returnTo,
@@ -311,7 +311,7 @@ export function ContainerCard({
                       className="font-medium text-(--color-ink) underline-offset-2 hover:text-(--color-copper) hover:underline"
                     >
                       {unit.modelLabel}
-                    </Link>
+                    </IntentLink>
                     {unit.ordinal && unit.ordinal.total > 1 && (
                       <span className="block text-[11.5px] whitespace-nowrap text-(--color-ink-faint)">
                         {describeOrdinal(unit.ordinal)}

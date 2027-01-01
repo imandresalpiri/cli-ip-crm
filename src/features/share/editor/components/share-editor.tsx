@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { useRouter } from 'next/navigation'
 import {
   AlertTriangle,
@@ -956,14 +956,14 @@ export function ShareEditor({
 
       <header className="flex shrink-0 items-center gap-1.5 border-b border-(--color-line) bg-(--color-surface) px-3 py-2 sm:gap-2 sm:px-4 sm:py-2.5">
         <div className="flex gap-1.5">
-          <Link
+          <IntentLink
             href="/cotizaciones"
             className="btn btn-link shrink-0 gap-1.5"
             title="Volver a cotizaciones"
           >
             <ArrowLeft size={15} />
             <span className="hidden sm:inline">Volver</span>
-          </Link>
+          </IntentLink>
 
           <div className="hidden h-5 w-px shrink-0 bg-(--color-line) sm:block" />
 

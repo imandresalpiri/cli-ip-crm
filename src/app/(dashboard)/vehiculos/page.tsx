@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { redirect } from 'next/navigation'
 import { Car, Trash2 } from 'lucide-react'
 import { requireProfile } from '@/features/auth/lib/auth'
@@ -91,12 +91,12 @@ export default async function VehiculosPage({
     <div className="flex flex-wrap items-center justify-between gap-2">
       <CatalogoTabs key="catalogo-tabs" active={origen} />
       {origen !== 'dealer' && (
-        <Link
+        <IntentLink
           href="/vehiculos/papelera"
           className="btn btn-ghost btn-sm gap-1.5"
         >
           <Trash2 size={14} /> Papelera
-        </Link>
+        </IntentLink>
       )}
     </div>
   )

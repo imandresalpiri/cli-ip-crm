@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowUpRight, Bell } from 'lucide-react'
 import { Card } from '@/components/ui/ui'
 import { notificationTypeLabel, relativeTime } from '@/lib/utils'
@@ -31,12 +31,12 @@ export function AdminNotificationsQueue({
         <h3 className="flex items-center gap-1.5 text-sm font-semibold text-(--color-ink-soft)">
           <Bell size={14} /> Sin leer
         </h3>
-        <Link
+        <IntentLink
           href="/notificaciones"
           className="text-xs text-(--color-ink-faint) hover:text-(--color-copper)"
         >
           Ver todas{total > notifications.length ? ` (${total})` : ''}
-        </Link>
+        </IntentLink>
       </div>
 
       {notifications.map((n) => {
@@ -69,9 +69,9 @@ export function AdminNotificationsQueue({
         )
 
         return href ? (
-          <Link key={n.id} href={href} className="block">
+          <IntentLink key={n.id} href={href} className="block">
             {body}
-          </Link>
+          </IntentLink>
         ) : (
           <div key={n.id}>{body}</div>
         )

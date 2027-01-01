@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { notFound } from 'next/navigation'
 import { RETURN_TO_PARAM, sanitizeReturnTo } from '@/lib/return-to'
 import { UnitDocumentsCard } from '@/features/china/components/ficha/documentos'
@@ -84,12 +84,12 @@ export default async function UnidadPage({
 
   return (
     <div className="min-w-0 space-y-6">
-      <Link
+      <IntentLink
         href={returnTo ?? '/china'}
         className="relative inline-flex items-center gap-1.5 text-sm text-(--color-ink-soft) after:absolute after:-inset-4 after:content-[''] hover:text-(--color-copper)"
       >
         <span aria-hidden>←</span> {returnTo ? 'Volver' : 'Unidades'}
-      </Link>
+      </IntentLink>
 
       <UnitHeader
         modelLabel={detail.modelLabel}

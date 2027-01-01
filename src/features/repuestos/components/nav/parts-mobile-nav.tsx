@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowLeft, Menu } from 'lucide-react'
 import { Drawer } from '@/components/ui/drawer'
 import { PartsNavList } from './parts-nav-list'
@@ -40,14 +40,14 @@ export function PartsMobileNav({
         side="left"
         size="sm"
       >
-        <Link
+        <IntentLink
           href="/dashboard"
           onClick={() => setOpen(false)}
           className="mb-4 flex items-center gap-1.5 text-[12.5px] text-(--color-ink-soft) transition-colors hover:text-(--color-ink)"
         >
           <ArrowLeft size={15} className="shrink-0" />
           Panel
-        </Link>
+        </IntentLink>
         <PartsNavList
           permissions={permissions}
           onNavigate={() => setOpen(false)}

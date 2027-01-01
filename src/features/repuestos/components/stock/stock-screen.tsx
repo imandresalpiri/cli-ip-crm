@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { useRouter } from 'next/navigation'
 import { Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -112,23 +112,23 @@ export function StockScreen({
                   className="border-b border-(--color-line)/60 align-top hover:bg-(--color-surface-2)"
                 >
                   <td className="px-2.5 py-2">
-                    <Link
+                    <IntentLink
                       href={`/repuestos/proyectos/${row.projectId}?item=${row.itemId}`}
                       className="font-medium text-(--color-ink) underline-offset-2 hover:text-(--color-copper) hover:underline"
                     >
                       {row.description}
-                    </Link>
+                    </IntentLink>
                     <div className="mt-1">
                       <StatePill name={row.stateName} color={row.stateColor} />
                     </div>
                   </td>
                   <td className="px-2.5 py-2">
-                    <Link
+                    <IntentLink
                       href={`/repuestos/proyectos/${row.projectId}`}
                       className="text-(--color-ink) underline-offset-2 hover:text-(--color-copper) hover:underline"
                     >
                       {row.projectLabel}
-                    </Link>
+                    </IntentLink>
                     <div className="text-[12px] text-(--color-ink-faint)">
                       Cliente: {row.clientName}
                       {row.projectClosed && ' · proyecto cerrado'}

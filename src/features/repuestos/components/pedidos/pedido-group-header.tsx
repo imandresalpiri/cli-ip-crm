@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Package, Phone, Truck, User } from 'lucide-react'
 import { describeArrival } from '../../lib/vehicle-arrival'
 import type { PedidoGroup } from '../../types'
@@ -74,12 +74,12 @@ export function PedidoGroupHeader({
             />
           )}
 
-          <Link
+          <IntentLink
             href={projectHref}
             className="text-[13px] font-semibold text-(--color-ink) underline-offset-2 hover:text-(--color-copper) hover:underline"
           >
             {vehicle.label}
-          </Link>
+          </IntentLink>
           {vehicle.lot && (
             <span className="tabular text-[11.5px] text-(--color-ink-faint)">
               Lote {vehicle.lot}

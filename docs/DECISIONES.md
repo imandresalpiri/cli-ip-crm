@@ -274,6 +274,7 @@ El historial completo está en el tag `docs-hasta-2026-12` (`git show docs-hasta
 
 ## Interfaz
 
+- **2027-01-01 · La precarga espera la intención.** Cada precarga ejecuta la ruta en el servidor y se paga: en `/vehiculos` salían 20 sólo al abrir. `IntentLink` no precarga hasta el mouse, el foco o el toque, y recuerda el destino (si el `href` cambia, vuelve a esperar). Va en menús, listados y enlaces cuyo destino aparecía entre las rutas más precargadas; los de dentro de una ficha o de configuración siguen con `next/link`, y los que ya tenían `prefetch={false}` no cambian.
 - **2026-09-08, 2026-09-16 · De mockup a tokens.** Los hex no se copian; `gray-*` y `brand-*` no conmutan en `.dark`. Texto ámbar con `--color-amber-ink` (chip: `bg-amber-50`, sin badge ámbar). El color de dato (fases, puertos, rubros) no es token y no pinta texto. Variables que lee JS van en `:root`/`.dark`, no en `@theme` (Tailwind las descarta). Áreas táctiles ≥ 44 px.
 - **2026-09-16 · Puertos y mapa.** La preferencia de país es por dispositivo (cookie); el país es texto libre (sin geometría va igual; vacío a «Sin país»); el puerto más cercano excluye no disponibles y es línea recta; la geometría sale de `pnpm gen:map-geometry` y el motor es MapLibre (terra-draw).
 - **2026-10-05 · Ni trabado mudo ni conteo que mienta.** Todo control deshabilitado dice por qué; si quien mira puede no ver todo, se dice «puede haber más» y no «todo bien». Bloqueado = `readOnly`, no `disabled` (no viaja en el FormData y vaciaría el dato). `promptText` da `null` al cancelar.

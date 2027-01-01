@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Check, CheckCheck, Bell } from 'lucide-react'
 import { relativeTime, notificationTypeLabel } from '@/lib/utils'
 import type { NotificationRow } from '@/types/database'
@@ -130,9 +130,12 @@ export function NotificationList({
           return (
             <li key={n.id}>
               {href ? (
-                <Link href={href} onClick={() => !n.is_read && readOne(n.id)}>
+                <IntentLink
+                  href={href}
+                  onClick={() => !n.is_read && readOne(n.id)}
+                >
                   {inner}
-                </Link>
+                </IntentLink>
               ) : (
                 inner
               )}

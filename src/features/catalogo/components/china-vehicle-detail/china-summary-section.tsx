@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { AccordionSection } from '@/components/ui/accordion-section'
 import { fmtDateTime } from '@/lib/dates'
 import { FactList } from '@/features/catalogo/components/vehicle-detail/fact-list'
@@ -87,13 +87,13 @@ export function ChinaSummarySection({
       ? [
           [
             'Categoría',
-            <Link
+            <IntentLink
               key="categoria"
               href={`/vehiculos?origen=china&categoria=${category.id}`}
               className="text-(--color-copper-ink) hover:underline"
             >
               {category.name}
-            </Link>,
+            </IntentLink>,
           ] as [string, React.ReactNode],
         ]
       : []),

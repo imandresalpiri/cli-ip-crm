@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ExternalLink, Loader2 } from 'lucide-react'
 import { PhotoSwipeViewer } from '@/components/ui/photo-swipe-viewer'
 import { VehicleQuickDrawerBody } from '@/features/vehiculos/components/vehicle-list/vehicle-quick-drawer'
@@ -57,12 +57,12 @@ export function VehicleTab({
   ) : null
 
   const detailFooter = detailVehicle ? (
-    <Link
+    <IntentLink
       href={`/vehiculos/usa/${detailVehicle.id}`}
       className="btn btn-primary w-full justify-center gap-2"
     >
       <ExternalLink size={13} /> Ver página completa
-    </Link>
+    </IntentLink>
   ) : undefined
 
   return (

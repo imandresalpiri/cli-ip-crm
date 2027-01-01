@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { permanentRedirect } from 'next/navigation'
 import { FileStack, Search } from 'lucide-react'
 import { EmptyState } from '@/components/ui/ui'
@@ -164,9 +164,9 @@ export default async function DeclaracionesPage({
           ))}
           {remaining > 0 && (
             <div className="flex justify-center">
-              <Link href={nextHref} className="btn btn-secondary btn-sm">
+              <IntentLink href={nextHref} className="btn btn-secondary btn-sm">
                 Ver {Math.min(remaining, CUSTOMS_PAGE_SIZE)} más
-              </Link>
+              </IntentLink>
             </div>
           )}
         </>
@@ -174,14 +174,14 @@ export default async function DeclaracionesPage({
 
       {page.finished > 0 && (
         <div className="flex justify-center">
-          <Link
+          <IntentLink
             href={buildFinishedHref(sp, !includeFinished)}
             className="text-[12.5px] font-medium text-(--color-copper-ink) hover:underline"
           >
             {includeFinished
               ? 'Ocultar las terminadas'
               : `Ver ${page.finished === 1 ? 'la terminada' : `las ${page.finished} terminadas`}`}
-          </Link>
+          </IntentLink>
         </div>
       )}
     </section>
@@ -280,12 +280,12 @@ function DeclaracionesEmptyState({
         {...(canManageContacts
           ? {
               action: (
-                <Link
+                <IntentLink
                   href="/configuracion/contactos"
                   className="text-sm font-medium text-(--color-copper-ink) hover:underline"
                 >
                   Administrar navieras
-                </Link>
+                </IntentLink>
               ),
             }
           : {})}

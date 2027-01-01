@@ -12,7 +12,7 @@ import {
 import { getQuoteProjectContext } from '@/features/repuestos/queries/quote-project'
 import { getQuoteWarehouseOptions } from '@/features/repuestos/queries/quote-warehouse'
 import { getEffectivePermissions } from '@/features/auth/lib/permissions'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 
 export const dynamic = 'force-dynamic'
 
@@ -71,12 +71,12 @@ export default async function NuevaCotizacionPage({
           El proyecto «{project.vehicle.label}» está cerrado: reabrilo antes de
           cotizar.
         </p>
-        <Link
+        <IntentLink
           href={returnTo ?? `/repuestos/proyectos/${project.id}`}
           className="text-sm text-(--color-ink-soft) hover:text-(--color-copper)"
         >
           Volver
-        </Link>
+        </IntentLink>
       </div>
     )
   }

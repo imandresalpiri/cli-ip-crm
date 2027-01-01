@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useConfirm } from '@/components/ui/use-confirm'
@@ -221,7 +221,7 @@ export function EntityVehiclesPanel({
                   />
                 )}
 
-                <Link
+                <IntentLink
                   href={`/vehiculos/usa/${row.vehicleId}`}
                   className="min-w-0 hover:underline"
                 >
@@ -232,7 +232,7 @@ export function EntityVehiclesPanel({
                     {row.lot}
                     {meta?.detail ? ` · ${meta.detail}` : ''}
                   </span>
-                </Link>
+                </IntentLink>
 
                 <div className="flex min-w-0 items-center gap-2">
                   <span

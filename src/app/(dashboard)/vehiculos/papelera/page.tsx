@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Trash2 } from 'lucide-react'
 import { requireProfile } from '@/features/auth/lib/auth'
 import { getPerspective } from '@/lib/layout/perspective'
@@ -32,9 +32,9 @@ export default async function PapeleraPage() {
         title="Papelera"
         subtitle="Lo que se manda a la papelera se puede restaurar durante 30 días, con sus fotos y archivos intactos. Pasado ese plazo se purga."
         action={
-          <Link href="/vehiculos" className="btn btn-ghost btn-sm">
+          <IntentLink href="/vehiculos" className="btn btn-ghost btn-sm">
             Volver al inventario
-          </Link>
+          </IntentLink>
         }
       />
       {canManage && <BulkCandidatesSection />}

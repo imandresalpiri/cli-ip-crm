@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { StatePill } from '@/components/ui/ui'
 import { fmtDate } from '@/lib/dates'
 import { useCurrentReturnTo } from '@/hooks/use-return-to'
@@ -97,12 +97,12 @@ export function UnitsSheet({
                     </td>
                   )}
                   <td className={`${CELL} min-w-40`}>
-                    <Link
+                    <IntentLink
                       href={withReturnTo(`/china/unidades/${u.id}`, returnTo)}
                       className="font-medium text-(--color-ink) hover:text-(--color-copper-ink) hover:underline"
                     >
                       {u.modelLabel}
-                    </Link>
+                    </IntentLink>
                     {u.ordinal && u.ordinal.total > 1 && (
                       <span className="block text-[11.5px] whitespace-nowrap text-(--color-ink-faint)">
                         {describeOrdinal(u.ordinal)}

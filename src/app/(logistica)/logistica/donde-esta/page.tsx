@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Lock, Search } from 'lucide-react'
 import { EmptyState, PageHeader } from '@/components/ui/ui'
 import {
@@ -66,7 +66,7 @@ export default async function DondeEstaPage({
             <ul className="divide-y divide-(--color-line) overflow-hidden rounded-2xl border border-(--color-line) bg-(--color-card-bg)">
               {data.matches.map((v) => (
                 <li key={v.id}>
-                  <Link
+                  <IntentLink
                     href={`/logistica/donde-esta?q=${encodeURIComponent(v.lot)}`}
                     className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-(--color-surface-2)"
                   >
@@ -76,7 +76,7 @@ export default async function DondeEstaPage({
                     <span className="tabular shrink-0 text-xs text-(--color-ink-faint)">
                       {v.lot}
                     </span>
-                  </Link>
+                  </IntentLink>
                 </li>
               ))}
             </ul>

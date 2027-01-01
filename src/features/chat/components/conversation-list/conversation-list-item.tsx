@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { CalendarDays, CheckSquare } from 'lucide-react'
 import { cn, initials } from '@/lib/utils'
 import { relativeTime } from '@/lib/dates'
@@ -59,7 +59,7 @@ export function ConversationListItem({
   const unread = conversation.unread_count
 
   return (
-    <Link
+    <IntentLink
       href={`/chat?c=${conversation.id}`}
       className={cn(
         'relative flex items-center gap-3 rounded-lg px-2.5 py-2.5 transition-colors hover:bg-(--color-surface-2)',
@@ -116,6 +116,6 @@ export function ConversationListItem({
           )}
         </span>
       </span>
-    </Link>
+    </IntentLink>
   )
 }

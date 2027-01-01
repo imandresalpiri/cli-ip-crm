@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowUpRight, type LucideIcon } from 'lucide-react'
 
 export type SectionCardTone = 'copper' | 'pine' | 'rust' | 'neutral'
@@ -28,7 +28,7 @@ export function SectionCard({
   tone: SectionCardTone
 }) {
   return (
-    <Link
+    <IntentLink
       href={route}
       className="card flex flex-col items-start p-5 text-left transition hover:border-(--color-copper)"
     >
@@ -62,6 +62,6 @@ export function SectionCard({
           {route}
         </span>
       </div>
-    </Link>
+    </IntentLink>
   )
 }

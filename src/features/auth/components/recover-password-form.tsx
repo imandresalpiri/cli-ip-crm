@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { CheckCircle2, Mail } from 'lucide-react'
 import { requestPasswordRecovery } from '@/features/auth/actions/request-recovery'
 import {
@@ -111,12 +111,12 @@ export function RecoverPasswordForm({
       </AuthSubmitButton>
 
       <p className="text-center text-sm">
-        <Link
+        <IntentLink
           href="/auth/login"
           className="text-(--color-ink-soft) hover:underline"
         >
           Volver al inicio de sesión
-        </Link>
+        </IntentLink>
       </p>
     </form>
   )

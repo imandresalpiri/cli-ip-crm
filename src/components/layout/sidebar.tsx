@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { visibleNav, liveNav, isNavItemActive } from '@/lib/layout/nav'
 import { CollapsedTooltip } from '@/components/layout/collapsed-tooltip'
@@ -47,7 +47,7 @@ export function Sidebar({
     >
       {!collapsed && (
         <div className="flex px-5 py-8">
-          <Link href="/dashboard">
+          <IntentLink href="/dashboard">
             <Image
               className="mx-auto block dark:hidden"
               src="/img/logo-text.png"
@@ -62,13 +62,13 @@ export function Sidebar({
               width={150}
               height={38}
             />
-          </Link>
+          </IntentLink>
         </div>
       )}
 
       {collapsed && (
         <div className="flex px-5 py-8">
-          <Link href="/dashboard">
+          <IntentLink href="/dashboard">
             <Image
               className="mx-auto block dark:hidden h-[40.422px] object-cover"
               src="/img/logo_ip.png"
@@ -83,7 +83,7 @@ export function Sidebar({
               width={150}
               height={40}
             />
-          </Link>
+          </IntentLink>
         </div>
       )}
 
@@ -118,22 +118,22 @@ export function Sidebar({
         {collapsed ? (
           <CollapsedTooltip label="Nueva cotización">
             {(handlers) => (
-              <Link
+              <IntentLink
                 href="/cotizaciones/nuevo"
                 className="btn btn-primary mb-6 w-full justify-center px-0"
                 {...handlers}
               >
                 <Plus size={16} />
-              </Link>
+              </IntentLink>
             )}
           </CollapsedTooltip>
         ) : (
-          <Link
+          <IntentLink
             href="/cotizaciones/nuevo"
             className="btn btn-primary w-full mb-6"
           >
             <Plus size={16} /> Nueva cotización
-          </Link>
+          </IntentLink>
         )}
 
         {sections.map((section, index) => (
@@ -185,7 +185,7 @@ export function Sidebar({
                         }
                       >
                         {(handlers) => (
-                          <Link
+                          <IntentLink
                             href={item.href}
                             className={linkClassName}
                             {...handlers}
@@ -200,11 +200,11 @@ export function Sidebar({
                                 />
                               )}
                             </span>
-                          </Link>
+                          </IntentLink>
                         )}
                       </CollapsedTooltip>
                     ) : (
-                      <Link href={item.href} className={linkClassName}>
+                      <IntentLink href={item.href} className={linkClassName}>
                         <item.icon size={20} className="shrink-0" />
                         {item.label}
                         {badge > 0 && (
@@ -212,7 +212,7 @@ export function Sidebar({
                             {badge > 9 ? '9+' : badge}
                           </span>
                         )}
-                      </Link>
+                      </IntentLink>
                     )}
                   </li>
                 )

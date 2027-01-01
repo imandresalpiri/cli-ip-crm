@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { FileText, Pencil, Plus } from 'lucide-react'
 import { Card } from '@/components/ui/ui'
 import { useUrlState } from '@/hooks/use-url-state'
@@ -85,9 +85,9 @@ export function QuoteHistoryCard({
             </span>
           )}
         </h2>
-        <Link href={newQuoteHref} className="btn btn-primary btn-sm">
+        <IntentLink href={newQuoteHref} className="btn btn-primary btn-sm">
           <Plus size={13} /> Nueva cotización
-        </Link>
+        </IntentLink>
       </div>
       {quoteHistory.length > 0 ? (
         <ul className="space-y-2">
@@ -143,7 +143,7 @@ export function QuoteHistoryCard({
                 </button>
 
                 {canEdit && (
-                  <Link
+                  <IntentLink
                     href={withReturnTo(
                       `/cotizaciones/nuevo?${prefillParams.toString()}`,
                       returnTo,
@@ -152,7 +152,7 @@ export function QuoteHistoryCard({
                     className="btn btn-secondary btn-sm shrink-0"
                   >
                     <Pencil size={13} />
-                  </Link>
+                  </IntentLink>
                 )}
               </li>
             )

@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 
 interface LogoProps {
   href?: string
@@ -8,7 +8,7 @@ interface LogoProps {
 
 export function Logo({ href = '/', className }: LogoProps) {
   return (
-    <Link href={href} className="flex items-center">
+    <IntentLink href={href} className="flex items-center">
       <Image
         className={`block dark:hidden ${className ?? ''}`}
         src="/img/logo-text.png"
@@ -25,6 +25,6 @@ export function Logo({ href = '/', className }: LogoProps) {
         height={38}
         priority
       />
-    </Link>
+    </IntentLink>
   )
 }

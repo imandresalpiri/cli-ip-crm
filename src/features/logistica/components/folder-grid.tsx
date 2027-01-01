@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Folder } from 'lucide-react'
 
 export interface FolderGridItem {
@@ -35,7 +35,7 @@ export function FolderGrid({ items }: { items: FolderGridItem[] }) {
             : null)
 
         return (
-          <Link
+          <IntentLink
             key={item.href}
             href={item.href}
             className="card flex items-center gap-3 p-4 hover:border-(--color-copper)"
@@ -57,7 +57,7 @@ export function FolderGrid({ items }: { items: FolderGridItem[] }) {
                 <p className="text-xs text-(--color-ink-faint)">{caption}</p>
               )}
             </div>
-          </Link>
+          </IntentLink>
         )
       })}
     </div>

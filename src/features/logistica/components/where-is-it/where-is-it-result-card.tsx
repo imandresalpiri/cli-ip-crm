@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowRight, FileStack, Lock, Ship } from 'lucide-react'
 import { Card, StatePill } from '@/components/ui/ui'
 import { DocumentsProgressMeter } from '@/components/ui/documents-progress-meter'
@@ -57,12 +57,12 @@ export function WhereIsItResultCard({ answer }: { answer: WhereIsItAnswer }) {
               {belongsTo.shipment ? (
                 <span className="tabular inline-flex items-center gap-1.5 text-sm">
                   <Ship size={14} className="text-(--color-copper)" />
-                  <Link
+                  <IntentLink
                     href={belongsTo.shipment.href}
                     className="font-medium text-(--color-copper-ink) hover:underline"
                   >
                     {belongsTo.shipment.label}
-                  </Link>
+                  </IntentLink>
                   {eta ? (
                     <span className="text-(--color-ink-faint)">
                       · llega el {fmtDate(eta)}
@@ -73,12 +73,12 @@ export function WhereIsItResultCard({ answer }: { answer: WhereIsItAnswer }) {
               {belongsTo.declaration ? (
                 <span className="tabular inline-flex items-center gap-1.5 text-sm">
                   <FileStack size={14} className="text-(--color-copper)" />
-                  <Link
+                  <IntentLink
                     href={belongsTo.declaration.href}
                     className="font-medium text-(--color-copper-ink) hover:underline"
                   >
                     {belongsTo.declaration.label}
-                  </Link>
+                  </IntentLink>
                 </span>
               ) : null}
             </div>
@@ -121,12 +121,12 @@ export function WhereIsItResultCard({ answer }: { answer: WhereIsItAnswer }) {
       </dl>
 
       <div className="flex justify-end border-t border-(--color-line) bg-(--color-paper-soft) px-5 py-3">
-        <Link
+        <IntentLink
           href={`/logistica/vehiculo/${vehicle.id}`}
           className="btn btn-copper btn-sm"
         >
           Abrir el vehículo
-        </Link>
+        </IntentLink>
       </div>
     </Card>
   )

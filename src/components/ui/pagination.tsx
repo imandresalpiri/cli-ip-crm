@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 interface PaginationBarProps {
@@ -55,9 +55,9 @@ export function PaginationBar({
       </p>
       <div className="flex items-center gap-2">
         {hasPrev ? (
-          <Link href={buildUrl(page - 1)} className={activeCls}>
+          <IntentLink href={buildUrl(page - 1)} className={activeCls}>
             <ChevronLeft size={14} />
-          </Link>
+          </IntentLink>
         ) : (
           <span className={disabledCls}>
             <ChevronLeft size={14} />
@@ -67,9 +67,9 @@ export function PaginationBar({
           {page} / {totalPages}
         </span>
         {hasNext ? (
-          <Link href={buildUrl(page + 1)} className={activeCls}>
+          <IntentLink href={buildUrl(page + 1)} className={activeCls}>
             <ChevronRight size={14} />
-          </Link>
+          </IntentLink>
         ) : (
           <span className={disabledCls}>
             <ChevronRight size={14} />

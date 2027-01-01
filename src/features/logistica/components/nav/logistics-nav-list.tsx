@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { usePathname } from 'next/navigation'
 import { navLinkClass } from '@/components/layout/nav-link-class'
 import {
@@ -83,7 +83,7 @@ function NavItem({
 
   return (
     <li>
-      <Link
+      <IntentLink
         href={item.href}
         {...(onNavigate ? { onClick: onNavigate } : {})}
         aria-current={active ? 'page' : undefined}
@@ -96,7 +96,7 @@ function NavItem({
         {showBadge ? (
           <NavBadge value={value} variant={variant} urgent={urgent} />
         ) : null}
-      </Link>
+      </IntentLink>
     </li>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { FileStack, Ship } from 'lucide-react'
 import { DocumentsProgressMeter } from '@/components/ui/documents-progress-meter'
 import {
@@ -99,13 +99,13 @@ export function ChainTable({
               return (
                 <TableRow key={row.id}>
                   <TableCell truncate>
-                    <Link
+                    <IntentLink
                       href={`/logistica/vehiculo/${row.id}`}
                       className={`block truncate text-[13.5px] font-semibold hover:underline ${visitedTitleClass(isVisited)}`}
                     >
                       {isVisited ? <VisitedDot /> : null}
                       {row.name}
-                    </Link>
+                    </IntentLink>
                     <span className="tabular block text-[11.5px] text-(--color-ink-faint)">
                       {row.lot}
                     </span>
@@ -147,7 +147,7 @@ export function ChainTable({
                     {belongsTo.shipment || belongsTo.declaration ? (
                       <div className="space-y-0.5">
                         {belongsTo.shipment ? (
-                          <Link
+                          <IntentLink
                             href={belongsTo.shipment.href}
                             title={`Embarque ${belongsTo.shipment.label}`}
                             className="flex items-center gap-1.5 text-xs text-(--color-copper-ink) hover:underline"
@@ -156,10 +156,10 @@ export function ChainTable({
                             <span className="tabular truncate">
                               {belongsTo.shipment.label}
                             </span>
-                          </Link>
+                          </IntentLink>
                         ) : null}
                         {belongsTo.declaration ? (
-                          <Link
+                          <IntentLink
                             href={belongsTo.declaration.href}
                             title={`Declaración ${belongsTo.declaration.label}`}
                             className="flex items-center gap-1.5 text-xs text-(--color-copper-ink) hover:underline"
@@ -172,7 +172,7 @@ export function ChainTable({
                             <span className="tabular truncate">
                               {belongsTo.declaration.label}
                             </span>
-                          </Link>
+                          </IntentLink>
                         ) : null}
                       </div>
                     ) : (

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Plus, FileText, X } from 'lucide-react'
 import { requireProfile } from '@/features/auth/lib/auth'
 import { getPerspective } from '@/lib/layout/perspective'
@@ -101,9 +101,9 @@ export default async function CotizacionesPage({
         title="Cotizaciones"
         subtitle={'Todas las cotizaciones del sistema.'}
         action={
-          <Link href="/cotizaciones/nuevo" className="btn btn-copper">
+          <IntentLink href="/cotizaciones/nuevo" className="btn btn-copper">
             <Plus size={15} /> Nueva cotización
-          </Link>
+          </IntentLink>
         }
       />
 
@@ -126,13 +126,13 @@ export default async function CotizacionesPage({
                     </span>
                   )}
                 </span>
-                <Link
+                <IntentLink
                   href="/cotizaciones"
                   className="ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-(--color-ink-faint) hover:bg-(--color-surface-2)"
                 >
                   <X size={12} />
                   Quitar filtro
-                </Link>
+                </IntentLink>
               </div>
             )}
 
@@ -195,12 +195,12 @@ export default async function CotizacionesPage({
             }
             action={
               !lq ? (
-                <Link
+                <IntentLink
                   href="/cotizaciones/nuevo"
                   className="btn btn-copper btn-sm"
                 >
                   <Plus size={15} /> Nueva cotización
-                </Link>
+                </IntentLink>
               ) : undefined
             }
           />

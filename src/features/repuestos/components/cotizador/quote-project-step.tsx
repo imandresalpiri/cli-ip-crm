@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { useRouter } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { Card } from '@/components/ui/ui'
@@ -76,12 +76,12 @@ export function QuoteProjectStep({
               Crear proyectos pide el permiso de editar repuestos.
             </span>
           )}
-          <Link
+          <IntentLink
             href={returnTo ?? '/repuestos'}
             className="text-sm text-(--color-ink-soft) hover:text-(--color-copper)"
           >
             Cancelar
-          </Link>
+          </IntentLink>
         </div>
       </div>
 
