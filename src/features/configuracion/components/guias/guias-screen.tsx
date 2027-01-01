@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { AlertTriangle, BookOpen, FolderOpen, Plus } from 'lucide-react'
 import { EmptyState, PageHeader } from '@/components/ui/ui'
 import { useConfirm } from '@/components/ui/use-confirm'
@@ -127,17 +127,17 @@ export function GuiasScreen({ data }: { data: WebArticlesData }) {
         subtitle="Guías del sitio público (public.web_articles). Publicar exige que el dueño haya validado el texto."
         action={
           <>
-            <Link
+            <IntentLink
               href="/configuracion/sitio-web/guias/categorias"
               className="btn btn-ghost btn-sm"
             >
               <FolderOpen size={14} />
               Categorías
-            </Link>
-            <Link href={newArticleHref} className="btn btn-copper btn-sm">
+            </IntentLink>
+            <IntentLink href={newArticleHref} className="btn btn-copper btn-sm">
               <Plus size={14} />
               Nueva guía
-            </Link>
+            </IntentLink>
           </>
         }
       />
@@ -170,10 +170,10 @@ export function GuiasScreen({ data }: { data: WebArticlesData }) {
           title="Todavía no hay guías cargadas"
           description="Creá la primera guía del sitio."
           action={
-            <Link href={newArticleHref} className="btn btn-copper btn-sm">
+            <IntentLink href={newArticleHref} className="btn btn-copper btn-sm">
               <Plus size={14} />
               Nueva guía
-            </Link>
+            </IntentLink>
           }
         />
       ) : (

@@ -1,6 +1,6 @@
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import Image from 'next/image'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { redirect } from 'next/navigation'
 import { authLinkRedirectFromRoot } from '@/features/auth/lib/invitation'
 
@@ -74,12 +74,12 @@ export default async function HomePage({
         </div>
 
         {/* CTA */}
-        <Link
+        <IntentLink
           href="/auth/login"
           className="btn btn-copper w-full py-2.5 text-sm"
         >
           Entrar al sistema
-        </Link>
+        </IntentLink>
       </div>
 
       {/* Footer */}

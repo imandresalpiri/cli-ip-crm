@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { fmtDate } from '@/lib/dates'
 import { formatMoney } from '../../lib/item-format'
 import type { PedidoColumn } from '../../lib/pedidos-columns'
@@ -52,12 +52,12 @@ export function PedidoCell({
     case 'text': {
       const text =
         column.key === 'description' && openHref ? (
-          <Link
+          <IntentLink
             href={openHref}
             className="font-medium text-(--color-ink) underline-offset-2 hover:text-(--color-copper) hover:underline"
           >
             {String(value)}
-          </Link>
+          </IntentLink>
         ) : (
           <span>{String(value)}</span>
         )

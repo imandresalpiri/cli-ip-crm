@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowRight, ListChecks, Workflow } from 'lucide-react'
 import { PARTS_CATALOGS } from '../../lib/parts-catalogs'
 import type { PartsPermissions } from '../../types'
@@ -48,20 +48,20 @@ export function PedidosEmptyState({
             ya tienen valores.
           </p>
           {permissions.canWriteCatalog ? (
-            <Link
+            <IntentLink
               href="/repuestos/catalogos"
               className="btn btn-copper btn-sm mt-auto self-start"
             >
               {catalogsDone ? 'Revisar los catálogos' : 'Cargar los catálogos'}{' '}
               <ArrowRight size={13} />
-            </Link>
+            </IntentLink>
           ) : (
-            <Link
+            <IntentLink
               href="/repuestos/catalogos"
               className="mt-auto inline-flex items-center gap-1 self-start text-[12.5px] font-medium text-(--color-copper-ink)"
             >
               Ver los catálogos <ArrowRight size={13} />
-            </Link>
+            </IntentLink>
           )}
         </li>
 
@@ -74,12 +74,12 @@ export function PedidosEmptyState({
             que se entrega, y qué hace falta para pasar de una a otra.
           </p>
           {permissions.canConfigureFlow ? (
-            <Link
+            <IntentLink
               href="/configuracion/flujos?flujo=repuestos"
               className="btn btn-copper btn-sm mt-auto self-start"
             >
               Armar el flujo <ArrowRight size={13} />
-            </Link>
+            </IntentLink>
           ) : (
             <p className="m-0 mt-auto text-[12px] text-(--color-ink-faint)">
               Lo arma el dueño o un administrador.

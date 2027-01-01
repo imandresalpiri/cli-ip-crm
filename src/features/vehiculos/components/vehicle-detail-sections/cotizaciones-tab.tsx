@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Loader2, MoreVertical, Plus, User } from 'lucide-react'
 import { ListSearch } from '@/components/ui/list-search'
 import { SimplePagination } from '@/components/ui/simple-pagination'
@@ -142,12 +142,12 @@ export function CotizacionesTab({
       {link.column === 'vehicle_id' && (
         // Sin `onClick` que cierre el drawer que la contiene: escribir la URL con nuqs en el mismo clic pisa la
         // navegación pendiente del `Link` (`docs/DECISIONES.md`, 2026-11-05). La navegación lo desmonta sola.
-        <Link
+        <IntentLink
           href={newQuoteHref(link.vehicle, returnTo)}
           className="btn btn-primary btn-sm w-full justify-center gap-1"
         >
           <Plus size={13} /> Nueva cotización
-        </Link>
+        </IntentLink>
       )}
 
       <ListSearch

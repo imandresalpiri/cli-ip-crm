@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { StatePill } from '@/components/ui/ui'
 import { fmtDate } from '@/lib/dates'
 import { describeOrdinal } from '../../lib/unit-ordinal'
@@ -41,12 +41,12 @@ export function UnitHeader({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h1 className="m-0 text-xl font-semibold text-(--color-ink)">
           {catalogVehicleId ? (
-            <Link
+            <IntentLink
               href={`/vehiculos/china/${catalogVehicleId}`}
               className="hover:text-(--color-copper-ink) hover:underline"
             >
               {modelLabel}
-            </Link>
+            </IntentLink>
           ) : (
             modelLabel
           )}
@@ -86,12 +86,12 @@ export function UnitHeader({
           <div className="flex gap-2">
             <dt className="text-(--color-ink-faint)">Cotización</dt>
             <dd className="m-0">
-              <Link
+              <IntentLink
                 href={`/cotizaciones?quote=${quoteId}`}
                 className="font-medium text-(--color-copper-ink) hover:underline"
               >
                 Ver la venta
-              </Link>
+              </IntentLink>
             </dd>
           </div>
         )}

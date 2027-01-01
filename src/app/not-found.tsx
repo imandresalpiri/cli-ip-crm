@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 
 export default function NotFound() {
@@ -42,9 +42,9 @@ export default function NotFound() {
           La página que buscas no existe o fue movida a otra dirección.
         </p>
 
-        <Link href="/dashboard" className="btn btn-primary mt-8">
+        <IntentLink href="/dashboard" className="btn btn-primary mt-8">
           Volver al inicio
-        </Link>
+        </IntentLink>
       </div>
 
       <p className="absolute bottom-6 left-1/2 -translate-x-1/2 text-sm text-(--color-ink-faint)">

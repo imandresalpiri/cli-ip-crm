@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Car, Ship, Building2, Handshake } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -40,7 +40,7 @@ export function CatalogoTabs({ active }: { active: CatalogOrigin }) {
           params.set('q', q)
         }
         return (
-          <Link
+          <IntentLink
             key={origin}
             href={`${pathname}?${params.toString()}`}
             role="tab"
@@ -53,7 +53,7 @@ export function CatalogoTabs({ active }: { active: CatalogOrigin }) {
             )}
           >
             <Icon size={15} /> {label}
-          </Link>
+          </IntentLink>
         )
       })}
     </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ChevronLeft, ChevronRight, Loader2, MailCheck } from 'lucide-react'
 import { useConfirm } from '@/components/ui/use-confirm'
 import { relativeTime } from '@/lib/dates'
@@ -173,22 +173,22 @@ export function PendingInvitations({
           </span>
           <span className="flex gap-2">
             {data.page > 1 ? (
-              <Link
+              <IntentLink
                 href={pageHref(data.page - 1)}
                 scroll={false}
                 className="btn btn-ghost btn-sm"
               >
                 <ChevronLeft size={14} /> Anteriores
-              </Link>
+              </IntentLink>
             ) : null}
             {data.page < lastPage ? (
-              <Link
+              <IntentLink
                 href={pageHref(data.page + 1)}
                 scroll={false}
                 className="btn btn-ghost btn-sm"
               >
                 Siguientes <ChevronRight size={14} />
-              </Link>
+              </IntentLink>
             ) : null}
           </span>
         </nav>

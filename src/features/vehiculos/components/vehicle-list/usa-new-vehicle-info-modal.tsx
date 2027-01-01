@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { FileText } from 'lucide-react'
 import { useUrlState } from '@/hooks/use-url-state'
 import { Modal } from '@/components/ui/modal'
@@ -36,12 +36,12 @@ export function UsaNewVehicleInfoModal({
         </p>
 
         {quoteReady ? (
-          <Link
+          <IntentLink
             href={USA_VEHICLE_CTA_HREF}
             className="btn btn-primary w-full justify-center gap-2"
           >
             <FileText size={13} /> Ir al cotizador
-          </Link>
+          </IntentLink>
         ) : (
           <div className="space-y-1.5">
             <button

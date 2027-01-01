@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowUpRight, Truck } from 'lucide-react'
 import { EmptyState, StatePill } from '@/components/ui/ui'
 import { DataTable, type Column } from '@/components/ui/table'
@@ -50,12 +50,12 @@ export function AdminAlertsTable({
       header: 'Objeto',
       cell: (row) => (
         <div className="min-w-0">
-          <Link
+          <IntentLink
             href={vehicleHref(row.vehicleId)}
             className="block truncate font-medium hover:text-(--color-copper)"
           >
             {row.name}
-          </Link>
+          </IntentLink>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <span className="badge">Lote {row.lot}</span>
             <StatePill name={row.stateName} color={row.stateColor} />
@@ -113,12 +113,12 @@ export function AdminAlertsTable({
       header: '',
       nowrap: true,
       cell: (row) => (
-        <Link
+        <IntentLink
           href={vehicleHref(row.vehicleId)}
           className="btn btn-sm btn-ghost gap-1"
         >
           Abrir <ArrowUpRight size={13} />
-        </Link>
+        </IntentLink>
       ),
     },
   ]
@@ -160,9 +160,9 @@ export function AdminAlertsTable({
               <p className="text-center text-xs text-(--color-ink-faint)">
                 Hay más vehículos en fase logística de los que se revisaron acá
                 —{' '}
-                <Link href="/logistica" className="underline">
+                <IntentLink href="/logistica" className="underline">
                   ver el tablero completo
-                </Link>
+                </IntentLink>
                 .
               </p>
             )}

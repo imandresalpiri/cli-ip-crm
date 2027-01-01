@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { type Column } from '@/components/ui/table'
 import { fmtDate, fmtUsd } from '@/lib/utils'
 import { vehicleHref } from '@/features/dashboard/lib/admin-alert-display'
@@ -55,12 +55,12 @@ export const MARGIN_COLUMNS: Column<ClosedSaleMargin>[] = [
     header: 'Vehículo',
     cell: (row) => (
       <div className="min-w-0">
-        <Link
+        <IntentLink
           href={vehicleHref(row.vehicleId)}
           className="block truncate font-medium hover:text-(--color-copper)"
         >
           {row.vehicleName}
-        </Link>
+        </IntentLink>
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <span className="badge">Lote {row.lot}</span>
           <span className="text-xs text-(--color-ink-faint)">

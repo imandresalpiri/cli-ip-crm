@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { toast } from 'sonner'
 import { ExternalLink, Loader2, Plus, UserRound, X } from 'lucide-react'
 import { ListSearch } from '@/components/ui/list-search'
@@ -142,12 +142,12 @@ export function QuoteClientTab({
   ) : null
 
   const detailFooter = detailLead ? (
-    <Link
+    <IntentLink
       href={`/leads/${detailLead.id}`}
       className="btn btn-copper w-full justify-center gap-2"
     >
       <ExternalLink size={14} /> Ver página completa
-    </Link>
+    </IntentLink>
   ) : undefined
 
   const list = (

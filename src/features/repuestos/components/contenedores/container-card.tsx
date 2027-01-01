@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useMemo, useState, useTransition } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Anchor, Check, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { StatePill } from '@/components/ui/ui'
@@ -247,12 +247,12 @@ export function ContainerCard({
                     </td>
                   )}
                   <td className="px-2.5 py-2">
-                    <Link
+                    <IntentLink
                       href={`/repuestos/proyectos/${item.projectId}?item=${item.id}`}
                       className="font-medium text-(--color-ink) underline-offset-2 hover:text-(--color-copper) hover:underline"
                     >
                       {item.description}
-                    </Link>
+                    </IntentLink>
                     {item.surplus && (
                       <span className="badge ml-1.5" title="Está en stock">
                         Stock
@@ -278,12 +278,12 @@ export function ContainerCard({
                     )}
                   </td>
                   <td className="px-2.5 py-2">
-                    <Link
+                    <IntentLink
                       href={`/repuestos/proyectos/${item.projectId}`}
                       className="text-(--color-ink) underline-offset-2 hover:text-(--color-copper) hover:underline"
                     >
                       {item.projectLabel}
-                    </Link>
+                    </IntentLink>
                     <div className="text-[12px] text-(--color-ink-faint)">
                       Cliente: {item.clientName}
                     </div>

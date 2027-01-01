@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import {
   BadgeCheck,
   Car,
@@ -244,12 +244,12 @@ export default async function OfficeVehicleDetailPage({
                   }
                 >
                   {reservedLeadName ? (
-                    <Link
+                    <IntentLink
                       href={`/leads/${vehicle.reserved_for_lead_id}`}
                       className="text-sm text-(--color-copper-ink) hover:underline"
                     >
                       {reservedLeadName}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     <p className="text-sm text-(--color-ink-faint)">
                       Reservado
@@ -287,12 +287,12 @@ export default async function OfficeVehicleDetailPage({
                       </div>
                     )}
                     {soldInfo ? (
-                      <Link
+                      <IntentLink
                         href={`/cotizaciones?quote=${soldInfo.quoteId}`}
                         className="block text-(--color-copper-ink) hover:underline"
                       >
                         Ver la cotización final
-                      </Link>
+                      </IntentLink>
                     ) : (
                       status === 'sold' && (
                         <p className="text-xs text-(--color-ink-faint)">
@@ -318,12 +318,12 @@ export default async function OfficeVehicleDetailPage({
                   icon={<Car size={15} className="text-(--color-copper)" />}
                 >
                   {sourceVehicle ? (
-                    <Link
+                    <IntentLink
                       href={`/vehiculos/usa/${sourceVehicle.id}`}
                       className="text-sm text-(--color-copper-ink) hover:underline"
                     >
                       {sourceVehicle.name} · Lote {sourceVehicle.lot}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     <p className="text-sm text-(--color-ink-faint)">
                       Vehículo de origen

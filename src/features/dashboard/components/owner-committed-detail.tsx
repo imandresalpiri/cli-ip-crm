@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { useMemo, useState } from 'react'
 import { Wallet } from 'lucide-react'
 import { ListSearch } from '@/components/ui/list-search'
@@ -22,12 +22,12 @@ const COLUMNS: Column<CommittedVehicleRow>[] = [
     header: 'Vehículo',
     cell: (row) => (
       <div className="min-w-0">
-        <Link
+        <IntentLink
           href={vehicleHref(row.vehicleId)}
           className="block truncate font-medium hover:text-(--color-copper)"
         >
           {row.name}
-        </Link>
+        </IntentLink>
         <span className="badge mt-1 inline-block">Lote {row.lot}</span>
       </div>
     ),

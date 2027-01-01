@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { toast } from 'sonner'
 import { ArrowRight, Braces, Copy } from 'lucide-react'
 import { Drawer } from '@/components/ui/drawer'
@@ -202,13 +202,13 @@ function DrawerBody({ row }: { row: AuditLogRow }) {
           </div>
         </div>
         {route && (
-          <Link
+          <IntentLink
             href={route}
             className="btn btn-copper mt-3.5 flex w-full items-center justify-center gap-2"
           >
             Ir al registro
             <ArrowRight size={15} />
-          </Link>
+          </IntentLink>
         )}
       </div>
 

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { redirect } from 'next/navigation'
 import { requireProfile } from '@/features/auth/lib/auth'
 import { BackLink } from '@/components/ui/back-link'
@@ -78,12 +78,12 @@ async function VehicleQuoteConfig() {
           title="Fórmula de cotización"
           subtitle="Las celdas amarillas son las que se editan. Todo lo demás se calcula, igual que en la planilla."
           action={
-            <Link
+            <IntentLink
               href="/configuracion/cotizacion/plantillas"
               className="btn btn-secondary btn-sm"
             >
               Plantillas de la tarjeta
-            </Link>
+            </IntentLink>
           }
         />
       ) : (
@@ -91,12 +91,12 @@ async function VehicleQuoteConfig() {
           title="Cotización"
           subtitle="El modo por defecto, el total en bolivianos y las opciones visibles del encabezado para cada origen."
           action={
-            <Link
+            <IntentLink
               href="/configuracion/cotizacion/plantillas"
               className="btn btn-secondary btn-sm"
             >
               Plantillas de la tarjeta
-            </Link>
+            </IntentLink>
           }
         />
       )}
@@ -147,12 +147,12 @@ async function VehicleQuoteConfig() {
             tiene abierto.
           </p>
         )}
-        <Link
+        <IntentLink
           href="/cotizaciones/nuevo"
           className="btn btn-secondary btn-sm mt-3"
         >
           Ir al cotizador
-        </Link>
+        </IntentLink>
       </Card>
     </>
   )

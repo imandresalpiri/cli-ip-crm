@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ChevronLeft, MessageCircle } from 'lucide-react'
 import { cn, initials } from '@/lib/utils'
 import { ConversationInfoButton } from '@/features/chat/components/conversation-detail-panel'
@@ -41,13 +41,13 @@ export function MessageTimeline({
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-(--color-paper)">
       <div className="flex flex-none items-center gap-3 border-b border-(--color-line) px-4 py-3">
-        <Link
+        <IntentLink
           href="/chat"
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-(--color-ink-soft) hover:bg-(--color-surface-2) lg:hidden"
           aria-label="Volver al listado de conversaciones"
         >
           <ChevronLeft size={18} />
-        </Link>
+        </IntentLink>
         <span
           className={cn(
             'flex h-8 w-8 shrink-0 items-center justify-center text-xs font-bold bg-copper-soft text-(--color-copper-dark)',

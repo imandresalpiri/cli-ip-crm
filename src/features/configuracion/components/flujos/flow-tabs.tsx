@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { cn } from '@/lib/utils'
 import {
   FLOW_QUERY_VALUE,
@@ -35,7 +35,7 @@ export function FlowTabs({
       className="inline-flex w-full gap-1 rounded-lg border border-(--color-line) bg-(--color-surface-2) p-1 sm:w-auto"
     >
       {tabs.map((kind) => (
-        <Link
+        <IntentLink
           key={kind}
           href={`/configuracion/flujos?flujo=${FLOW_QUERY_VALUE[kind]}`}
           aria-current={kind === active ? 'page' : undefined}
@@ -47,7 +47,7 @@ export function FlowTabs({
           )}
         >
           {LABEL[kind]}
-        </Link>
+        </IntentLink>
       ))}
     </nav>
   )

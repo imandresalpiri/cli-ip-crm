@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ExternalLink } from 'lucide-react'
 import { Drawer } from '@/components/ui/drawer'
 import { OriginTag } from '@/components/ui/origin-tag'
@@ -44,12 +44,12 @@ export function VehicleQuickDrawer({
         vehicle && (
           <div className="space-y-1.5">
             <QuoteButton href={newQuoteHref(vehicle, returnTo)} ready={false} />
-            <Link
+            <IntentLink
               href={`/vehiculos/usa/${vehicle.id}`}
               className="btn btn-secondary w-full justify-center gap-2"
             >
               <ExternalLink size={13} /> Ver página completa
-            </Link>
+            </IntentLink>
           </div>
         )
       }

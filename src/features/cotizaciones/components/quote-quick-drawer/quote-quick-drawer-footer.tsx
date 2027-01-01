@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import {
   Copy,
   ExternalLink,
@@ -98,13 +98,13 @@ export function QuoteQuickDrawerFooter({
         )}
 
         {canEdit ? (
-          <Link
+          <IntentLink
             href={withReturnTo(`/cotizaciones/${quote.id}/editar`, returnTo)}
             title="Editar cotización"
             className="btn btn-secondary gap-1"
           >
             <Pencil size={16} /> Editar
-          </Link>
+          </IntentLink>
         ) : (
           // Mismo destino que "Editar" (no hay ruta de detalle de solo
           // lectura, ver README de cotizaciones) para quien puede LEER la
@@ -112,13 +112,13 @@ export function QuoteQuickDrawerFooter({
           // forma de llegar a la página completa desde este drawer. Nace
           // para el botón "ver ficha completa" que pide el chat, pero
           // beneficia a las otras cuatro superficies que montan este footer.
-          <Link
+          <IntentLink
             href={withReturnTo(`/cotizaciones/${quote.id}/editar`, returnTo)}
             title="Ver ficha completa"
             className="btn btn-secondary gap-1"
           >
             <ExternalLink size={16} /> Ver ficha completa
-          </Link>
+          </IntentLink>
         )}
 
         {onRequote ? (
@@ -137,7 +137,7 @@ export function QuoteQuickDrawerFooter({
           // Link. La navegación desmonta el drawer por sí sola, y el param
           // queda en la entrada anterior del historial: volver con Back reabre
           // la cotización donde estaba.
-          <Link
+          <IntentLink
             href={withReturnTo(
               `/cotizaciones/nuevo?${prefillParams.toString()}`,
               returnTo,
@@ -146,7 +146,7 @@ export function QuoteQuickDrawerFooter({
             title="Cotizar de nuevo"
           >
             <Copy size={14} />
-          </Link>
+          </IntentLink>
         )}
 
         <QuoteAppraisalButton data={appraisal} />

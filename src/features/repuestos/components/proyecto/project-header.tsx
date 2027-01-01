@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ExternalLink, Phone, User } from 'lucide-react'
 import type { ProjectDetail } from '../../types'
 import { ProjectActionsBar } from './project-actions-bar'
@@ -67,23 +67,23 @@ export function ProjectHeader({
               <span className="font-mono text-[12px]">{vehicle.vin}</span>
             )}
             {vehicle.mode === 'live' && detail.vehicleId && (
-              <Link
+              <IntentLink
                 href={`/vehiculos/usa/${detail.vehicleId}`}
                 className="inline-flex items-center gap-1 hover:text-(--color-copper)"
               >
                 Ver el vehículo <ExternalLink size={12} aria-hidden />
-              </Link>
+              </IntentLink>
             )}
             {vehicle.mode === 'china' && (
               <>
                 <span className="text-(--color-ink-faint)">Unidad China</span>
                 {detail.chinaUnitId && detail.canOpenChinaUnit && (
-                  <Link
+                  <IntentLink
                     href={`/china/unidades/${detail.chinaUnitId}`}
                     className="inline-flex items-center gap-1 hover:text-(--color-copper)"
                   >
                     Ver la unidad <ExternalLink size={12} aria-hidden />
-                  </Link>
+                  </IntentLink>
                 )}
               </>
             )}
@@ -129,12 +129,12 @@ export function ProjectHeader({
           </span>
         )}
         {detail.lead ? (
-          <Link
+          <IntentLink
             href={`/leads/${detail.lead.id}`}
             className="inline-flex items-center gap-1 text-(--color-ink-soft) hover:text-(--color-copper)"
           >
             Lead: {detail.lead.name} <ExternalLink size={12} aria-hidden />
-          </Link>
+          </IntentLink>
         ) : detail.hasLinkedLead ? (
           <span className="text-(--color-ink-faint)">
             Tiene un lead vinculado que no tenés acceso a ver.

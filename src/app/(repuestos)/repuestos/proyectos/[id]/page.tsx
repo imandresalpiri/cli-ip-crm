@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { notFound } from 'next/navigation'
 import { RETURN_TO_PARAM, sanitizeReturnTo } from '@/lib/return-to'
 import { ProjectQuotesSection } from '@/features/repuestos/components/cotizador/project-quotes-section'
@@ -89,12 +89,12 @@ export default async function ProyectoPage({
 
   return (
     <div className="min-w-0 space-y-6">
-      <Link
+      <IntentLink
         href={returnTo ?? '/repuestos'}
         className="relative inline-flex items-center gap-1.5 text-sm text-(--color-ink-soft) after:absolute after:-inset-4 after:content-[''] hover:text-(--color-copper)"
       >
         <span aria-hidden>←</span> {returnTo ? 'Volver' : 'Pedidos'}
-      </Link>
+      </IntentLink>
 
       <ProjectHeader detail={detail} canEdit={permissions.canWriteProject} />
 
@@ -130,12 +130,12 @@ export default async function ProyectoPage({
               ? 'Se creó 1 repuesto desde la cotización: está resaltado en la hoja.'
               : `Se crearon ${highlightIds.length} repuestos desde la cotización: están resaltados en la hoja.`}
           </span>
-          <Link
+          <IntentLink
             href={`/repuestos/proyectos/${detail.id}`}
             className="font-medium text-(--color-copper-ink) hover:underline"
           >
             Quitar el resaltado
-          </Link>
+          </IntentLink>
         </p>
       )}
 

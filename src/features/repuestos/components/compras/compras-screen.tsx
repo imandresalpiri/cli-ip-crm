@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Receipt, User } from 'lucide-react'
 import { MoneyTotals } from '../costos/money-totals'
 import { PurchasesPanel } from '../costos/purchases-panel'
@@ -68,12 +68,12 @@ export function ComprasScreen({
         >
           <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-              <Link
+              <IntentLink
                 href={`/repuestos/proyectos/${group.projectId}`}
                 className="text-[14px] font-semibold text-(--color-ink) underline-offset-2 hover:text-(--color-copper) hover:underline"
               >
                 {group.vehicle.label}
-              </Link>
+              </IntentLink>
               {group.vehicle.lot && (
                 <span className="tabular text-[11.5px] text-(--color-ink-faint)">
                   Lote {group.vehicle.lot}

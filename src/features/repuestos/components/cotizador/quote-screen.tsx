@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { useRouter } from 'next/navigation'
 import { Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -346,7 +346,7 @@ export function QuoteScreen({
       data-quote-screen
       data-saving={busy ?? undefined}
     >
-      <Link
+      <IntentLink
         href={backHref}
         onClick={(e) => {
           if (dirty && !readOnly) {
@@ -357,7 +357,7 @@ export function QuoteScreen({
         className="relative inline-flex items-center gap-1.5 text-sm text-(--color-ink-soft) after:absolute after:-inset-4 after:content-[''] hover:text-(--color-copper)"
       >
         <span aria-hidden>←</span> {returnTo ? 'Volver' : 'Proyecto'}
-      </Link>
+      </IntentLink>
 
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -433,12 +433,12 @@ export function QuoteScreen({
         >
           Esta cotización ya fue aceptada y es de sólo lectura: sus repuestos
           están en el proyecto.{' '}
-          <Link
+          <IntentLink
             href={`${projectHref}${quote.itemIds.length ? `?resaltar=${quote.itemIds.join(',')}` : ''}`}
             className="font-medium text-(--color-copper-ink) hover:underline"
           >
             Ver los repuestos
-          </Link>
+          </IntentLink>
         </p>
       )}
       {!isNew && quote.status === 'cancelled' && (

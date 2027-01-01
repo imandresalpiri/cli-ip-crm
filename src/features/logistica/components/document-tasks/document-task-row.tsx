@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { FileText } from 'lucide-react'
 import type {
   DocumentTaskRowView,
@@ -77,7 +77,7 @@ export function DocumentTaskRow({
 
       <div className="flex justify-end">
         {canWriteDocuments ? (
-          <Link
+          <IntentLink
             href={row.actionHref}
             className={
               row.actionVariant === 'primario'
@@ -86,7 +86,7 @@ export function DocumentTaskRow({
             }
           >
             <span className="truncate">{row.actionLabel}</span>
-          </Link>
+          </IntentLink>
         ) : null}
       </div>
     </div>

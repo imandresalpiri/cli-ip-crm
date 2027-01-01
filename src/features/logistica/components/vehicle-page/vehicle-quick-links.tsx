@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Car, FolderOpen } from 'lucide-react'
 
 /**
@@ -45,10 +45,13 @@ export function VehicleQuickLinks({
 
   return (
     <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:items-center lg:gap-x-5 lg:gap-y-1.5 lg:px-1">
-      <Link href={`/vehiculos/usa/${vehicleId}`} className={linkClassName}>
+      <IntentLink
+        href={`/vehiculos/usa/${vehicleId}`}
+        className={linkClassName}
+      >
         <Car size={14} /> Ficha comercial
-      </Link>
-      <Link
+      </IntentLink>
+      <IntentLink
         href={`/logistica/archivos/vehiculo/${vehicleId}`}
         className={linkClassName}
       >
@@ -56,7 +59,7 @@ export function VehicleQuickLinks({
         <span className="tabular text-(--color-ink-faint)">
           ({documentsCount})
         </span>
-      </Link>
+      </IntentLink>
     </div>
   )
 }

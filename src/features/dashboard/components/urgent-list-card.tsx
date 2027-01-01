@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowUpRight, Truck } from 'lucide-react'
 import { EmptyState, StatePill } from '@/components/ui/ui'
 import { signalLabel, vehicleHref } from '../lib/admin-alert-display'
@@ -72,12 +72,12 @@ export function UrgentListCard({
                 <p className="min-w-0 truncate text-sm text-(--color-ink-soft)">
                   {signalLabel(row.signals[0]!)}
                 </p>
-                <Link
+                <IntentLink
                   href={vehicleHref(row.vehicleId)}
                   className="btn btn-sm btn-ghost self-start gap-1 sm:shrink-0 sm:self-auto"
                 >
                   Abrir <ArrowUpRight size={13} />
-                </Link>
+                </IntentLink>
               </li>
             ))}
           </ul>
@@ -88,12 +88,12 @@ export function UrgentListCard({
                 ? `Quedan ${rest} ${rest === 1 ? 'vehículo' : 'vehículos'} con alguna señal abierta.`
                 : 'Mostrando todos los vehículos con alguna señal abierta.'}
             </span>
-            <Link
+            <IntentLink
               href="/logistica"
               className="inline-flex items-center gap-1.5 text-xs text-(--color-copper-ink)"
             >
               Ver el tablero completo <ArrowUpRight size={13} />
-            </Link>
+            </IntentLink>
           </div>
         </>
       )}

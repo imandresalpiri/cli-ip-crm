@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowUpRight } from 'lucide-react'
 import type { Profile } from '@/types/database'
 import { OperationsOverview } from '../components/operations-overview'
@@ -54,12 +54,12 @@ export async function AdminDashboard({ profile }: { profile: Profile }) {
         titular={titular}
         bajada={bajada}
         cta={
-          <Link
+          <IntentLink
             href="/logistica"
             className="btn btn-copper shrink-0 gap-2 rounded-full"
           >
             Ir a Logística <ArrowUpRight size={15} />
-          </Link>
+          </IntentLink>
         }
       />
 

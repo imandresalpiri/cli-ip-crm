@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ChevronRight, Ship } from 'lucide-react'
 import {
   describeNames,
@@ -24,7 +24,7 @@ export function ShipmentGroupCard({ group }: { group: ShipmentGroupSummary }) {
   const eta = describeRange(group.firstEta, group.lastEta)
 
   return (
-    <Link
+    <IntentLink
       href={shipmentGroupHref(group.reference)}
       data-shipment-group={group.reference}
       className="card flex items-center gap-3.5 px-4 py-3.5 hover:border-(--color-line-strong) sm:px-5"
@@ -57,6 +57,6 @@ export function ShipmentGroupCard({ group }: { group: ShipmentGroupSummary }) {
         )}
       </div>
       <ChevronRight size={15} className="shrink-0 text-(--color-ink-faint)" />
-    </Link>
+    </IntentLink>
   )
 }

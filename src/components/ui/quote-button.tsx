@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { FileText } from 'lucide-react'
 
 /** El motivo de un «Cotizar» deshabilitado: el mismo texto en la ficha, en el ☰ de la tarjeta y en `/cotizaciones/nuevo`. */
@@ -40,8 +40,11 @@ export function QuoteButton({
     )
   }
   return (
-    <Link href={href} className="btn btn-primary w-full justify-center gap-2">
+    <IntentLink
+      href={href}
+      className="btn btn-primary w-full justify-center gap-2"
+    >
       <FileText size={13} /> {label}
-    </Link>
+    </IntentLink>
   )
 }

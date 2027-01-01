@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Wand2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { toPng } from 'html-to-image'
@@ -466,12 +466,12 @@ export function ShareModal({
                   que es una página propia. No se arrastra nada del estado del
                   modal — el editor abre la misma cotización por su id.
                 */}
-                <Link
+                <IntentLink
                   href={`/compartir/${quote.id}`}
                   className="btn btn-secondary w-full gap-1.5"
                 >
                   <Wand2 size={14} /> Abrir editor de imagen
-                </Link>
+                </IntentLink>
               </div>
             )}
           </div>

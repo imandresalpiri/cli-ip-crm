@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Check, Clock, Lock, type LucideIcon } from 'lucide-react'
 import type { InboxBucketTone, InboxGroupView } from '../../lib/inbox-buckets'
 import { InboxRow } from './inbox-row'
@@ -111,12 +111,12 @@ export function InboxGroup({
             // El RPC acota las filas por combinación de hechos, así que un
             // grupo muy grande no trae todo. Decirlo y mandar a La cadena es
             // preferible a un «ver más» que despliega menos de lo que promete.
-            <Link
+            <IntentLink
               href="/logistica/cadena"
               className="block bg-(--color-paper-soft) px-4.5 py-2.5 text-[12.5px] font-medium text-(--color-copper-ink) hover:underline"
             >
               Ver los {remaining} restantes en La cadena
-            </Link>
+            </IntentLink>
           )
         ) : null}
       </div>

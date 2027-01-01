@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowRight, Info, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useConfirm } from '@/components/ui/use-confirm'
@@ -187,7 +187,7 @@ export function CustomsTable({
                       className="size-3.5 shrink-0 accent-(--color-copper)"
                     />
                   )}
-                  <Link
+                  <IntentLink
                     href={`/logistica/declaraciones/${d.id}`}
                     className="min-w-0 hover:underline"
                   >
@@ -215,7 +215,7 @@ export function CustomsTable({
                     <span className="block truncate text-[11.5px] text-(--color-ink-faint)">
                       {d.customsWarehouse ?? 'Sin recinto asignado'}
                     </span>
-                  </Link>
+                  </IntentLink>
                 </div>
 
                 <span className="min-w-0 truncate text-[12.5px] text-(--color-ink-soft)">
@@ -241,13 +241,13 @@ export function CustomsTable({
 
                 <span className="flex justify-end">
                   {allowed && (
-                    <Link
+                    <IntentLink
                       href={`/logistica/declaraciones/${d.id}`}
                       className={`btn btn-sm ${action.primary ? 'btn-copper' : 'btn-secondary'}`}
                     >
                       {action.label}
                       <ArrowRight size={12} />
-                    </Link>
+                    </IntentLink>
                   )}
                 </span>
               </div>

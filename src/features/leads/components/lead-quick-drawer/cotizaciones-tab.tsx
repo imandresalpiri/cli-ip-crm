@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { Copy, Loader2, Plus } from 'lucide-react'
 import { ListSearch } from '@/components/ui/list-search'
 import { SimplePagination } from '@/components/ui/simple-pagination'
@@ -100,12 +100,12 @@ export function CotizacionesTab({ lead }: { lead: LeadSafe }) {
 
   return (
     <div className="space-y-3">
-      <Link
+      <IntentLink
         href={newQuoteHref(lead, null, returnTo)}
         className="btn btn-primary btn-sm w-full justify-center gap-1"
       >
         <Plus size={13} /> Nueva cotización
-      </Link>
+      </IntentLink>
 
       <ListSearch
         value={q}
@@ -181,7 +181,7 @@ export function CotizacionesTab({ lead }: { lead: LeadSafe }) {
                       {fmtBob(quote.computed_total_bob)}
                     </p>
                   </div>
-                  <Link
+                  <IntentLink
                     href={newQuoteHref(
                       lead,
                       vehicle,
@@ -203,7 +203,7 @@ export function CotizacionesTab({ lead }: { lead: LeadSafe }) {
                     className="btn btn-ghost btn-sm gap-1 text-xs"
                   >
                     <Copy size={12} /> Cotizar de nuevo
-                  </Link>
+                  </IntentLink>
                 </div>
                 <p className="mt-1 text-xs text-(--color-ink-faint)">
                   {relativeTime(quote.created_at)}

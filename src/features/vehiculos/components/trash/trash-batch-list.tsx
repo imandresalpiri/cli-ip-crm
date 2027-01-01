@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { fmtDate } from '@/lib/dates'
 import {
   TRASH_ORIGIN_LABEL,
@@ -92,12 +92,12 @@ export function TrashBatchList({ batches }: { batches: TrashBatchRow[] }) {
                   {batch.status === 'trashed' ? (
                     (root.label ?? root.id)
                   ) : (
-                    <Link
+                    <IntentLink
                       href={trashOriginRoute(root.origin, root.id)}
                       className="underline decoration-dotted"
                     >
                       {root.label ?? root.id}
-                    </Link>
+                    </IntentLink>
                   )}
                   {root.identity && (
                     <span className="ml-2 text-ink-faint">

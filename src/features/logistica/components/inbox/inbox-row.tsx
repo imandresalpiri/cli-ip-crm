@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowRight } from 'lucide-react'
 import type { InboxBucketTone, InboxRowView } from '../../lib/inbox-buckets'
 import { AdvanceButton } from './advance-button'
@@ -20,7 +20,7 @@ const FALTA_CLASS: Record<InboxBucketTone, string> = {
  * botón`, en la grilla de cuatro columnas del prototipo.
  *
  * **La fila entera navega a la ficha del vehículo** (`open: () =>
- * this.set('vehiculo')` en el prototipo). Se hace con un `<Link>` que cubre la
+ * this.set('vehiculo')` en el prototipo). Se hace con un `<IntentLink>` que cubre la
  * fila en vez de envolverla: envolver metería el botón de acción DENTRO de un
  * ancla, que no es HTML válido y rompe el teclado. Con la capa, el ancla es
  * real y focuseable, y la acción vive por encima en `z-10`.
@@ -49,7 +49,7 @@ export function InboxRow({
 
   return (
     <div className="relative grid grid-cols-[minmax(0,1.35fr)_minmax(0,1.5fr)_186px] items-center gap-4 border-b border-(--color-surface-3) px-4.5 py-3.5 transition-colors last:border-b-0 hover:bg-(--color-paper-soft) sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1.05fr)_minmax(0,1.5fr)_186px]">
-      <Link
+      <IntentLink
         href={`/logistica/vehiculo/${row.vehicleId}`}
         aria-label={`Abrir ${row.title}`}
         className="absolute inset-0 rounded-none focus-visible:ring-2 focus-visible:ring-(--color-copper) focus-visible:outline-none"
@@ -102,14 +102,14 @@ export function InboxRow({
         ) : /* El grupo se sigue viendo porque es diagnóstico; el botón
              que escribiría, no. */
         action.kind === 'upload' && !canWriteDocuments ? null : (
-          <Link
+          <IntentLink
             href={action.href}
             onClick={(e) => e.stopPropagation()}
             className="relative z-10 inline-flex h-8 max-w-[150px] items-center gap-1.5 rounded-lg border border-(--color-line) bg-(--color-surface-2) px-3 text-[12.5px] font-semibold text-(--color-ink-soft) transition-colors hover:bg-(--color-paper-soft)"
           >
             <span className="truncate">{action.label}</span>
             <ArrowRight size={12} className="shrink-0" />
-          </Link>
+          </IntentLink>
         )}
       </div>
     </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { IntentLink } from '@/components/ui/intent-link'
 import { ArrowUpRight } from 'lucide-react'
 import { Drawer } from '@/components/ui/drawer'
 import { useUrlState } from '@/hooks/use-url-state'
@@ -42,12 +42,12 @@ export function SectionDrawer({
       {...(href
         ? {
             footer: (
-              <Link
+              <IntentLink
                 href={href}
                 className="btn btn-copper w-full justify-center gap-2"
               >
                 Ver más detalles <ArrowUpRight size={15} />
-              </Link>
+              </IntentLink>
             ),
           }
         : {})}
